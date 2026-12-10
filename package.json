@@ -10,7 +10,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Pbg4444/touch-vtt.git"
+    "url": "git+https://github.com/Pbg4444/touch-vtt-enhanced.git"
   },
   "keywords": [
     "FoundryVTT"
@@ -21,17 +21,19 @@
   },
   "contributors": [
     {
-      "name": "Oromis | David (original author, inactive: please do not contact)"
+      "name": "INACTIVE Oromis | David",
+      "url": "https://github.com/Oromis"
     },
     {
-      "name": "Aioros (previous maintainer, inactive: please do not contact)"
+      "name": "INACTIVE Aioros",
+      "url": "https://github.com/Aioros"
     }
   ],
   "license": "GPL-3.0",
   "bugs": {
-    "url": "https://github.com/Pbg4444/touch-vtt/issues"
+    "url": "https://github.com/Pbg4444/touch-vtt-enhanced/issues"
   },
-  "homepage": "https://github.com/Pbg4444/touch-vtt#readme",
+  "homepage": "https://github.com/Pbg4444/touch-vtt-enhanced",
   "devDependencies": {
     "adm-zip": "^0.6.1",
     "css-loader": "^6.8.1",
