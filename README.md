@@ -5,7 +5,7 @@ module is for you.
 
 It is made for playing in person, with a touch device in the middle of the table to show the game, and for playing on the couch, where a touch device is more convenient than a laptop.
 
-Compatible with Foundry 13. Support for Foundry 14 is in progress (see Templates below). 12 and older are not offically supported, but the core logic should mostly work.
+Compatible with Foundry 13. Support for Foundry 14 is in progress (see Templates below). Vesion 12 and older are not offically supported, but the core logic should work just fine.
 
 ## Features
 
