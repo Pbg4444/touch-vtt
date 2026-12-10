@@ -1,124 +1,91 @@
-![Foundry Version 12](https://img.shields.io/badge/Foundry%20Version-13-green)
-![Download Count](https://img.shields.io/github/downloads/Oromis/touch-vtt/total?color=purple&label=Downloads%20%28Total%29)
-![Forge Installs](https://img.shields.io/badge/dynamic/json?label=Forge%20Installs&query=package.installs&suffix=%25&url=https%3A%2F%2Fforge-vtt.com%2Fapi%2Fbazaar%2Fpackage%2Ftouch-vtt&colorB=4aa94a)
-
 # TouchVTT
 
-Introduces touch screen support to FoundryVTT. If you have a tablet, a PC or a TV equipped with a 
-touch screen and want to play on FoundryVTT, this module is for you!
+Touch screen support for Foundry VTT. If you have a tablet, a PC or a TV with a touch screen and want to play on Foundry, this
+module is for you.
 
-Features:
- - Use two-finger pinching and panning gestures to zoom and pan the map. Panning can be turned off for this gesture 
-   in the settings (use three fingers to pan if you change this).
- - Move tokens by dragging them with your finger - just as you would with the mouse
- - Move three fingers around on the canvas to pan the scene - no zooming in this mode.
- - Rotate tokens using the (optional) directional buttons added to the token right-click menu (HUD)
- - Target hostile tokens quickly by tapping them.
- - Use your ruler with waypoints and move your token along the measured path using a Touch-Only UI
- - Need to right-click to access the corresponding functionality on a game world entity? Just long-press (0.5s) 
-    with your finger.
- - Move windows around and interact with their content intuitively
- - Removing measurement templates usually requires you to press the DELETE key on your keyboard. TouchVTT 
-    adds an eraser tool to the measurement templates menu that can be used with touch controls. First tap 
-    the eraser tool, then tap the template you want to remove.
- - Additional wall placement tools that work with touch controls
- - Enlarge the menu buttons (on the left) to make them easier to use with touch controls
- - Play/Pause button for GMs under Foundry logo
+It is made for playing in person, with a touch device in the middle of the table to show the game, and for playing on the couch,
+where a touch device is more convenient than a laptop.
 
-Primary use cases:
- - You and your group play in person and you want to use Foundry to visualize gameplay - just put a touchscreen 
-   device in the middle of the table, install TouchVTT and you'll be good to go!
- - You like playing on your couch where a touch device is just so much more convenient than a laptop
- 
-### Settings
+Compatible with Foundry 11 to 13, and tested on 13.
 
-![TouchVTT Module Settings Screenshot](docs/module-settings.jpg)
+## Features
 
-#### Zoom / Pan Gestures
+### Moving around the map
+- Pinch with two fingers to zoom and pan. If you prefer, zoom with two fingers and pan with three.
+- The sensitivity of both gestures can be set.
+- A finger that touches the canvas while another one is dragging doesn't take the drag over, so a held token stays put.
+- [Lock View](https://foundryvtt.com/packages/LockView/) is supported: zooming and panning are off while the view is locked.
 
-- **Zoom & Pan with 2 fingers:** Combined zooming and panning behavior. Should feel most natural and is thus the 
-    default. Due to the varying accuracy of touch sensors, you may experience some jittering while moving the 
-    camera using this mode - the less accurate your touch sensor, the more jitter you will have.
-- **Zoom with 2 fingers, pan with 3 fingers:** Pinch 2 fingers to zoom, move 3 fingers on the canvas to pan. 
-    Use this if you experience issues with the default mode (or just use if because you like it better :) )
+### Tokens
+- Drag tokens with your finger, just as you would with a mouse.
+- Tap an unowned token to target it, one or several at a time.
+- Rotate a token with the arrow buttons that are added to its HUD (long-press the token to open it).
+- Toggle snap to grid for token movement, and delete the selected token.
 
-#### Direction arrows in HUD
+### Measuring
+- A touch UI for the ruler: set waypoints and move your token along the measured path.
 
-- **On:** Shows arrow buttons in a token's HUD (right-click menu) allowing users to change the direction the token 
-    is facing without the use of a keyboard:
-    ![Directional Arrows Screenshot](docs/directional-controls.png)
-- **Off:** Disables the above-mentioned arrows, shows the default token HUD
+### Templates
+- Place a pre-made template (a spell) and confirm, cancel or rotate it with a bar of buttons.
+- Select a placed template with its source button to rotate it (cones and rays), change its color or delete it.
+- An eraser tool to delete templates with a tap.
 
-This is a drop-down setting instead of a checkbox because there might be other methods to change token direction 
-in the future.
+### Walls and drawings
+- Wall tools that work with touch: toggle chaining, undo the last wall and delete the selected wall.
+- Delete the selected drawing.
 
-#### Targeting behavior
+### Windows and interface
+- A long touch on the canvas is a right click, and a longer one is a ping. The same goes for anything else that you would
+  right-click.
+- Move windows, scroll their content with two fingers, scroll directories with draggable items and drag and drop with touch.
+- A play/pause button for GMs, enlarged menu buttons (Foundry 12 and older) and a UI scale (experimental).
+- Foundry's warning that the window is too small can be hidden.
 
-- **Off:** Targeting is unchanged from how FoundryVTT handles it natively
-- **Allow single target:** Tap a token you don't own to target it. Other targets will be released. Tap this token or any other token again to un-target it.
-- **Allow multiple targets:** Tap a token you don't own to target it in addition to any other targets you selected. Tap this token again to un-target it.
+### For GMs
+- Set the defaults of the settings for all players, or force a setting so that nobody can change it.
 
-#### Measurement HUD
+## Settings
 
-- **Off:** No touch UI for setting ruler waypoints or moving your token along a measured path
-- **Show right:** Shows a touch-friendly UI to the top-right of where you currently drag your ruler. 
-    Use another finger to set waypoints (Flag icon) or to move your token (footprints icon). Recommended for right-handed people.
-- **Show left:** Same as `Show right`, just on the left-hand side, optimized for left-handed people.
+Everything above can be adjusted in the module settings. Rarely needed settings (the limits of the sliders, distances and times
+of the touch handling, the UI scale and debugging) are in an Advanced section at the end. A debug overlay shows the log messages
+on the screen, for devices that have no developer console.
 
-![Measurement HUD Screenshot](docs/measurement-hud.jpg)
+## Installation
 
-#### Enlarge buttons in on-screen UI
+In Foundry, open **Add-on Modules**, choose **Install Module** and paste the manifest URL:
 
-- **Checked:** Makes buttons in the left-hand menu structure easier to hit by making them larger:
-    ![Large Buttons Screenshot](docs/large-buttons.jpg)
-- **Unchecked:** Default button size
-    ![Small Buttons Screenshot](docs/small-buttons.jpg)
+```
+https://github.com/Pbg4444/touch-vtt/releases/latest/download/module.json
+```
 
-### Compatibility with other modules
+## Compatibility with other modules
 
-This module changes the behavior of several aspects of FoundryVTT by overriding many methods (especially wall and 
-measurement controls at the moment). I implemented all that with compatibility to other modules in mind by using 
-[libWrapper](https://foundryvtt.com/packages/lib-wrapper/). If you experience any issues that could stem from module 
-incompatibility, please install and activate libWrapper. 
+This module changes the behavior of several parts of Foundry by overriding many methods (especially wall and measurement controls).
+It uses [libWrapper](https://foundryvtt.com/packages/lib-wrapper/) to stay compatible with other modules. If you suspect an
+incompatibility, please install and activate libWrapper.
 
-The [Lock View](https://foundryvtt.com/packages/LockView/) module is supported. Touch zooming and panning is disabled 
-when those features are locked in "Lock View".
+## Development
 
-### Changelog
+Everything runs through npm (Node 18 or newer). The scripts read `module.json` and the version of `package.json`.
 
-- **2.2.8:** Added zoom/pan gesture sensitivity calibration in the settings
-- **2.2.0:** Added two-finger scrolling gesture in all application windows
-- **2.1.0:** Added scroll support for directories with draggable items
-- **2.0.7:** Added support for placing and rotating pre-made Measured Templates
-- **2.0.3:** Added settings to enable/disable core functionality, and GM overrides for client settings
-- **2.0.1:** Added initial support for drag and drop
-- **2.0.0:** Large rework based on PointerEvents
-- **1.12.1:** Added option to disable pan/zoom gestures, added play/pause button, added Token eraser tool
-- **1.12.0:** Compatibility with FoundryVTT versions 11 and 12
-- **1.10.0:** Compatibility with FoundryVTT version 10
-- **1.9.1:** Compatibility with FoundryVTT version 9
-- **1.8.1:** Fixed missing template for Measurement HUD, added German Translation files
-- **1.8.0:** Added a Measurement HUD, a UI for the ruler allowing touch-based creation of waypoints and moving tokens along a measured path.
-- **1.7.2:** Fixed not being able to move tokens as a GM due to a conflict with the EasyTarget module
-- **1.7.1:** Restricted targeting to the select tool
-- **1.7.0:** Added ability to target unowned tokens by simply tapping them with your finger.
-- **1.6.0:** Added button to delete the currently selected drawing.
-- **1.5.1:** Fixed players being able to rotate their token while the game is paused. Moved enlarge buttons feature from wall tools menu to module settings.
-- **1.5.0:** Added arrow buttons to the token HUD, allowing touchscreen users to rotate their token (long-press the token to activate the HUD). Added missing translation files.
-- **1.4.0:** Added snap-to-grid toggle for token movement controls
-- **1.3.1:** Fixed bug with compatibility between TouchVTT and LockView
-- **1.3.0:** Added setting to split zoom and pan gestures. 3 and 4 finger gestures now always pan the map. Added compatibility with [Lock View](https://foundryvtt.com/packages/LockView/).
-- **1.2.3:** Added support for module compatibility library [libWrapper](https://foundryvtt.com/packages/lib-wrapper/)
-- **1.2.0:** Added support for wall tools
-- **1.1.0:** Added touch support for measurement templates
-- **1.0.0:** Initial release. Zooming & panning with 2 fingers, token movement
+```
+npm ci                                  # once
+npm run dev                             # builds into dist/, and again whenever a file changes
+npm run release                         # builds into dist/ for a release
+npm run package                         # release, and dist/touch-vtt.zip of it
+npm version 3.0.1 --no-git-tag-version  # sets the version (package.json is the only place)
+```
 
-### About
+`dist` is the module as Foundry needs it: `module.json`, `README.md`, `LICENSE`, `templates/`, `styles/` and `scripts/`. Link it into
+the modules folder of Foundry as `touch-vtt` to develop. A release is made by hand: run `npm run package`, then create a GitHub
+release with `dist/touch-vtt.zip` and `dist/module.json`. `module.json` points to the latest release for both.
 
-Disclaimer: I also made the "Touch20" browser extension for Roll20, TouchVTT is my contribution to FoundryVTT.
+## About
 
-Feel free to suggest features and report bugs via Github issues!
+TouchVTT was created by Oromis ([Oromis/touch-vtt](https://github.com/Oromis/touch-vtt)) and continued by Aioros
+([Aioros/touch-vtt](https://github.com/Aioros/touch-vtt)). This repository carries it on from version 2.3.13. Neither of them is
+active on this module any more: please do not contact them about it, and report problems in the
+[issues](https://github.com/Pbg4444/touch-vtt/issues) here instead.
 
-If you want to show your support for my work financially, feel free to donate via PayPal - it's greatly appreciated! 
-
-[![Donate](https://img.shields.io/badge/Donate-PayPal-green.svg)](https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=JTE9BL67E6TUL&source=url)
+**Disclaimer:** the changes since version 2.3.13 were written with the help of AI (Claude, by Anthropic) and tested by hand in Foundry.
+They may contain mistakes. The module is provided as is, without warranty, under the GPL-3.0 license.

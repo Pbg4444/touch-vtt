@@ -1,0 +1,19 @@
+<p class="notes">The values are the defaults for all players. <strong>Force</strong> applies a value to everyone and locks it.</p>
+<div class="gm-settings-head">
+  <span>Setting</span>
+  <span>Value</span>
+  <span>Force</span>
+</div>
+<div class="gm-settings-rows">
+  {{#each rows}}
+  {{> "modules/touch-vtt/templates/gm-settings-row.hbs"}}
+  {{/each}}
+</div>
+<details class="gm-settings-advanced">
+  <summary>Advanced</summary>
+  <div class="gm-settings-rows">
+    {{#each advancedRows}}
+    {{> "modules/touch-vtt/templates/gm-settings-row.hbs"}}
+    {{/each}}
+  </div>
+</details>

@@ -1,0 +1,25 @@
+<div class="gm-settings-row">
+  <div class="label">
+    <strong>{{label}}</strong>
+    {{#if hint}}<p class="hint">{{hint}}</p>{{/if}}
+  </div>
+  <div class="value">
+    {{#if isToggle}}
+    <input type="checkbox" name="value.{{key}}" {{#if checked}}checked{{/if}}>
+    {{else if isBoolean}}
+    <input type="checkbox" name="value.{{key}}" {{#if checked}}checked{{/if}}>
+    {{else if isNumber}}
+    <div class="touch-vtt-range">
+      <input type="range" min="{{min}}" max="{{max}}" step="{{step}}" value="{{value}}">
+      <input type="number" name="{{valueName}}" value="{{value}}" step="any" {{#if hasLowest}}data-lowest="{{lowest}}"{{/if}}>
+    </div>
+    {{else}}
+    <select name="value.{{key}}">
+      {{#each choices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+    </select>
+    {{/if}}
+  </div>
+  <div class="force">
+    <input type="checkbox" name="force.{{key}}" {{#if force}}checked{{/if}}>
+  </div>
+</div>

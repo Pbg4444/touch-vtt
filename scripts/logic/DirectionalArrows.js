@@ -1,0 +1,80 @@
+import {wrapMethod} from "../utils/Injection"
+import {getSetting, DIRECTIONAL_ARROWS_ON, DIRECTIONAL_ARROWS_SETTING} from "../config/TouchSettings"
+
+export function initDirectionalArrows() {
+  if (tokenHudExists()) {
+    const tokenHUDPath = game.release.generation < 13 ? "TokenHUD" : "foundry.applications.hud.TokenHUD"
+    const method = game.release.generation < 13 ? "activateListeners" : "_onRender"
+    wrapMethod(`${tokenHUDPath}.prototype.${method}`, function (originalMethod, html, ...args) {
+      const superResult = originalMethod(html, ...args)
+      if (areDirectionalArrowsEnabled() && !getActiveToken()?.document?.lockRotation) {
+        injectArrowHtml(method === "activateListeners" ? html : this.element)
+      }
+      return superResult
+    })
+  }
+}
+
+function injectArrowHtml(html) {
+  const jQ = $(html)
+  const leftColumn = jQ.find(".col.left")
+  const middleColumn = jQ.find(".col.middle")
+  const rightColumn = jQ.find(".col.right")
+
+  addArrow(middleColumn, 0)
+  addArrow(rightColumn, 45)
+  addArrow(rightColumn, 90)
+  addArrow(rightColumn, 135)
+  addArrow(middleColumn, 180)
+  addArrow(leftColumn, 225)
+  addArrow(leftColumn, 270)
+  addArrow(leftColumn, 315)
+}
+
+const ARROW_TITLES = {
+  0: "Rotate Up",
+  45: "Rotate Up-Right",
+  90: "Rotate Right",
+  135: "Rotate Down-Right",
+  180: "Rotate Down",
+  225: "Rotate Down-Left",
+  270: "Rotate Left",
+  315: "Rotate Up-Left",
+}
+
+function addArrow(parent, angle) {
+  const title = ARROW_TITLES[angle]
+  const arrow = $(
+    `<div class="control-icon directional-arrow directional-arrow-${angle}" data-action="rotate-${angle}" title="${title}">
+      <i class="fas fa-chevron-up"></i>
+    </div>`
+  )
+  arrow.on("click", () => {
+    const activeToken = getActiveToken()
+    if (canControl(activeToken)) {
+      activeToken.rotate((angle + 180) % 360)
+    }
+  })
+  parent.prepend(arrow)
+}
+
+function tokenHudExists() {
+  const tokenHud = game.release.generation < 13 ? TokenHUD : foundry.applications.hud.TokenHUD
+  return typeof tokenHud === "function" &&
+    typeof tokenHud.prototype === "object" &&
+    (typeof tokenHud.prototype.activateListeners === "function" || typeof tokenHud.prototype._onRender === "function")
+}
+
+function getActiveToken() {
+  return canvas && canvas.hud && canvas.hud.token && canvas.hud.token.object
+}
+
+function areDirectionalArrowsEnabled() {
+  return getSetting(DIRECTIONAL_ARROWS_SETTING) === DIRECTIONAL_ARROWS_ON
+}
+
+function canControl(token) {
+  return token != null &&
+    typeof token._canDrag === "function" &&
+    token._canDrag()
+}

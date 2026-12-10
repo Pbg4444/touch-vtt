@@ -1,0 +1,71 @@
+import {wrapMethod} from "../utils/Injection.js"
+import {addSceneControlButton} from "../foundryvtt/FoundryUtils"
+
+// Local storage for GUI toggles, since they shouldn't be saved over reloads
+let chainingActive = false
+
+function installChainingHook() {
+  // Hook into the wall layer's listeners for some ugly fixes
+
+  // We do this because when we do a wall chain in the current solution, the combination of touchend and pointerups is messing stuff up
+  // In particular, the original method here calls .preventDefault() on one of these PIXI events and then for some reason it's stuck.
+  // Which means that all subsequent events are `defaultPrevented` and they misbehave.
+  // So what we do here is, when the wall/chain is done, literally set that field to false. Luckily this actually works.
+  // Even more luckily, this also fixes a similar issue in v12
+
+  const wallsLayerPath = game.release.generation < 13 ? "WallsLayer" : "foundry.canvas.layers.WallsLayer"
+
+  wrapMethod(`${wallsLayerPath}.prototype._onDragLeftCancel`, function(callOriginal, ...args) {
+    const result = callOriginal(...args)
+    if (args[0] instanceof PIXI.FederatedEvent) {
+      args[0].defaultPrevented = false
+    }
+    return result
+  }, "MIXED")
+
+}
+
+export function installWallToolsControls(menuStructure) {
+  addSceneControlButton(menuStructure, "walls", {
+    // Simulates holding ctrl while drawing walls
+    name: "chain",
+    title: "Toggle Wall Chaining",
+    icon: "fas fa-link",
+    toggle: true,
+    active: chainingActive,
+    onClick: (active) => chainingActive = active,
+    onChange: (event, active) => chainingActive = active
+  })
+  addSceneControlButton(menuStructure, "walls", {
+    // Simulates hitting Ctrl-Z
+    name: "undo",
+    title: "Undo Last Wall",
+    icon: "fas fa-undo",
+    button: true,
+    onClick: () => canvas.walls.undoHistory(),
+    onChange: () => canvas.walls.undoHistory()
+  })
+  addSceneControlButton(menuStructure, "walls", {
+    // Simulate hitting del with a wall selected
+    name: "delete",
+    title: "Delete Selected Wall",
+    icon: "fas fa-eraser",
+    button: true,
+    onClick: () => canvas.walls._onDeleteKey(),
+    onChange: () => canvas.walls._onDeleteKey()
+  })
+}
+
+export function callbackForWallTools(modifier) {
+  const keyboardManager = game.release.generation < 13 ? KeyboardManager : foundry.helpers.interaction.KeyboardManager
+  // Only Ctrl is simulated: every other modifier keeps its real state.
+  // (This used to be `modifier === "CONTROL" || keyboardManager.MODIFIER_KEYS.CONTROL`, which is always true, so with the chain
+  // button on, Shift and Alt were reported as held too.) `ui.controls.control` can be null in v14, and this runs on every modifier check.
+  return (modifier === "CONTROL" || modifier === keyboardManager.MODIFIER_KEYS.CONTROL)
+    && chainingActive
+    && ui.controls?.control?.name === "walls"
+}
+
+export function initWallTools() {
+  installChainingHook()
+}

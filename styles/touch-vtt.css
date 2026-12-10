@@ -1,0 +1,311 @@
+html {
+    -webkit-tap-highlight-color:  rgba(255, 255, 255, 0);
+}
+
+#token-hud .status-effects .effect-control {
+    padding: 3px;
+    width: 34px;
+    height: 34px;
+}
+
+.directional-arrow {
+    position: absolute;
+}
+
+.directional-arrow.directional-arrow-0 { top: -16px; transform: translate(0, -100%); }
+
+.directional-arrow.directional-arrow-45 { top: 0; right: 0; transform: translate(100%, -100%); }
+.directional-arrow.directional-arrow-45 > i { transform: rotate(45deg); }
+
+.directional-arrow.directional-arrow-90 { right: 0; transform: translate(100%, 0); }
+.directional-arrow.directional-arrow-90 > i { transform: rotate(90deg); }
+
+.directional-arrow.directional-arrow-135 { bottom: 0; right: 0; transform: translate(100%, 100%); }
+.directional-arrow.directional-arrow-135 > i { transform: rotate(135deg); }
+
+.directional-arrow.directional-arrow-180 { bottom: -16px; transform: translate(0, 100%); }
+.directional-arrow.directional-arrow-180 > i { transform: rotate(180deg); }
+
+.directional-arrow.directional-arrow-225 { bottom: 0; left: 0; transform: translate(-100%, 100%); }
+.directional-arrow.directional-arrow-225 > i { transform: rotate(225deg); }
+
+.directional-arrow.directional-arrow-270 { left: 0; transform: translate(-100%, 0); }
+.directional-arrow.directional-arrow-270 > i { transform: rotate(270deg); }
+
+.directional-arrow.directional-arrow-315 { top: 0; left: 0; transform: translate(-100%, -100%); }
+.directional-arrow.directional-arrow-315 > i { transform: rotate(315deg); }
+
+#touch-measurement-hud, #touch-measured-template-hud {
+    z-index: 99;
+    display: flex;
+    position: fixed;
+    width: calc(200px * var(--touchvtt-ui-scale, 1));
+}
+
+#touch-measured-template-hud {
+    width: auto;
+    height: auto;
+    overflow: visible;
+    pointer-events: auto;
+}
+
+#touch-measurement-hud .move {
+    transform: rotate(-90deg);
+}
+
+#touch-measurement-hud .control-icon {
+    flex: 0 0 calc(50px * var(--touchvtt-ui-scale, 1));
+    height: calc(50px * var(--touchvtt-ui-scale, 1));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: calc(4px * var(--touchvtt-ui-scale, 1));
+}
+
+/* Foundry's own interface (not its windows) follows the UI scale too */
+body.touchvtt-ui-scaled #ui-left,
+body.touchvtt-ui-scaled #ui-middle,
+body.touchvtt-ui-scaled #ui-right {
+    zoom: var(--touchvtt-ui-scale, 1);
+}
+
+body.touchvtt-ui-scaled #touch-measurement-hud .control-icon i {
+    font-size: calc(var(--font-size-20, 20px) * var(--touchvtt-ui-scale, 1));
+}
+
+#touch-measurement-hud.touch-measurement-hud-left {
+
+}
+
+#touch-vtt-controls {
+    pointer-events: all;
+    display: flex;
+    max-width: calc(116px * var(--touchvtt-ui-scale, 1));
+
+    #ui-left-column-1 > &:not(:has(*)) {
+        margin-top: -16px;
+    }
+
+    #ui-left > &:has(*) {
+        padding: 0 15px 15px;
+    }
+}
+
+#touch-vtt-controls.hidden {
+    display: none;
+}
+
+#touch-vtt-controls button {
+    line-height: calc(18px * var(--touchvtt-ui-scale, 1));
+    font-size: calc(var(--font-size-10) * var(--touchvtt-ui-scale, 1));
+    width: 100%;
+    height: calc(20px * var(--touchvtt-ui-scale, 1));
+}
+
+/* Buttons for a template that is already placed: color palette and delete */
+#touch-placed-template-hud {
+    pointer-events: auto;
+    overflow: visible;
+    z-index: 99;
+    position: fixed;
+    display: block;
+    width: auto;
+    transform: translate(-50%, -100%);
+}
+#touch-placed-template-hud.below {
+    transform: translate(-50%, 0);
+}
+#touch-placed-template-hud[hidden],
+#touch-placed-template-hud .palette[hidden],
+#touch-placed-template-hud .control-icon[hidden] {
+    display: none;
+}
+/* The button row keeps Foundry's .placeable-hud class for the look of the buttons, but none of its layout:
+   everything that class might set for a token HUD (size, position, clipping...) is reset here.
+   (Both bars, the placed template's and the one for a template being placed, have the same row, hence the same spacing.) */
+#touch-measured-template-hud .buttons.placeable-hud,
+#touch-placed-template-hud .buttons.placeable-hud {
+    position: static;
+    inset: auto;
+    transform: none;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    min-height: 0;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    z-index: auto;
+    pointer-events: auto;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    outline: 0;
+    display: flex;
+    gap: calc(12px * var(--touchvtt-template-scale, 1));
+}
+/* Square buttons, for this HUD and for the confirm/cancel/rotate HUD of a template being placed: the id selectors win over the generic
+   sizes of Foundry's .placeable-hud .control-icon. They look the same hovered or not: on a touch screen the browser leaves :hover
+   on the last tapped button. */
+#touch-measured-template-hud .control-icon,
+#touch-measured-template-hud .control-icon:hover,
+#touch-measured-template-hud .control-icon:focus,
+#touch-placed-template-hud .control-icon,
+#touch-placed-template-hud .control-icon:hover,
+#touch-placed-template-hud .control-icon:focus {
+    box-sizing: border-box;
+    flex: none;
+    width: calc(56px * var(--touchvtt-template-scale, 1));
+    height: calc(56px * var(--touchvtt-template-scale, 1));
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.6);
+    border: 1px solid #555;
+    border-radius: 8px;   /* Foundry's 5px on its 36px control icons, scaled to 56px */
+    color: #eee;
+    box-shadow: none;
+    outline: none;
+}
+/* Selected (the palette is open): Foundry's highlight outline, and a darker button */
+#touch-placed-template-hud .control-icon.active {
+    background: rgba(0, 0, 0, 0.9);
+    border-color: var(--color-border-highlight, #ff6400);
+}
+/* Nothing from Foundry's own HUD styling (textures, shadows, pseudo-elements) may show through on or around the buttons */
+#touch-placed-template-hud .control-icon::before,
+#touch-placed-template-hud .control-icon::after,
+#touch-placed-template-hud .buttons::before,
+#touch-placed-template-hud .buttons::after,
+#touch-measured-template-hud .buttons::before,
+#touch-measured-template-hud .buttons::after,
+#touch-measured-template-hud .control-icon::before,
+#touch-measured-template-hud .control-icon::after {
+    content: none;
+    display: none;
+}
+#touch-measured-template-hud .control-icon i,
+#touch-placed-template-hud .control-icon i {
+    margin: 0;
+    font-size: calc(26px * var(--touchvtt-template-scale, 1));
+    line-height: 1;
+}
+/* The palette is a popup attached to the buttons: it doesn't take part in their layout, so opening it never moves them */
+#touch-placed-template-hud .palette {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 12px * var(--touchvtt-template-scale, 1));
+    transform: translateX(-50%);
+    pointer-events: auto;
+    display: grid;
+    grid-template-columns: repeat(4, calc(44px * var(--touchvtt-template-scale, 1)));
+    gap: calc(8px * var(--touchvtt-template-scale, 1));
+    padding: calc(10px * var(--touchvtt-template-scale, 1));
+    background: rgba(0, 0, 0, 0.75);
+    border: 1px solid #555;
+    border-radius: 8px;
+}
+#touch-placed-template-hud.palette-below .palette {
+    bottom: auto;
+    top: calc(100% + 12px * var(--touchvtt-template-scale, 1));
+}
+#touch-placed-template-hud .swatch {
+    box-sizing: border-box;
+    width: calc(44px * var(--touchvtt-template-scale, 1));
+    height: calc(44px * var(--touchvtt-template-scale, 1));
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    border-radius: 6px;
+}
+#touch-placed-template-hud .swatch.selected {
+    border-color: #fff;
+    box-shadow: 0 0 0 2px var(--color-border-highlight, #ff6400);
+}
+
+/* Phone browsers zoom in when a button (or anything else) is double-tapped. Pinch zoom stays. */
+html:has(body.touchvtt-using-touch),
+body.touchvtt-using-touch {
+    touch-action: manipulation;
+}
+
+/* The GM's panel with the defaults and the forced values of the client settings */
+.touch-vtt-gm-settings .gm-settings .notes {
+    margin: 0 0 8px;
+}
+.touch-vtt-gm-settings .gm-settings-head,
+.touch-vtt-gm-settings .gm-settings-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 190px 64px;
+    align-items: center;
+    column-gap: 12px;
+}
+.touch-vtt-gm-settings .gm-settings-head {
+    font-weight: bold;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--color-border-light-primary, #7a7971);
+}
+.touch-vtt-gm-settings .gm-settings-head span:last-child,
+.touch-vtt-gm-settings .gm-settings-row .force {
+    text-align: center;
+}
+/* All of it scrolls together, the closed or open advanced section too */
+.touch-vtt-gm-settings .gm-settings {
+    max-height: 70vh;
+    overflow-y: auto;
+}
+.touch-vtt-gm-settings .gm-settings-row {
+    padding: 6px 0;
+    border-bottom: 1px solid var(--color-border-light-tertiary, rgba(122, 121, 113, 0.4));
+}
+.touch-vtt-gm-settings .gm-settings-row .hint {
+    margin: 2px 0 0;
+    font-size: var(--font-size-12, 12px);
+    opacity: 0.75;
+}
+.touch-vtt-gm-settings .gm-settings-row .value {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+.touch-vtt-gm-settings .gm-settings-row .value select {
+    flex: 1;
+    min-width: 0;
+}
+/* Slider and number fill the column, without making it wider */
+.touch-vtt-range {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
+}
+.touch-vtt-range input[type="range"] {
+    flex: 1;
+    min-width: 0;
+}
+.touch-vtt-range input[type="number"] {
+    flex: 0 0 auto;
+    width: 5em;
+}
+.touch-vtt-gm-settings .gm-settings-row input[type="checkbox"] {
+    width: 24px;
+    height: 24px;
+    margin: 0;
+}
+
+/* The advanced settings: a section that starts closed, in the settings window and in the GM's panel */
+details.touch-vtt-advanced,
+.touch-vtt-gm-settings details.gm-settings-advanced {
+    margin-top: 8px;
+}
+details.touch-vtt-advanced > summary,
+.touch-vtt-gm-settings details.gm-settings-advanced > summary {
+    cursor: pointer;
+    font-weight: bold;
+    padding: 6px 0;
+}

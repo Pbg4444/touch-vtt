@@ -1,38 +1,39 @@
 {
   "name": "touch-vtt",
-  "version": "2.3.13",
+  "version": "3.0.0",
   "description": "Adds touch support to FoundryVTT",
-  "main": "src/touch-vtt.js",
+  "main": "scripts/touch-vtt.js",
   "scripts": {
-    "build": "webpack --config webpack.config.js --mode production",
-    "dev": "webpack --config webpack.config.js --watch --mode development --devtool inline-cheap-module-source-map",
-    "version": "node automation/release.js && git add module.json",
-    "postversion": "git push && git push --tags",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "webpack --config automation/webpack.config.js --mode development --watch --devtool inline-cheap-module-source-map",
+    "release": "webpack --config automation/webpack.config.js --mode production",
+    "package": "npm run release && node automation/package.js"
   },
   "repository": {
     "type": "git",
-    "url": "git+ssh://git@github.com/Aioros/touchvtt.git"
+    "url": "git+https://github.com/Pbg4444/touch-vtt.git"
   },
   "keywords": [
     "FoundryVTT"
   ],
   "author": {
-    "name": "David Bauske",
-    "email": "david.bauske@googlemail.com"
+    "name": "Pbg4444",
+    "url": "https://github.com/Pbg4444"
   },
   "contributors": [
     {
-      "name": "Aioros",
-      "email": "aioros83@gmail.com"
+      "name": "Oromis | David (original author, inactive: please do not contact)"
+    },
+    {
+      "name": "Aioros (previous maintainer, inactive: please do not contact)"
     }
   ],
   "license": "GPL-3.0",
   "bugs": {
-    "url": "https://github.com/Aioros/touch-vtt/issues"
+    "url": "https://github.com/Pbg4444/touch-vtt/issues"
   },
-  "homepage": "https://github.com/Aioros/touch-vtt#readme",
+  "homepage": "https://github.com/Pbg4444/touch-vtt#readme",
   "devDependencies": {
+    "adm-zip": "^0.6.1",
     "css-loader": "^6.8.1",
     "mini-css-extract-plugin": "^2.7.6",
     "webpack": "^5.87.0",
