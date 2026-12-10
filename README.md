@@ -6,7 +6,7 @@ module is for you.
 It is made for playing in person, with a touch device in the middle of the table to show the game, and for playing on the couch,
 where a touch device is more convenient than a laptop.
 
-Compatible with Foundry 11 to 13, and tested on 13.
+Compatible with Foundry 13. Support for Foundry 14 is in progress (see Templates below): it is not tested yet.
 
 ## Features
 
@@ -27,8 +27,12 @@ Compatible with Foundry 11 to 13, and tested on 13.
 
 ### Templates
 - Place a pre-made template (a spell) and confirm, cancel or rotate it with a bar of buttons.
-- Select a placed template with its source button to rotate it (cones and rays), change its color or delete it.
+- Select a placed template to rotate it (cones and rays), change its color or delete it. On Foundry 13 you tap its source button.
 - An eraser tool to delete templates with a tap.
+
+On Foundry 14 templates are Scene Regions. The eraser is in the controls of the Region layer, and a placed region is selected by
+tapping its area (only while Measured Template Mode is on, which it is for players by default). Where areas overlap, a tap picks
+the smallest one, and tapping the same spot again moves on to the next bigger one.
 
 ### Walls and drawings
 - Wall tools that work with touch: toggle chaining, undo the last wall and delete the selected wall.
@@ -38,7 +42,7 @@ Compatible with Foundry 11 to 13, and tested on 13.
 - A long touch on the canvas is a right click, and a longer one is a ping. The same goes for anything else that you would
   right-click.
 - Move windows, scroll their content with two fingers, scroll directories with draggable items and drag and drop with touch.
-- A play/pause button for GMs, enlarged menu buttons (Foundry 12 and older) and a UI scale (experimental).
+- A play/pause button for GMs and a UI scale (experimental).
 - Foundry's warning that the window is too small can be hidden.
 
 ### For GMs

@@ -38,7 +38,6 @@ class TouchMeasurementHud extends Application {
     data.left = this._screenPosition.left
     data.offsetX = this.calcOffsetX()
     data.showRuler = !Vectors.isEqual(this._worldPosition ?? {}, this.lastWaypoint)
-    data.showMove = this.canMoveToken()
     data.showCancel = !!canvas.tokens._draggedToken
     return data
   }
@@ -49,7 +48,7 @@ class TouchMeasurementHud extends Application {
     element.querySelector(".control-icon")?.addEventListener("pointerup", (evt) => {
       if (evt.target.closest(".waypoint")) {
         if (canvas.tokens._draggedToken) {
-          // This is the v13+ drag ruler
+          // This is the drag ruler
           Object.values(canvas.tokens._draggedToken.mouseInteractionManager.interactionData.contexts).forEach(context => {
             context.token._addDragWaypoint(context.clonedToken.transform.position, {snap: canvas.scene.grid !== CONST.GRID_TYPES.GRIDLESS})
           })
@@ -57,11 +56,7 @@ class TouchMeasurementHud extends Application {
           // Regular old ruler
           const ruler = FoundryCanvas.ruler
           if (ruler != null) {
-            if (game.release.generation < 13) {
-              ruler._addWaypoint(this._worldPosition)
-            } else {
-              ruler.path = [...ruler.path.slice(0, -1), this._worldPosition, this._worldPosition]
-            }
+            ruler.path = [...ruler.path.slice(0, -1), this._worldPosition, this._worldPosition]
             this.render()
           }
         }
@@ -69,14 +64,6 @@ class TouchMeasurementHud extends Application {
         evt.stopPropagation()
         evt.stopImmediatePropagation()
         return false
-      } else if (evt.target.closest(".move")) {
-        const ruler = FoundryCanvas.ruler
-        if (ruler != null && typeof ruler.moveToken === "function") {
-          const token = ruler.token || ruler._getMovementToken()
-          token.document.locked = false
-          ruler.moveToken()
-          this.render()
-        }
       } else if (evt.target.closest(".cancel")) {
         canvas.tokens._draggedToken.mouseInteractionManager.cancel()
       }
@@ -113,29 +100,7 @@ class TouchMeasurementHud extends Application {
   }
 
   get lastWaypoint() {
-    const ruler = FoundryCanvas.ruler
-    if (game.release.generation <= 12) {
-      return ruler?.waypoints.at(-1) ?? {}
-    } else {
-      return ruler?.path.at(-2) ?? {}
-    }
-  }
-
-  canMoveToken() {
-    if (game.release.generation >= 13) {
-      // We just don't use the move button at all on v13+
-      return false
-    }
-
-    const ruler = FoundryCanvas.ruler
-    if (ruler == null) {
-      return false
-    }
-    if (game.paused && !game.user.isGM) {
-      return false
-    }
-    if (!ruler.visible || !ruler.destination) return false
-    return ruler._getMovementToken(ruler.origin) != null
+    return FoundryCanvas.ruler?.path.at(-2) ?? {}
   }
 
   calcOffsetX() {
@@ -169,31 +134,16 @@ export function initDragRulerMeasurementHud() {
 export function initMeasurementHud({ touchPointerEventsManager }) {
   if (canvas.hud.touchMeasurement == null) {
     canvas.hud.touchMeasurement = new TouchMeasurementHud({ touchPointerEventsManager })
-    const rulerPath = game.release.generation < 13 ? "Ruler" : "foundry.canvas.interaction.Ruler"
+    const rulerPath = "foundry.canvas.interaction.Ruler"
 
-    if (game.release.generation < 13) {
-      wrapMethod(`${rulerPath}.prototype.measure`, function (wrapped, destination, ...args) {
-        const segments = wrapped.call(this, destination, ...args)
-        if (Array.isArray(segments) && isOwnRuler(this) && isEnabled() && document.body.classList.contains("touchvtt-using-touch")) {
-          if (segments.length > 0) {
-            const lastSegment = segments[segments.length - 1]
-            canvas.hud.touchMeasurement.show(lastSegment.ray.B)
-          } else {
-            canvas.hud.touchMeasurement.clear()
-          }
-        }
-        return segments
-      })
-    } else {
-      wrapMethod(`${rulerPath}.prototype._onPathChange`, function (wrapped, ...args) {
-        if (this.path.length > 0 && isOwnRuler(this) && isEnabled() && document.body.classList.contains("touchvtt-using-touch")) {
-          canvas.hud.touchMeasurement.show(this.destination)
-        } else {
-          canvas.hud.touchMeasurement.clear()
-        }
-        return wrapped.call(this, ...args)
-      })
-    }
+    wrapMethod(`${rulerPath}.prototype._onPathChange`, function (wrapped, ...args) {
+      if (this.path.length > 0 && isOwnRuler(this) && isEnabled() && document.body.classList.contains("touchvtt-using-touch")) {
+        canvas.hud.touchMeasurement.show(this.destination)
+      } else {
+        canvas.hud.touchMeasurement.clear()
+      }
+      return wrapped.call(this, ...args)
+    })
 
     wrapMethod(`${rulerPath}.prototype.clear`, function (wrapped, ...args) {
       const superResult = wrapped.call(this, ...args)

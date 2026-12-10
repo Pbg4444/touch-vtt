@@ -4,13 +4,15 @@ import {injectMethodCondition, wrapMethod} from "../utils/Injection.js"
 import {dispatchModifiedEvent} from "../logic/FakeTouchEvent.js"
 import {getSetting, MEASUREMENT_HUD_LEFT, MEASUREMENT_HUD_SETTING, TEMPLATE_ROTATE_STEP} from "../config/TouchSettings.js"
 import {addSceneControlButton} from "../foundryvtt/FoundryUtils"
+import {
+  usesRegions, templateLayerPath, templatePlaceablePath, templateControlsGroup,
+  isPlacementPreview, regionOrigin, canRotateTemplate,
+} from "../foundryvtt/FoundryTemplates.js"
 
 export const TOOL_NAME_ERASE = "erase"
 
 // Circles and rectangles don't need to be turned around, so they don't get the rotate button
-export function canRotateTemplate(template) {
-  return !["circle", "rect"].includes(template?.document?.t)
-}
+export {canRotateTemplate}
 
 import {debugLog} from "../logic/DebugOverlay.js"
 
@@ -58,8 +60,12 @@ class TouchMeasuredTemplateHud extends Application {
   activateListeners(html) {
     html.find(".rotate").on("pointerdown", () => {
       debugLog("template placement: rotate tapped")
-      this._currentTemplate.document.updateSource({direction: this._currentTemplate.document.direction + getSetting(TEMPLATE_ROTATE_STEP)})
-      this._currentTemplate.refresh()
+      if (usesRegions()) {
+        this._templateManager.rotatePlacementPreview()
+      } else {
+        this._currentTemplate.document.updateSource({direction: this._currentTemplate.document.direction + getSetting(TEMPLATE_ROTATE_STEP)})
+        this._currentTemplate.refresh()
+      }
     })
     
     html.find(".confirm").on("pointerdown", () => {
@@ -87,7 +93,7 @@ class TouchMeasuredTemplateHud extends Application {
       this._loggedNoTouchMode = true
       debugLog("template placement: moved, but touch mode is off, so no buttons")
     }
-    const worldPosition = {x: template.document.x, y: template.document.y}
+    const worldPosition = usesRegions() ? regionOrigin(template) : {x: template.document.x, y: template.document.y}
     if (this._templateManager._touchMode) {
       if (this._state <= this.constructor.RENDER_STATES.NONE) debugLog("template placement: showing the buttons")
       this._worldPosition = worldPosition
@@ -135,19 +141,18 @@ export class MeasuredTemplateManager {
     this._touchMode = false
   }
 
-  get templateLayerPath() {
-    return game.release.generation < 13 ? "TemplateLayer" : "foundry.canvas.layers.TemplateLayer"
-  }
-  get measuredTemplatePath() {
-    return game.release.generation < 13 ? "MeasuredTemplate" : "foundry.canvas.placeables.MeasuredTemplate"
-  }
-
   initMeasuredTemplateHud(touchPointerEventsManager) {
     this._touchPointerEventsManager = touchPointerEventsManager
     if (canvas.hud.touchMeasuredTemplate == null) {
       canvas.hud.touchMeasuredTemplate = new TouchMeasuredTemplateHud({ touchPointerEventsManager, templateManager: this })
 
-      wrapMethod(`${this.measuredTemplatePath}.prototype._applyRenderFlags`, function(originalMethod, flags) {
+      // v13: the position of the template changes while it's moved around. v14: the preview region is redrawn
+      wrapMethod(`${templatePlaceablePath()}.prototype._applyRenderFlags`, function(originalMethod, flags) {
+        if (usesRegions()) {
+          const result = originalMethod.call(this, flags)
+          if (this.isPreview && isPlacementPreview(this)) canvas.hud.touchMeasuredTemplate.show(this)
+          return result
+        }
         if (flags.refreshPosition) {
           canvas.hud.touchMeasuredTemplate.show(this)
         }
@@ -197,8 +202,19 @@ export class MeasuredTemplateManager {
   }
 
   onTemplatePreviewCreated(template) {
+    // v14: the preview is added to the layer a moment before RegionLayer#placeRegion says what kind of preview it is
+    if (usesRegions()) {
+      setTimeout(() => this._checkPreview(template), 0)
+    } else {
+      this._checkPreview(template)
+    }
+  }
+
+  _checkPreview(template) {
     const premade = this.isPremade(template)
-    debugLog(`template preview added: id ${template.id ?? "none"}, distance ${template.document.distance}, grid ${canvas.grid.distance}: ${premade ? "pre-made, waiting for a touch" : "not pre-made, no buttons"}`)
+    debugLog(usesRegions()
+      ? `region preview added (${template._previewType ?? "no type"}): ${premade ? "pre-made, waiting for a touch" : "not pre-made, no buttons"}`
+      : `template preview added: id ${template.id ?? "none"}, distance ${template.document.distance}, grid ${canvas.grid.distance}: ${premade ? "pre-made, waiting for a touch" : "not pre-made, no buttons"}`)
     if (premade) {
       // This is a pre-made template that we want to place, so we activate our listeners
       this.toggleMeasuredTemplateTouchManagementListeners(true)
@@ -209,18 +225,14 @@ export class MeasuredTemplateManager {
     const isEraserActive = () => game.activeTool === TOOL_NAME_ERASE
     const shouldIgnoreEvent = () => !isEraserActive() && !this._touchMode 
 
-    injectMethodCondition(`${this.templateLayerPath}.prototype._onDragLeftStart`, shouldIgnoreEvent)
-    injectMethodCondition(`${this.templateLayerPath}.prototype._onDragLeftMove`, shouldIgnoreEvent)
-    injectMethodCondition(`${this.templateLayerPath}.prototype._onDragLeftDrop`, shouldIgnoreEvent)
-    injectMethodCondition(`${this.templateLayerPath}.prototype._onDragLeftCancel`, shouldIgnoreEvent)
+    injectMethodCondition(`${templateLayerPath()}.prototype._onDragLeftStart`, shouldIgnoreEvent)
+    injectMethodCondition(`${templateLayerPath()}.prototype._onDragLeftMove`, shouldIgnoreEvent)
+    injectMethodCondition(`${templateLayerPath()}.prototype._onDragLeftDrop`, shouldIgnoreEvent)
+    injectMethodCondition(`${templateLayerPath()}.prototype._onDragLeftCancel`, shouldIgnoreEvent)
 
-    wrapMethod(`${this.measuredTemplatePath}.prototype._onClickLeft`, function(callOriginal, ...args) {
+    wrapMethod(`${templatePlaceablePath()}.prototype._onClickLeft`, function(callOriginal, ...args) {
       if (isEraserActive()) {
         this.document.delete()
-        // v11 only: we dispatch a left click on the canvas because the template shape was lingering while dragging after the deletion
-        if (game.release.generation < 12) {
-          setTimeout(() => { canvas.app.view.dispatchEvent(new MouseEvent("contextmenu", {bubbles: true, cancelable: true, view: window, button: 2})) }, 0)
-        }
       } else {
         callOriginal(...args)
       }
@@ -228,14 +240,35 @@ export class MeasuredTemplateManager {
   }
 
   isPremade(template) {
+    if (usesRegions()) {
+      // v14: pre-made templates are placed with RegionLayer#placeRegion, which makes a preview of its own kind. A region that is
+      // dragged out by hand, or a placed one that is moved, is a different kind of preview and gets no buttons.
+      return isPlacementPreview(template)
+    }
     // Explaining the condition here for future reference:
     // A pre-made template doesn't have an id, and has a distance already set, usually larger than half a square.
-    // A template created by dragging triggers two draws: on dragStart, it doesn't have an id and has distance 1 (in v11) or half a square (in v12); on confirmation, it has an id, and has a set distance
+    // A template created by dragging triggers two draws: on dragStart, it doesn't have an id and has distance half a square; on confirmation, it has an id, and has a set distance
     // When you move an existing template, it doesn't have an id, and it has a set distance
-    const gridSize = game.release.generation < 12 ? canvas.grid.grid.options.dimensions.distance : canvas.grid.distance
+    const gridSize = canvas.grid.distance
     // (If no finger is on the canvas, nobody is dragging this one out: it comes from an item or a spell, whatever its size)
     const fingerOnCanvas = (this._touchPointerEventsManager?.touchIds.length ?? 1) > 0
     return !template.id && (template.document.distance > gridSize || !fingerOnCanvas)
+  }
+
+  // v14 only: turns the region that is being placed. Foundry rotates it with the mouse wheel, so that's what we do (the step is
+  // Foundry's own: the setting for the rotate step is for the templates that are already placed)
+  rotatePlacementPreview() {
+    const layer = canvas.regions
+    const wheel = new WheelEvent("wheel", {deltaY: 100, deltaMode: WheelEvent.DOM_DELTA_PIXEL, bubbles: true, cancelable: true})
+    try {
+      if (layer?._placementContext && typeof layer._onMouseWheel === "function") {
+        layer._onMouseWheel(wheel)
+        return
+      }
+    } catch (e) {
+      debugLog("template placement: rotating through the layer failed, trying the canvas (" + e.message + ")")
+    }
+    canvas.app.view.dispatchEvent(wheel)
   }
 
 }
@@ -245,9 +278,11 @@ MeasuredTemplateManager.init = function init() {
 }
 
 export function installMeasurementTemplateEraser(menuStructure) {
-  addSceneControlButton(menuStructure, "templates", {
+  // v13: next to the template tools. v14: templates are regions, so it's in the controls of the Region layer
+  addSceneControlButton(menuStructure, templateControlsGroup(), {
     name: TOOL_NAME_ERASE,
-    title: "Erase",
-    icon: "fas fa-eraser"
+    title: usesRegions() ? "Erase Region" : "Erase",
+    icon: "fas fa-eraser",
+    visible: true,
   })
 }

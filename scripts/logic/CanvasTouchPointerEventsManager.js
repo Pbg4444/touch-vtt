@@ -5,11 +5,14 @@ import Screen from "../browser/Screen.js"
 import {getSetting, DEBUG_MODE_SETTING, ZOOM_THRESHOLD_SETTING, PAN_THRESHOLD_SETTING, GESTURE_MODE_SETTING, DRAG_PROTECT_DISTANCE, GESTURE_MODE_SPLIT, GESTURE_MODE_OFF} from "../config/TouchSettings.js"
 import TouchPointerEventsManager from "./TouchPointerEventsManager.js"
 import {debugLog, setDebugStatusProvider} from "./DebugOverlay.js"
+import {usesRegions, regionContainsPoint} from "../foundryvtt/FoundryTemplates.js"
 import {startSensitivity, movementGain, amplifyPoint, amplifyScale} from "./Sensitivity.js"
 
-// Is a point of the canvas on a placeable, for the purpose of hovering it? A template is only hit through its source button: its
-// bounding box (the whole area, for Foundry the template isn't there) must not count, or tapping the area would "hover" it
+// Is a point of the canvas on a placeable, for the purpose of hovering it? In v13 a template is only hit through its source button: its
+// bounding box (the whole area, for Foundry the template isn't there) must not count, or tapping the area would "hover" it.
+// In v14 templates are regions, and a region is hit through its area (its bounding box is much bigger than a cone or a line).
 function isOverPlaceable(placeable, point) {
+  if (usesRegions() && placeable.document?.documentName === "Region") return regionContainsPoint(placeable, point)
   const icon = placeable.document?.documentName === "MeasuredTemplate" ? placeable.controlIcon : null
   if (!icon) return placeable.bounds.contains(point.x, point.y)
   const width = icon.hitArea?.width ?? icon.width
@@ -112,9 +115,8 @@ class CanvasTouchPointerEventsManager extends TouchPointerEventsManager {
       if (document.hidden) this.resetTracking()
     })
 
-    // New v11 fix (started in v2.2.3): we completely block these events as soon as possible.
+    // We completely block these events as soon as possible (this also supports Image Hover and similar).
     // We dispatch a pointermove to the location first (not for pointerup), then we dispatch a clone of the original. Except touchstart, that one is gone.
-    // Chosen to also include v12 on 2025-03-26 to support Image Hover and similar.
     Array("pointerdown", "pointermove", "pointerup", "pointerleave", "touchstart").forEach(e => {
       window.addEventListener(e, evt => {
         if (evt.isTrusted && (evt instanceof TouchEvent || ["touch", "pen"].includes(evt.pointerType)) && evt.target === element) {

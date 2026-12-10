@@ -1,5 +1,9 @@
 import FoundryCanvas from "../foundryvtt/FoundryCanvas"
-import {TOOL_NAME_ERASE, canRotateTemplate} from "./MeasuredTemplateManagement.js"
+import {TOOL_NAME_ERASE} from "./MeasuredTemplateManagement.js"
+import {
+  usesRegions, templateLayer, templateLayerPath, templateHook, templateModeActive, templateKind, canRotateTemplate, isPointedTemplate,
+  rawTemplateColor, templateColorUpdate, rotatePlacedTemplate, regionOutline, regionOrigin, regionContainsPoint,
+} from "../foundryvtt/FoundryTemplates.js"
 import {debugLog} from "../logic/DebugOverlay.js"
 import {getSetting, TEMPLATE_BUTTONS, TEMPLATE_TAP_DISTANCE, TEMPLATE_TAP_TIME, TEMPLATE_ROTATE_STEP} from "../config/TouchSettings.js"
 import {wrapMethod} from "../utils/Injection.js"
@@ -38,9 +42,17 @@ export const PALETTE = [
 
 // The color of a template as #rrggbb (the document holds a string in older versions and a Color in newer ones)
 export function templateColor(document) {
-  const color = document.fillColor || document.borderColor
+  const color = rawTemplateColor(document)
   const css = typeof color === "string" ? color : color?.css
   return /^#[0-9a-f]{6}$/i.test(css ?? "") ? css : DEFAULT_COLOR
+}
+
+// Does an update move a template? v13: it has a position. v14: the position is in the shapes, which our own rotation changes too
+// (that one isn't a drag, so the buttons don't have to wait for it)
+let lastOwnRotation = 0
+function isMove(changes) {
+  if (!usesRegions()) return "x" in changes || "y" in changes
+  return "shapes" in changes && Date.now() - lastOwnRotation > 1000
 }
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max)
@@ -135,35 +147,37 @@ export default class PlacedTemplateHud {
   }
 
   init() {
-    Hooks.on("controlMeasuredTemplate", (template, controlled) => {
+    Hooks.on(templateHook("control"), (template, controlled) => {
       // One template at a time: the one that was just selected replaces the others (they could never get buttons together anyway)
       if (controlled && !this._releasing) {
         this._releasing = true
         try {
-          for (const other of [...canvas.templates.controlled]) if (other !== template) other.release()
+          for (const other of [...templateLayer().controlled]) if (other !== template) other.release()
         } finally {
           this._releasing = false
         }
       }
-      debugLog("template select: " + (controlled ? "selected " : "released ") + template.document?.t)
+      debugLog("template select: " + (controlled ? "selected " : "released ") + templateKind(template))
       this.refresh()
     })
     // A moved template keeps its old position in the document until the update has come back: the buttons wait for it
-    Hooks.on("preUpdateMeasuredTemplate", (document, changes) => {
-      if ("x" in changes || "y" in changes) {
+    Hooks.on(templateHook("preUpdate"), (document, changes) => {
+      if (isMove(changes)) {
         this._pendingMove = {id: document.id, time: Date.now()}
         if (this._heldClear) {
           clearTimeout(this._heldTimer)
           this._heldTimer = setTimeout(() => this._flushClear(), MOVE_WAIT)
         }
-        debugLog(`template move: sent (${Math.round(document.x)},${Math.round(document.y)}) -> (${Math.round(changes.x ?? document.x)},${Math.round(changes.y ?? document.y)})`)
+        debugLog(usesRegions()
+          ? "template move: sent"
+          : `template move: sent (${Math.round(document.x)},${Math.round(document.y)}) -> (${Math.round(changes.x ?? document.x)},${Math.round(changes.y ?? document.y)})`)
       }
     })
     // On a mouse drop Foundry clears the drag preview only after the update has come back: until then the preview (a clone of the
     // template) stays on the screen at its new position, and the original stays hidden. With touch the preview is cleared right away,
     // and the template is gone (or shows up at its old position) until the update arrives. We hold that clear back.
     const hud = this
-    wrapMethod(`${this._templateManager.templateLayerPath}.prototype.clearPreviewContainer`, function(callOriginal, ...args) {
+    wrapMethod(`${templateLayerPath()}.prototype.clearPreviewContainer`, function(callOriginal, ...args) {
       // A clear that comes while one is held back: the held one goes first (a new drag starts, or Foundry clears it itself)
       if (hud._heldClear) hud._flushClear()
       const touching = document.body.classList.contains("touchvtt-using-touch")
@@ -182,9 +196,9 @@ export default class PlacedTemplateHud {
       clearTimeout(hud._heldTimer)
       hud._heldTimer = setTimeout(() => hud._flushClear(), SEND_WAIT)
     }, "MIXED")
-    Hooks.on("deleteMeasuredTemplate", () => setTimeout(() => this.refresh(), 0))
-    Hooks.on("updateMeasuredTemplate", (document, changes) => {
-      if (this._pendingMove?.id === document.id && ("x" in (changes ?? {}) || "y" in (changes ?? {}))) {
+    Hooks.on(templateHook("delete"), () => setTimeout(() => this.refresh(), 0))
+    Hooks.on(templateHook("update"), (document, changes) => {
+      if (this._pendingMove?.id === document.id && isMove(changes ?? {})) {
         debugLog(`template move: update arrived after ${Date.now() - this._pendingMove.time} ms`)
         this._pendingMove = null
         this._flushClear()
@@ -202,8 +216,8 @@ export default class PlacedTemplateHud {
     if (canvas.ready) this._attachTapListeners()
   }
 
-  // A tap on the source button of a template selects THAT template. Foundry gives the tap to whatever is on top at that spot, which
-  // can be another template overlapping the button.
+  // A tap on a template selects THAT template. Foundry gives the tap to whatever is on top at that spot, which can be another
+  // template overlapping it. v13: a template is tapped through its source button. v14: through its whole area (see selectByArea).
   _attachTapListeners() {
     const view = canvas.app?.view
     if (!view || this._tapView === view) return
@@ -219,7 +233,7 @@ export default class PlacedTemplateHud {
       if (Math.hypot(evt.clientX - start.x, evt.clientY - start.y) > getSetting(TEMPLATE_TAP_DISTANCE) || Date.now() - start.time > getSetting(TEMPLATE_TAP_TIME)) return
       const point = this._toCanvasPoint(evt.clientX, evt.clientY)
       // After Foundry's own handling of the tap, which may have selected the other template or released everything
-      setTimeout(() => this.selectByIcon(point), 0)
+      setTimeout(() => usesRegions() ? this.selectByArea(point) : this.selectByIcon(point), 0)
     }, true)
   }
 
@@ -242,14 +256,47 @@ export default class PlacedTemplateHud {
     return {x: x - rect.left, y: y - rect.top}
   }
 
-  // Selects the template whose source button is at a point of the canvas (the nearest one, if buttons overlap)
-  selectByIcon(point) {
-    if (!canvas.ready || !canvas.templates?.active) return
+  // v14: selects the region whose area is at a point of the canvas. Regions overlap all the time (a big spell's area with a small one
+  // inside, a token's aura...) so Foundry's pick, the one on top, is often not the one that was meant:
+  //  - the smallest area that holds the point wins, because the small one inside a big one can't be reached any other way
+  //  - tapping the same spot again, while that one is selected, moves on to the next bigger area, and after the last one back to the first
+  selectByArea(point) {
+    const layer = templateLayer()
+    if (!canvas.ready || !layer?.active || !templateModeActive()) return
     if (game.activeTool === TOOL_NAME_ERASE || this._templateManager?._touchMode) return
-    if (canvas.templates.preview?.children?.length > 0) return
+    if (layer.preview?.children?.length > 0) return
+    const candidates = []
+    for (const region of layer.placeables) {
+      if (region.destroyed || !region.document?.id || region.document.hidden && !game.user.isGM) continue
+      const permissions = this.permissions(region)
+      if (!permissions.modify && !permissions.delete) continue
+      if (!regionContainsPoint(region, point)) continue
+      const bounds = region.bounds
+      candidates.push({region, size: (bounds?.width ?? 0) * (bounds?.height ?? 0)})
+    }
+    if (candidates.length === 0) return
+    candidates.sort((a, b) => a.size - b.size)
+    const controlled = layer.controlled
+    const current = controlled.length === 1 ? candidates.findIndex(c => c.region === controlled[0]) : -1
+    const nearSame = this._lastAreaTap && Math.hypot(point.x - this._lastAreaTap.x, point.y - this._lastAreaTap.y) <= canvas.dimensions.size / 4
+    this._lastAreaTap = {x: point.x, y: point.y}
+    // A tap on a different spot picks the smallest. A tap on the same spot moves on from what is selected now.
+    const index = current >= 0 && nearSame ? (current + 1) % candidates.length : 0
+    const target = candidates[index].region
+    if (controlled.length === 1 && controlled[0] === target) return
+    debugLog(`template buttons: tap on the area of a ${templateKind(target)} (${index + 1} of ${candidates.length} here), selecting that one`)
+    target.control({releaseOthers: true})
+  }
+
+  // v13: selects the template whose source button is at a point of the canvas (the nearest one, if buttons overlap)
+  selectByIcon(point) {
+    const layer = templateLayer()
+    if (!canvas.ready || !layer?.active) return
+    if (game.activeTool === TOOL_NAME_ERASE || this._templateManager?._touchMode) return
+    if (layer.preview?.children?.length > 0) return
     let target = null
     let nearest = Infinity
-    for (const template of canvas.templates.placeables) {
+    for (const template of layer.placeables) {
       const icon = template.controlIcon
       if (template.destroyed || !template.document?.id || !icon?.visible) continue
       const b = icon.getBounds()
@@ -263,9 +310,9 @@ export default class PlacedTemplateHud {
       }
     }
     if (!target) return
-    const controlled = canvas.templates.controlled
+    const controlled = layer.controlled
     if (controlled.length === 1 && controlled[0] === target) return
-    debugLog("template buttons: tap on the source button of a " + target.document.t + ", selecting that one")
+    debugLog("template buttons: tap on the source button of a " + templateKind(target) + ", selecting that one")
     target.control({releaseOthers: true})
   }
 
@@ -279,12 +326,13 @@ export default class PlacedTemplateHud {
 
   // The one template this HUD is for right now, or null
   currentTemplate() {
-    if (!canvas.ready || !canvas.templates) return null
+    if (!canvas.ready || !templateLayer()) return null
     if (!getSetting(TEMPLATE_BUTTONS)) return this._why("switched off in the settings")
+    if (!templateModeActive()) return this._why("Measured Template Mode is off")
     if (game.activeTool === TOOL_NAME_ERASE) return this._why("eraser tool")                      // the eraser deletes on tap
     if (this._templateManager?._touchMode) return this._why("a template is being placed")       // a pre-made template is being placed
-    if (canvas.templates.preview?.children?.length > 0) return this._why("something is dragged or drawn")
-    const controlled = canvas.templates.controlled
+    if (templateLayer().preview?.children?.length > 0) return this._why("something is dragged or drawn")
+    const controlled = templateLayer().controlled
     if (controlled.length !== 1) return this._why(controlled.length + " templates selected")
     const template = controlled[0]
     if (!template || template.destroyed || !template.document?.id) return this._why("no saved template")
@@ -322,7 +370,7 @@ export default class PlacedTemplateHud {
     this._element.querySelector(".delete").hidden = !permissions.delete
     this._syncColor()
     if (this._element.hidden) {
-      debugLog("template buttons: shown (" + template.document.t + ")")
+      debugLog("template buttons: shown (" + templateKind(template) + ")")
     }
     this._element.hidden = false
     this.updatePosition()
@@ -350,7 +398,7 @@ export default class PlacedTemplateHud {
   // As long as a template is selected we keep looking, also while the buttons are away: when it has been moved, there is no event
   // to tell us that it is done and that the buttons can come back. Nothing selected: nothing to look at.
   _watch() {
-    if (canvas.templates?.controlled?.length > 0) {
+    if (templateLayer()?.controlled?.length > 0) {
       if (this._frame == null) this._schedule()
     } else if (this._frame != null) {
       cancelAnimationFrame(this._frame)
@@ -386,16 +434,23 @@ export default class PlacedTemplateHud {
     const toScreen = point => FoundryCanvas.worldToScreen(point)
     const topLeft = toScreen({x: bounds.x, y: bounds.y})
     const bottomRight = toScreen({x: bounds.x + bounds.width, y: bounds.y + bounds.height})
-    const hasOrigin = Number.isFinite(document.x) && Number.isFinite(document.y)
-    const origin = hasOrigin ? toScreen({x: document.x, y: document.y}) : {x: (topLeft.x + bottomRight.x) / 2, y: (topLeft.y + bottomRight.y) / 2}
-    const local = shapePoints(template.shape)
-    const outline = (hasOrigin && local ? local.map(point => toScreen({x: document.x + point.x, y: document.y + point.y})) : null)
-      ?? [topLeft, {x: bottomRight.x, y: topLeft.y}, bottomRight, {x: topLeft.x, y: bottomRight.y}]
+    let origin, outline
+    if (usesRegions()) {
+      // v14: the outline is the area of the region itself, and it starts at the origin of its first shape
+      origin = toScreen(regionOrigin(template))
+      outline = regionOutline(template)?.map(toScreen) ?? null
+    } else {
+      const hasOrigin = Number.isFinite(document.x) && Number.isFinite(document.y)
+      origin = hasOrigin ? toScreen({x: document.x, y: document.y}) : {x: (topLeft.x + bottomRight.x) / 2, y: (topLeft.y + bottomRight.y) / 2}
+      const local = shapePoints(template.shape)
+      outline = hasOrigin && local ? local.map(point => toScreen({x: document.x + point.x, y: document.y + point.y})) : null
+    }
+    outline ??= [topLeft, {x: bottomRight.x, y: topLeft.y}, bottomRight, {x: topLeft.x, y: bottomRight.y}]
     const iconBounds = template.controlIcon?.getBounds?.()
     const icon = iconBounds && iconBounds.width > 0 && iconBounds.height > 0
       ? {left: iconBounds.x, right: iconBounds.x + iconBounds.width, top: iconBounds.y, bottom: iconBounds.y + iconBounds.height}
       : {left: origin.x - ICON_HALF, right: origin.x + ICON_HALF, top: origin.y - ICON_HALF, bottom: origin.y + ICON_HALF}
-    const pointed = ["cone", "ray"].includes(document.t)   // these start at their source, and can point anywhere
+    const pointed = isPointedTemplate(template)   // these start at their source, and can point anywhere
     const buttons = [...element.querySelectorAll(".buttons > .control-icon")].filter(button => !button.hidden).length || 2
     const width = element.offsetWidth || buttons * BUTTON_SIZE + (buttons - 1) * BUTTON_GAP
     const height = element.offsetHeight || BUTTONS_HEIGHT
@@ -494,7 +549,8 @@ export default class PlacedTemplateHud {
       const {x, y} = FoundryCanvas.screenToWorld({x: this._placement.center, y: this._placement.edge})
       this._lock = {template: this._template, x, y, below: this._placement.below}
     }
-    document.update({direction: ((document.direction + getSetting(TEMPLATE_ROTATE_STEP)) % 360 + 360) % 360})
+    lastOwnRotation = Date.now()
+    rotatePlacedTemplate(document, getSetting(TEMPLATE_ROTATE_STEP))
   }
 
   delete() {
@@ -506,6 +562,6 @@ export default class PlacedTemplateHud {
 
   setColor(color) {
     if (!this._template || !/^#[0-9a-f]{6}$/i.test(color)) return
-    this._template.document.update({fillColor: color, borderColor: color})
+    this._template.document.update(templateColorUpdate(color))
   }
 }

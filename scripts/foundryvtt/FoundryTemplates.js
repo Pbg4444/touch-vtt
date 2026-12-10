@@ -1,0 +1,147 @@
+// Foundry 14 removed the MeasuredTemplate document: templates are now Scene Regions that are drawn in "Measured Template Mode"
+// (RegionLayer#templateMode), and pre-made templates are placed with RegionLayer#placeRegion. Everything that differs between
+// v13 (MeasuredTemplate, TemplateLayer) and v14 (Region, RegionLayer) is kept in this file, so the rest of the module can ask for
+// "the template layer", "the template under this point" and so on, without caring about the version.
+
+export function usesRegions() {
+  return game.release.generation >= 14
+}
+
+export function templateLayer() {
+  return usesRegions() ? canvas.regions : canvas.templates
+}
+
+export function templateLayerPath() {
+  return usesRegions() ? "foundry.canvas.layers.RegionLayer" : "foundry.canvas.layers.TemplateLayer"
+}
+
+export function templatePlaceablePath() {
+  return usesRegions() ? "foundry.canvas.placeables.Region" : "foundry.canvas.placeables.MeasuredTemplate"
+}
+
+// The name of the placeable's document, and the key of the group of tools in the scene controls
+export function templateDocumentName() {
+  return usesRegions() ? "Region" : "MeasuredTemplate"
+}
+
+export function templateControlsGroup() {
+  return usesRegions() ? "regions" : "templates"
+}
+
+// The hooks that tell us about the selection, change or removal of a placed template ("controlMeasuredTemplate", "controlRegion"...)
+export function templateHook(action) {
+  return `${action}${templateDocumentName()}`
+}
+
+// Is this placeable a template of the layer? (In v13 all of them are, in v14 it's every region, see regionsAreTemplates)
+export function isTemplatePlaceable(placeable) {
+  return placeable?.document?.documentName === templateDocumentName()
+}
+
+// In v14 any region can be selected, a teleporter that the GM made just as well as a spell's area. The buttons for placed
+// templates only make sense for the latter, and the only thing that tells them apart is Measured Template Mode (on by default
+// for players, a toggle in the controls of the Region layer for the GM).
+export function templateModeActive() {
+  return !usesRegions() || !!canvas.regions?.templateMode
+}
+
+// The preview of a pre-made template that is being placed (a spell, an item...) as opposed to a template that is dragged out by hand
+export function isPlacementPreview(preview) {
+  if (!usesRegions()) return false
+  const context = canvas.regions?._placementContext
+  return context?.preview === preview || preview?._previewType === "api"
+}
+
+// The area of a region in world coordinates, as the points of its biggest polygon. (A region can be made of any number of shapes, with holes)
+export function regionOutline(region) {
+  const polygons = region?.document?.polygons ?? region?.polygons ?? []
+  let best = null
+  let bestSize = -1
+  for (const polygon of polygons) {
+    const points = polygon?.points
+    if (!points || points.length < 6) continue
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+    for (let i = 0; i + 1 < points.length; i += 2) {
+      minX = Math.min(minX, points[i]); maxX = Math.max(maxX, points[i])
+      minY = Math.min(minY, points[i + 1]); maxY = Math.max(maxY, points[i + 1])
+    }
+    const size = (maxX - minX) * (maxY - minY)
+    if (size > bestSize) {
+      bestSize = size
+      best = points
+    }
+  }
+  if (!best) return null
+  const result = []
+  for (let i = 0; i + 1 < best.length; i += 2) result.push({x: best[i], y: best[i + 1]})
+  return result
+}
+
+// The point that a region is placed at / pointed from: the origin of its first shape if it has one (circles, cones, lines...),
+// the middle of its bounds otherwise (emanations are around a token and have no origin of their own)
+export function regionOrigin(region) {
+  const shape = region?.document?.shapes?.[0]
+  if (Number.isFinite(shape?.x) && Number.isFinite(shape?.y)) return {x: shape.x, y: shape.y}
+  const bounds = region?.bounds
+  return bounds ? {x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2} : {x: 0, y: 0}
+}
+
+// Does a region's area contain this point of the canvas?
+export function regionContainsPoint(region, point) {
+  try {
+    if (typeof region.testPoint === "function") {
+      return !!region.testPoint(point, region.document?.elevation?.base ?? 0)
+    }
+  } catch (e) {
+    // fall through to the bounds
+  }
+  return !!region.bounds?.contains(point.x, point.y)
+}
+
+// What the shapes of a template are, for logs and for deciding how to draw buttons: "circle", "cone", "ray"... (v13 names)
+export function templateKind(template) {
+  if (usesRegions()) {
+    const types = (template?.document?.shapes ?? []).map(shape => shape.type)
+    return types.length === 1 ? types[0] : (types.join("+") || "region")
+  }
+  return template?.document?.t
+}
+
+// Can a template be turned around? Circles and rectangles of v13 don't need it; in v14 it's every shape that looks different after a rotation
+export function canRotateTemplate(template) {
+  if (usesRegions()) {
+    const shapes = template?.document?.shapes ?? []
+    return shapes.length > 0 && shapes.some(shape => shape.hasRotationalSymmetry === false)
+  }
+  return !["circle", "rect"].includes(template?.document?.t)
+}
+
+// Cones and lines start at their origin and can point anywhere, so the buttons stay close to that origin instead of the middle of the area
+export function isPointedTemplate(template) {
+  if (usesRegions()) return (template?.document?.shapes ?? []).some(shape => ["cone", "line"].includes(shape.type))
+  return ["cone", "ray"].includes(template?.document?.t)
+}
+
+// The color of a template, as the document holds it
+export function rawTemplateColor(document) {
+  if (usesRegions()) return document.color
+  return document.fillColor || document.borderColor
+}
+
+// The update that gives a template a color
+export function templateColorUpdate(color) {
+  return usesRegions() ? {color} : {fillColor: color, borderColor: color}
+}
+
+// Turns a placed template by a number of degrees
+export function rotatePlacedTemplate(document, step) {
+  if (usesRegions()) {
+    const shapes = document.shapes.map(shape => {
+      const copy = shape.clone()
+      copy.rotate(step)
+      return copy.toObject()
+    })
+    return document.update({shapes})
+  }
+  return document.update({direction: ((document.direction + step) % 360 + 360) % 360})
+}

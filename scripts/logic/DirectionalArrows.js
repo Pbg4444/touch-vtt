@@ -3,12 +3,11 @@ import {getSetting, DIRECTIONAL_ARROWS_ON, DIRECTIONAL_ARROWS_SETTING} from "../
 
 export function initDirectionalArrows() {
   if (tokenHudExists()) {
-    const tokenHUDPath = game.release.generation < 13 ? "TokenHUD" : "foundry.applications.hud.TokenHUD"
-    const method = game.release.generation < 13 ? "activateListeners" : "_onRender"
-    wrapMethod(`${tokenHUDPath}.prototype.${method}`, function (originalMethod, html, ...args) {
+    const tokenHUDPath = "foundry.applications.hud.TokenHUD"
+    wrapMethod(`${tokenHUDPath}.prototype._onRender`, function (originalMethod, html, ...args) {
       const superResult = originalMethod(html, ...args)
       if (areDirectionalArrowsEnabled() && !getActiveToken()?.document?.lockRotation) {
-        injectArrowHtml(method === "activateListeners" ? html : this.element)
+        injectArrowHtml(this.element)
       }
       return superResult
     })
@@ -59,10 +58,10 @@ function addArrow(parent, angle) {
 }
 
 function tokenHudExists() {
-  const tokenHud = game.release.generation < 13 ? TokenHUD : foundry.applications.hud.TokenHUD
+  const tokenHud = foundry.applications.hud.TokenHUD
   return typeof tokenHud === "function" &&
     typeof tokenHud.prototype === "object" &&
-    (typeof tokenHud.prototype.activateListeners === "function" || typeof tokenHud.prototype._onRender === "function")
+    typeof tokenHud.prototype._onRender === "function"
 }
 
 function getActiveToken() {

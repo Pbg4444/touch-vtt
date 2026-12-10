@@ -1,5 +1,4 @@
 import {MODULE_NAME} from "./ModuleConstants.js"
-import {updateButtonSize} from "../tools/EnlargeButtonsTool"
 import {toggleUtilityControls} from "../tools/UtilityControls.js"
 import {applyUiScale} from "../tools/UiScale.js"
 import {GM_SETTINGS, ALLOW_OUT_OF_RANGE, sanitizeEntries, migrateOverrides, needsMigration, withVersion} from "./GmSettings.js"
@@ -16,7 +15,6 @@ export const DIRECTIONAL_ARROWS_SETTING = "directionalArrows"
 export const DIRECTIONAL_ARROWS_OFF = "off"
 export const DIRECTIONAL_ARROWS_ON = "on"
 
-export const LARGE_BUTTONS_SETTING = "largeButtons"
 
 export const PAUSE_BUTTON_SETTING = "pauseButton"
 
@@ -138,15 +136,6 @@ function settingDefinitions() {
       },
     },
   ]
-
-  if (game.release.generation <= 12) {
-    definitions.push({
-      key: LARGE_BUTTONS_SETTING, type: "boolean", default: false,
-      name: "Enlarge buttons in on-screen UI",
-      hint: "Increases the size of menu bar buttons to make them easier to use with touch controls",
-      onChange: enabled => updateButtonSize(enabled),
-    })
-  }
 
   definitions.push(
     {

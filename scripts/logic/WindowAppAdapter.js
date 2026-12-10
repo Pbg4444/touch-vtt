@@ -105,10 +105,7 @@ class WindowAppAdapter {
     /**** Fix for small touch movements when trying to click - END */
 
     /*** Double-click management - Start ***/
-    // In both v11 and v12 (but in an especially weird way in v11) double clicks on app windows are triggered inconsistently for touch events
-    // In v12, touching a window header triggers a dblclick
-    // In v11, when rendered, double touching the header doesn't triggere a dblclick (I assume it's some interaction with the draggable),
-    // but after double touching a different section of the window, the behavior becomes the same as v12
+    // Double clicks on app windows are triggered inconsistently for touch events (touching a window header triggers a dblclick)
     // The brutal approach here is to just hijack and cancel any dblclick event on an app, and create our own as best as we can
 
     // Reminder: this would be cleaner using evt.sourceCapabilities.firesTouchEvents, but it's not supported by Firefox and Safari yet.
@@ -135,7 +132,7 @@ class WindowAppAdapter {
     /*** Double-click management - End ***/
     
     // Avoid error on Drag and Drop polyfill
-    const DragDropPath = game.release.generation < 13 ? "DragDrop" : "foundry.applications.ux.DragDrop.implementation"
+    const DragDropPath = "foundry.applications.ux.DragDrop.implementation"
     wrapMethod(`${DragDropPath}.prototype._handleDragStart`, function(originalMethod, event) {
     if (event.dataTransfer.items) {
       return originalMethod.call(this, event)

@@ -37,7 +37,7 @@ export function isSmallScreenWarning(message, i18n) {
 }
 
 export function installSmallScreenWarningFilter() {
-  const notifications = game.release.generation >= 13 ? "foundry.applications.ui.Notifications" : "Notifications"
+  const notifications = "foundry.applications.ui.Notifications"
   try {
     wrapMethod(`${notifications}.prototype.notify`, function(callOriginal, message, ...args) {
       if (getSetting(CORE_FUNCTIONALITY) && getSetting(HIDE_SMALL_SCREEN_WARNING) && isSmallScreenWarning(message, game.i18n)) return 0

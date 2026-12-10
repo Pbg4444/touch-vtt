@@ -11,18 +11,16 @@ import {dispatchModifiedEvent} from "./logic/FakeTouchEvent.js"
 import "../styles/touch-vtt.css"
 import {installSmallScreenWarningFilter} from "./tools/ScreenWarning.js"
 import {registerTouchSettings, getSetting, CORE_FUNCTIONALITY, DEBUG_MODE_SETTING, REMOVE_HOVER_EFFECTS, CANVAS_LONG_PRESS_TIMEOUT, CANVAS_PING, DOUBLE_TAP_DISTANCE, CANVAS_RIGHT_CLICK, CANVAS_RIGHT_CLICK_TIMEOUT, DISABLE_DBLCLICK, DISABLE_DRAGDROP} from "./config/TouchSettings.js"
+import {templateLayer} from "./foundryvtt/FoundryTemplates.js"
 import {MeasuredTemplateManager, installMeasurementTemplateEraser} from "./tools/MeasuredTemplateManagement.js"
 import {callbackForWallTools, installWallToolsControls, initWallTools} from "./tools/WallTools.js"
 import {callbackForSnapToGrid, installSnapToGrid} from "./tools/SnapToGridTool.js"
 import {installTokenEraser} from "./tools/TokenEraserTool.js"
 import {callbackForEasyTarget} from "./logic/EasyTarget"
 import {initDirectionalArrows} from "./logic/DirectionalArrows"
-import {initEnlargeButtonTool} from "./tools/EnlargeButtonsTool"
 import {installDrawingToolsControls} from "./tools/DrawingTools"
 import {initMeasurementHud, initDragRulerMeasurementHud} from "./tools/MeasurementHud"
 import {installUtilityControls} from "./tools/UtilityControls"
-
-import {TouchVTTMouseInteractionManager} from "./logic/TouchVTTMouseInteractionManager.js"
 
 if (!window.TouchEvent) {
   window.TouchEvent = function() {}
@@ -70,7 +68,7 @@ function findCanvas() {
 let _defaultDoubleClickDistance = null
 
 function setUsingTouch(usingTouch) {
-  const mouseInteractionManager = game.release.generation < 13 ? MouseInteractionManager : foundry.canvas.interaction.MouseInteractionManager
+  const mouseInteractionManager = foundry.canvas.interaction.MouseInteractionManager
   _usingTouch = usingTouch
   _defaultDoubleClickDistance ??= mouseInteractionManager.DOUBLE_CLICK_DISTANCE_PX
   mouseInteractionManager.DOUBLE_CLICK_DISTANCE_PX = usingTouch ? getSetting(DOUBLE_TAP_DISTANCE) : _defaultDoubleClickDistance
@@ -134,23 +132,13 @@ Hooks.once("init", () => {
       })
     }
 
-    if (game.release.generation <= 12) {
-      initEnlargeButtonTool()
-    }
     initDirectionalArrows()
     measuredTemplateManager.initMeasuredTemplateManagement()
     initWallTools()
-    if (game.release.generation > 12) {
-      initDragRulerMeasurementHud()
-    }
-
-    if (game.release.generation < 12) {
-      // The only clean way I found to patch v11's MouseInteractionManager. The only difference is a listener for mouseupoutside is now pointerupoutside (see https://github.com/foundryvtt/foundryvtt/issues/10236)
-      MouseInteractionManager = TouchVTTMouseInteractionManager
-    }
+    initDragRulerMeasurementHud()
 
     // This wrap gives us control over every MouseInteractionManager
-    const mouseInteractionManagerPath = game.release.generation < 13 ? "MouseInteractionManager" : "foundry.canvas.interaction.MouseInteractionManager"
+    const mouseInteractionManagerPath = "foundry.canvas.interaction.MouseInteractionManager"
     wrapMethod(`${mouseInteractionManagerPath}.prototype.callback`, function (originalMethod, event, ...args) {
       if (event == "clearTimeouts") {
         clearTimeout(canvasRightClickTimeout)
@@ -264,7 +252,8 @@ Hooks.once("init", () => {
 Hooks.on("canvasReady", function() {
   if (getSetting(CORE_FUNCTIONALITY) || false) {
     // This (together with the hud init in the ready hook) gives the user a touch-friendly UI for pre-made templates (like from an automatic "Place Measured Template" chat button, or MidiQOL)
-    canvas.templates.preview.on("childAdded", measuredTemplateManager.onTemplatePreviewCreated.bind(measuredTemplateManager))
+    // In v14 templates are regions, and the previews are those of the Region layer
+    templateLayer()?.preview?.on("childAdded", measuredTemplateManager.onTemplatePreviewCreated.bind(measuredTemplateManager))
   }
 })
 
