@@ -62,7 +62,7 @@ npm run release # builds into dist/ for a release
 npm run package # release, and dist/touch-vtt.zip of it
 ```
 
-To build straight into the modules folder of Foundry instead, set `TOUCHVTT_OUT` to its `touch-vtt` folder (for example `TOUCHVTT_OUT=/path/to/Data/modules/touch-vtt npm run dev`): that folder is emptied before each build, so files of an older version don't stay behind. It only does that for an empty folder or one that holds this module.
+To build straight into the modules folder of Foundry instead, set `TOUCHVTT_OUT` to its `touch-vtt` folder (for example `TOUCHVTT_OUT=/path/to/Data/modules/touch-vtt npm run dev`). `npm run dev` and `npm run release` empty the build folder completely before they build (`npm run clean` does only that), so files of an older version don't stay behind. It only does that for an empty folder or one that holds this module.
 
 `dist` is the module as Foundry needs it: `module.json`, `README.md`, `LICENSE`, `templates/`, `styles/` and `scripts/`. Link it into the modules folder of Foundry as `touch-vtt` to develop. A release is made by running `npm run package` and is for distribution only
 

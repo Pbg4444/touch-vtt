@@ -4,8 +4,9 @@
   "description": "Adds touch support to FoundryVTT",
   "main": "scripts/touch-vtt.js",
   "scripts": {
-    "dev": "webpack --config automation/webpack.config.js --mode development --watch --devtool inline-cheap-module-source-map",
-    "release": "webpack --config automation/webpack.config.js --mode production",
+    "clean": "node automation/clean.js",
+    "dev": "npm run clean && webpack --config automation/webpack.config.js --mode development --watch --devtool inline-cheap-module-source-map",
+    "release": "npm run clean && webpack --config automation/webpack.config.js --mode production",
     "package": "npm run release && node automation/package.js"
   },
   "repository": {

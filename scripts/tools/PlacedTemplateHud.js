@@ -171,8 +171,7 @@ export default class PlacedTemplateHud {
       // The template that this user has just made is the one that Foundry selects right after, and that selection is a good one
       if (hud._justMade && Date.now() - hud._justMade < JUST_MADE_WAIT) {
         hud._justMade = null
-        debugLog("template select: the template that was just made, selecting it")
-        hud._selectWhenReady(this)
+        hud._selectLater(this)
         return true
       }
       debugLog("template select: Foundry's selection of a " + templateKind(this) + " refused, the buttons choose")
@@ -188,14 +187,6 @@ export default class PlacedTemplateHud {
     // that we let through, as ours (the hook is before the creation, so it is always before that selection)
     Hooks.on(templateHook("preCreate"), (document, data, options, userId) => {
       if (userId === game.user.id) this._justMade = Date.now()
-    })
-    // A template that was just made is selected by Foundry (option controlObject): that selection is ours now
-    Hooks.on(templateHook("create"), (document, options, userId) => {
-      if (userId !== game.user.id || !options?.controlObject || !this.interceptsSelection()) return
-      setTimeout(() => {
-        const created = templateLayer()?.get(document.id)
-        if (created && !created.destroyed) this._ownControl(created)
-      }, 0)
     })
     // A moved template keeps its old position in the document until the update has come back: the buttons wait for it
     Hooks.on(templateHook("preUpdate"), (document, changes) => {
@@ -304,15 +295,11 @@ export default class PlacedTemplateHud {
     return usesRegions() && !this._own && !template.controlled && this.interceptsSelection()
   }
 
-  // The template that was just made is not always ready to be selected at the very moment Foundry selects it (it is still being
-  // drawn, or the preview is still there, and the selection doesn't take): so we try again, a few times, a little later each time
-  _selectWhenReady(template, attempt = 0) {
+  // The template that was just made isn't ready to be selected at the very moment Foundry selects it: a moment later it is
+  _selectLater(template) {
     setTimeout(() => {
-      if (template.destroyed || template.controlled) return
-      this._ownControl(template)
-      debugLog(`template select: the template just made, try ${attempt + 1}: ${template.controlled ? "selected" : "not selected yet"}`)
-      if (!template.controlled && attempt < 4) this._selectWhenReady(template, attempt + 1)
-    }, attempt === 0 ? 0 : 50 * 2 ** attempt)
+      if (!template.destroyed && !template.controlled) this._ownControl(template)
+    }, 0)
   }
 
   // Selects a template ourselves, and only that one (the others are released)
@@ -326,26 +313,23 @@ export default class PlacedTemplateHud {
     }
   }
 
-  // v14: with a drawing tool active Foundry doesn't let a region be selected (the debug log shows control() having no effect). So the
-  // select tool is switched on for a moment, and the drawing tool is switched back on right after, so that nothing has changed for
-  // the player but the selection. If the selection doesn't survive that, the select tool stays on (the buttons are more use than the tool).
+  // v14: with a drawing tool active Foundry doesn't let a region be selected. So the select tool is switched on for the moment of the
+  // selection, and the drawing tool right back on. If the selection doesn't survive that, the select tool stays on: the buttons
+  // are more use than the drawing tool.
   _controlWithSelectTool(template) {
     const tool = game.activeTool
     const controls = ui.controls
     if (!tool || tool === "select" || typeof controls?.activate !== "function") return
     const control = controls.control?.name ?? templateControlsGroup()
     try {
-      debugLog(`template select: not selected with the "${tool}" tool, trying with the select tool`)
       controls.activate({control, tool: "select"})
       template.control({releaseOthers: true})
-      if (!template.controlled) return debugLog("template select: not selected with the select tool either")
+      if (!template.controlled) return debugLog(`template select: not selected, with the "${tool}" tool or the select tool`)
       controls.activate({control, tool})
-      if (template.controlled) {
-        debugLog(`template select: selected, and the "${tool}" tool is back on`)
-      } else {
+      if (!template.controlled) {
+        debugLog(`template select: the selection doesn't survive the "${tool}" tool, the select tool stays on`)
         controls.activate({control, tool: "select"})
         template.control({releaseOthers: true})
-        debugLog(`template select: the selection doesn't survive the "${tool}" tool, so the select tool stays on`)
       }
     } catch (e) {
       debugLog("template select: switching tools failed: " + e.message)
