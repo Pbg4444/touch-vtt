@@ -5,7 +5,7 @@ import {dispatchModifiedEvent} from "../logic/FakeTouchEvent.js"
 import {getSetting, MEASUREMENT_HUD_LEFT, MEASUREMENT_HUD_SETTING, TEMPLATE_ROTATE_STEP} from "../config/TouchSettings.js"
 import {addSceneControlButton} from "../foundryvtt/FoundryUtils"
 import {
-  usesRegions, templateLayerPath, templatePlaceablePath, templateControlsGroup,
+  usesRegions, templateLayer, templateLayerPath, templatePlaceablePath, templateControlsGroup,
   isPlacementPreview, regionOrigin, canRotateTemplate,
 } from "../foundryvtt/FoundryTemplates.js"
 
@@ -210,6 +210,19 @@ export class MeasuredTemplateManager {
     }
   }
 
+  // The previews are gone (placed, cancelled, dismissed...): touch placement is over, whatever the buttons did or didn't see of it.
+  // Otherwise the touches stay replaced by pointermoves and nothing can be selected or tapped any more.
+  onTemplatePreviewRemoved() {
+    const layer = templateLayer()
+    if (layer?.preview?.children?.length > 0) return
+    if (this._listenersActive || this._touchMode) {
+      debugLog("template placement: the previews are gone, touch mode off")
+      this.toggleMeasuredTemplateTouchManagementListeners(false)
+      this._touchMode = false
+      canvas.hud?.touchMeasuredTemplate?.clear()
+    }
+  }
+
   _checkPreview(template) {
     const premade = this.isPremade(template)
     debugLog(usesRegions()
@@ -243,7 +256,10 @@ export class MeasuredTemplateManager {
     if (usesRegions()) {
       // v14: pre-made templates are placed with RegionLayer#placeRegion, which makes a preview of its own kind. A region that is
       // dragged out by hand, or a placed one that is moved, is a different kind of preview and gets no buttons.
-      return isPlacementPreview(template)
+      if (canvas.regions?._placementContext?.preview === template) return true
+      if (!isPlacementPreview(template)) return false
+      // (Not enough to be of that kind: a finger that is on the canvas right now is drawing this one by hand)
+      return (this._touchPointerEventsManager?.touchIds.length ?? 0) === 0
     }
     // Explaining the condition here for future reference:
     // A pre-made template doesn't have an id, and has a distance already set, usually larger than half a square.

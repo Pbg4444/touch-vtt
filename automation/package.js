@@ -5,8 +5,9 @@ const fs = require('node:fs')
 const path = require('node:path')
 const AdmZip = require('adm-zip')
 const {version} = require('../package.json')
+const {outDir} = require('./out.js')
 
-const dist = path.join(__dirname, '..', 'dist')
+const dist = outDir()
 const manifestPath = path.join(dist, 'module.json')
 
 if (!fs.existsSync(manifestPath)) throw new Error('Nothing to package: `npm run package` builds the release first')

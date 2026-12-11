@@ -48,8 +48,8 @@ https://github.com/Pbg4444/touch-vtt-enhanced/releases/latest/download/module.js
 ## Compatibility with other modules
 
 This module changes the behavior of several parts of Foundry by overriding many methods (especially wall and measurement controls).
-It uses [libWrapper](https://foundryvtt.com/packages/lib-wrapper/) to stay compatible with other modules. If you suspect an
-incompatibility, please install and activate libWrapper.
+It requires [libWrapper](https://foundryvtt.com/packages/lib-wrapper/) to do that without conflicting with other modules: Foundry
+installs it together with TouchVTT and won't enable TouchVTT without it.
 
 ## Development
 
@@ -61,6 +61,8 @@ npm run dev     # builds into dist/ and rebuilds whenever a file changes
 npm run release # builds into dist/ for a release
 npm run package # release, and dist/touch-vtt.zip of it
 ```
+
+To build straight into the modules folder of Foundry instead, set `TOUCHVTT_OUT` to its `touch-vtt` folder (for example `TOUCHVTT_OUT=/path/to/Data/modules/touch-vtt npm run dev`): that folder is emptied before each build, so files of an older version don't stay behind. It only does that for an empty folder or one that holds this module.
 
 `dist` is the module as Foundry needs it: `module.json`, `README.md`, `LICENSE`, `templates/`, `styles/` and `scripts/`. Link it into the modules folder of Foundry as `touch-vtt` to develop. A release is made by running `npm run package` and is for distribution only
 

@@ -8,6 +8,7 @@ const path = require('node:path')
 const webpack = require('webpack')
 const MiniCssExtractPlugin = require('mini-css-extract-plugin')
 const {version} = require('../package.json')
+const {outDir} = require('./out.js')
 
 const root = path.resolve(__dirname, '..')
 const {RawSource} = webpack.sources
@@ -44,7 +45,7 @@ module.exports = () => {
     context: root,
     entry: './scripts/touch-vtt.js',
     output: {
-      path: path.join(root, 'dist'),
+      path: outDir(),
       filename: 'scripts/touch-vtt.js',
       chunkFilename: 'scripts/[id].touch-vtt.js',
       clean: true,

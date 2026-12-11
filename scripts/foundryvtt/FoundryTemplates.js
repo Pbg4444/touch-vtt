@@ -98,6 +98,12 @@ export function regionContainsPoint(region, point) {
   return !!region.bounds?.contains(point.x, point.y)
 }
 
+// Does the area of a region contain this point of the canvas (in world coordinates)? Only v14 selects templates by their area: in v13
+// a template is selected through its source button
+export function templateContainsPoint(template, point) {
+  return usesRegions() && regionContainsPoint(template, point)
+}
+
 // What the shapes of a template are, for logs and for deciding how to draw buttons: "circle", "cone", "ray"... (v13 names)
 export function templateKind(template) {
   if (usesRegions()) {

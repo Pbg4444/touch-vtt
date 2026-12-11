@@ -254,6 +254,7 @@ Hooks.on("canvasReady", function() {
     // This (together with the hud init in the ready hook) gives the user a touch-friendly UI for pre-made templates (like from an automatic "Place Measured Template" chat button, or MidiQOL)
     // In v14 templates are regions, and the previews are those of the Region layer
     templateLayer()?.preview?.on("childAdded", measuredTemplateManager.onTemplatePreviewCreated.bind(measuredTemplateManager))
+    templateLayer()?.preview?.on("childRemoved", measuredTemplateManager.onTemplatePreviewRemoved.bind(measuredTemplateManager))
   }
 })
 

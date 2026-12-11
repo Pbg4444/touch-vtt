@@ -1,7 +1,7 @@
 import FoundryCanvas from "../foundryvtt/FoundryCanvas"
 import {TOOL_NAME_ERASE} from "./MeasuredTemplateManagement.js"
 import {
-  usesRegions, templateLayer, templateLayerPath, templateHook, templateModeActive, templateKind, canRotateTemplate, isPointedTemplate,
+  usesRegions, templateLayer, templateLayerPath, templatePlaceablePath, templateControlsGroup, templateHook, templateContainsPoint, templateModeActive, templateKind, canRotateTemplate, isPointedTemplate,
   rawTemplateColor, templateColorUpdate, rotatePlacedTemplate, regionOutline, regionOrigin, regionContainsPoint,
 } from "../foundryvtt/FoundryTemplates.js"
 import {debugLog} from "../logic/DebugOverlay.js"
@@ -54,6 +54,9 @@ function isMove(changes) {
   if (!usesRegions()) return "x" in changes || "y" in changes
   return "shapes" in changes && Date.now() - lastOwnRotation > 1000
 }
+
+// How long after making a template Foundry's selection of it is still the one that selects the new template
+const JUST_MADE_WAIT = 3000
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max)
 
@@ -149,7 +152,7 @@ export default class PlacedTemplateHud {
   init() {
     Hooks.on(templateHook("control"), (template, controlled) => {
       // One template at a time: the one that was just selected replaces the others (they could never get buttons together anyway)
-      if (controlled && !this._releasing) {
+      if (controlled && !this._releasing && this.interceptsSelection()) {
         this._releasing = true
         try {
           for (const other of [...templateLayer().controlled]) if (other !== template) other.release()
@@ -159,6 +162,40 @@ export default class PlacedTemplateHud {
       }
       debugLog("template select: " + (controlled ? "selected " : "released ") + templateKind(template))
       this.refresh()
+    })
+    // While the buttons are on, templates are selected by us only (see selectAt): whatever Foundry tries to select (the template on top
+    // of a press, a selection box, select all, shift-click...) is refused, so that the orange outline of another template never shows up
+    const hud = this
+    wrapMethod(`${templatePlaceablePath()}.prototype.control`, function(callOriginal, ...args) {
+      if (hud._own || !hud.interceptsSelection()) return callOriginal(...args)
+      // The template that this user has just made is the one that Foundry selects right after, and that selection is a good one
+      if (hud._justMade && Date.now() - hud._justMade < JUST_MADE_WAIT) {
+        hud._justMade = null
+        debugLog("template select: the template that was just made, selecting it")
+        hud._selectWhenReady(this)
+        return true
+      }
+      debugLog("template select: Foundry's selection of a " + templateKind(this) + " refused, the buttons choose")
+      return false
+    }, "MIXED")
+    if (usesRegions()) {
+      wrapMethod(`${templatePlaceablePath()}.prototype._onHoverIn`, function(callOriginal, ...args) {
+        if (hud._refusesHover(this)) return false
+        return callOriginal(...args)
+      }, "MIXED")
+    }
+    // A template that this user makes (drawn by hand or placed) is selected by Foundry right away: that is the one selection of Foundry's
+    // that we let through, as ours (the hook is before the creation, so it is always before that selection)
+    Hooks.on(templateHook("preCreate"), (document, data, options, userId) => {
+      if (userId === game.user.id) this._justMade = Date.now()
+    })
+    // A template that was just made is selected by Foundry (option controlObject): that selection is ours now
+    Hooks.on(templateHook("create"), (document, options, userId) => {
+      if (userId !== game.user.id || !options?.controlObject || !this.interceptsSelection()) return
+      setTimeout(() => {
+        const created = templateLayer()?.get(document.id)
+        if (created && !created.destroyed) this._ownControl(created)
+      }, 0)
     })
     // A moved template keeps its old position in the document until the update has come back: the buttons wait for it
     Hooks.on(templateHook("preUpdate"), (document, changes) => {
@@ -176,7 +213,6 @@ export default class PlacedTemplateHud {
     // On a mouse drop Foundry clears the drag preview only after the update has come back: until then the preview (a clone of the
     // template) stays on the screen at its new position, and the original stays hidden. With touch the preview is cleared right away,
     // and the template is gone (or shows up at its old position) until the update arrives. We hold that clear back.
-    const hud = this
     wrapMethod(`${templateLayerPath()}.prototype.clearPreviewContainer`, function(callOriginal, ...args) {
       // A clear that comes while one is held back: the held one goes first (a new drag starts, or Foundry clears it itself)
       if (hud._heldClear) hud._flushClear()
@@ -216,8 +252,8 @@ export default class PlacedTemplateHud {
     if (canvas.ready) this._attachTapListeners()
   }
 
-  // A tap on a template selects THAT template. Foundry gives the tap to whatever is on top at that spot, which can be another
-  // template overlapping it. v13: a template is tapped through its source button. v14: through its whole area (see selectByArea).
+  // A press on a source button, or a tap anywhere on a template's area, selects THAT template. Foundry gives the press to whatever is on
+  // top at that spot, which can be another template overlapping it, so it's refused (see init) and we choose (see selectAt).
   _attachTapListeners() {
     const view = canvas.app?.view
     if (!view || this._tapView === view) return
@@ -225,6 +261,8 @@ export default class PlacedTemplateHud {
     let down = null
     view.addEventListener("pointerdown", evt => {
       down = evt.button === 0 ? {id: evt.pointerId, x: evt.clientX, y: evt.clientY, time: Date.now()} : null
+      // Pressing a source button is the start of dragging that template around: it has to be selected before the drag starts
+      if (down) this.selectAt(this._toCanvasPoint(evt.clientX, evt.clientY), {iconOnly: true})
     }, true)
     view.addEventListener("pointerup", evt => {
       const start = down
@@ -232,8 +270,7 @@ export default class PlacedTemplateHud {
       if (!start || evt.button !== 0 || evt.pointerId !== start.id) return
       if (Math.hypot(evt.clientX - start.x, evt.clientY - start.y) > getSetting(TEMPLATE_TAP_DISTANCE) || Date.now() - start.time > getSetting(TEMPLATE_TAP_TIME)) return
       const point = this._toCanvasPoint(evt.clientX, evt.clientY)
-      // After Foundry's own handling of the tap, which may have selected the other template or released everything
-      setTimeout(() => usesRegions() ? this.selectByArea(point) : this.selectByIcon(point), 0)
+      setTimeout(() => this.selectAt(point), 0)
     }, true)
   }
 
@@ -256,64 +293,134 @@ export default class PlacedTemplateHud {
     return {x: x - rect.left, y: y - rect.top}
   }
 
-  // v14: selects the region whose area is at a point of the canvas. Regions overlap all the time (a big spell's area with a small one
-  // inside, a token's aura...) so Foundry's pick, the one on top, is often not the one that was meant:
-  //  - the smallest area that holds the point wins, because the small one inside a big one can't be reached any other way
-  //  - tapping the same spot again, while that one is selected, moves on to the next bigger area, and after the last one back to the first
-  selectByArea(point) {
-    const layer = templateLayer()
-    if (!canvas.ready || !layer?.active || !templateModeActive()) return
-    if (game.activeTool === TOOL_NAME_ERASE || this._templateManager?._touchMode) return
-    if (layer.preview?.children?.length > 0) return
-    const candidates = []
-    for (const region of layer.placeables) {
-      if (region.destroyed || !region.document?.id || region.document.hidden && !game.user.isGM) continue
-      const permissions = this.permissions(region)
-      if (!permissions.modify && !permissions.delete) continue
-      if (!regionContainsPoint(region, point)) continue
-      const bounds = region.bounds
-      candidates.push({region, size: (bounds?.width ?? 0) * (bounds?.height ?? 0)})
-    }
-    if (candidates.length === 0) return
-    candidates.sort((a, b) => a.size - b.size)
-    const controlled = layer.controlled
-    const current = controlled.length === 1 ? candidates.findIndex(c => c.region === controlled[0]) : -1
-    const nearSame = this._lastAreaTap && Math.hypot(point.x - this._lastAreaTap.x, point.y - this._lastAreaTap.y) <= canvas.dimensions.size / 4
-    this._lastAreaTap = {x: point.x, y: point.y}
-    // A tap on a different spot picks the smallest. A tap on the same spot moves on from what is selected now.
-    const index = current >= 0 && nearSame ? (current + 1) % candidates.length : 0
-    const target = candidates[index].region
-    if (controlled.length === 1 && controlled[0] === target) return
-    debugLog(`template buttons: tap on the area of a ${templateKind(target)} (${index + 1} of ${candidates.length} here), selecting that one`)
-    target.control({releaseOthers: true})
+  // Are templates selected by us? That's whenever the buttons are on, and nothing else (the eraser, placing a template) needs the selection
+  interceptsSelection() {
+    return !!canvas.ready && !!templateLayer() && !!getSetting(TEMPLATE_BUTTONS) && templateModeActive()
+      && game.activeTool !== TOOL_NAME_ERASE && !this._templateManager?._touchMode
   }
 
-  // v13: selects the template whose source button is at a point of the canvas (the nearest one, if buttons overlap)
-  selectByIcon(point) {
+  // v14: hovering a region changes its look like selecting does, so while the buttons are on only the selected one is hovered
+  _refusesHover(template) {
+    return usesRegions() && !this._own && !template.controlled && this.interceptsSelection()
+  }
+
+  // The template that was just made is not always ready to be selected at the very moment Foundry selects it (it is still being
+  // drawn, or the preview is still there, and the selection doesn't take): so we try again, a few times, a little later each time
+  _selectWhenReady(template, attempt = 0) {
+    setTimeout(() => {
+      if (template.destroyed || template.controlled) return
+      this._ownControl(template)
+      debugLog(`template select: the template just made, try ${attempt + 1}: ${template.controlled ? "selected" : "not selected yet"}`)
+      if (!template.controlled && attempt < 4) this._selectWhenReady(template, attempt + 1)
+    }, attempt === 0 ? 0 : 50 * 2 ** attempt)
+  }
+
+  // Selects a template ourselves, and only that one (the others are released)
+  _ownControl(template) {
+    this._own = true
+    try {
+      template.control({releaseOthers: true})
+      if (!template.controlled && usesRegions()) this._controlWithSelectTool(template)
+    } finally {
+      this._own = false
+    }
+  }
+
+  // v14: with a drawing tool active Foundry doesn't let a region be selected (the debug log shows control() having no effect). So the
+  // select tool is switched on for a moment, and the drawing tool is switched back on right after, so that nothing has changed for
+  // the player but the selection. If the selection doesn't survive that, the select tool stays on (the buttons are more use than the tool).
+  _controlWithSelectTool(template) {
+    const tool = game.activeTool
+    const controls = ui.controls
+    if (!tool || tool === "select" || typeof controls?.activate !== "function") return
+    const control = controls.control?.name ?? templateControlsGroup()
+    try {
+      debugLog(`template select: not selected with the "${tool}" tool, trying with the select tool`)
+      controls.activate({control, tool: "select"})
+      template.control({releaseOthers: true})
+      if (!template.controlled) return debugLog("template select: not selected with the select tool either")
+      controls.activate({control, tool})
+      if (template.controlled) {
+        debugLog(`template select: selected, and the "${tool}" tool is back on`)
+      } else {
+        controls.activate({control, tool: "select"})
+        template.control({releaseOthers: true})
+        debugLog(`template select: the selection doesn't survive the "${tool}" tool, so the select tool stays on`)
+      }
+    } catch (e) {
+      debugLog("template select: switching tools failed: " + e.message)
+    }
+  }
+
+  // Is a point of the screen on the source button of a template?
+  _iconDistance(template, point) {
+    const icon = template.controlIcon
+    if (!icon?.visible) return null
+    const b = icon.getBounds?.()
+    if (!b || !(b.width > 0) || point.x < b.x || point.x > b.x + b.width || point.y < b.y || point.y > b.y + b.height) return null
+    return Math.hypot(point.x - (b.x + b.width / 2), point.y - (b.y + b.height / 2))
+  }
+
+  // The templates that a press at a point of the screen can mean, in the order of preference:
+  //  - those whose source button is under it, the nearest button first (that is what the press means for Foundry too)
+  //  - then (v14 only) those whose area holds it, the smallest first, because a small area inside a big one can't be reached any other way
+  _candidatesAt(point, {iconOnly = false} = {}) {
     const layer = templateLayer()
-    if (!canvas.ready || !layer?.active) return
-    if (game.activeTool === TOOL_NAME_ERASE || this._templateManager?._touchMode) return
-    if (layer.preview?.children?.length > 0) return
-    let target = null
-    let nearest = Infinity
+    const world = FoundryCanvas.screenToWorld(point)
+    const result = []
     for (const template of layer.placeables) {
-      const icon = template.controlIcon
-      if (template.destroyed || !template.document?.id || !icon?.visible) continue
-      const b = icon.getBounds()
-      if (point.x < b.x || point.x > b.x + b.width || point.y < b.y || point.y > b.y + b.height) continue
+      if (template.destroyed || !template.document?.id || template.visible === false) continue
       const permissions = this.permissions(template)
       if (!permissions.modify && !permissions.delete) continue
-      const distance = Math.hypot(point.x - (b.x + b.width / 2), point.y - (b.y + b.height / 2))
-      if (distance < nearest) {
-        nearest = distance
-        target = template
+      const iconDistance = this._iconDistance(template, point)
+      if (iconDistance == null && (iconOnly || !templateContainsPoint(template, world))) continue
+      const bounds = template.bounds
+      result.push({template, iconDistance, size: (bounds?.width ?? 0) * (bounds?.height ?? 0)})
+    }
+    result.sort((a, b) => {
+      if (a.iconDistance != null || b.iconDistance != null) {
+        return (a.iconDistance ?? Infinity) - (b.iconDistance ?? Infinity)
+      }
+      return a.size - b.size
+    })
+    return {world, candidates: result}
+  }
+
+  /**
+   * Selects what a press (or tap) at a point of the screen means, see _candidatesAt. Areas overlap all the time (a big spell's area with
+   * a small one inside, a token's aura...), so a tap on the same spot again, while the smallest one is selected, moves on to the next
+   * bigger one, and after the last one back to the first. "The same spot" is judged like the second click of a double click: within
+   * MouseInteractionManager.DOUBLE_CLICK_DISTANCE_PX, which is the "Double tap distance" setting while a finger is used. A source button
+   * is always itself.
+   */
+  selectAt(point, {iconOnly = false} = {}) {
+    const layer = templateLayer()
+    if (!this.interceptsSelection() || !layer?.active) return
+    // (With a drawing tool a tap leaves a preview of the shape that wasn't drawn: that is not something that is dragged or drawn)
+    const busy = layer.preview?.children?.some(child => !usesRegions() || child._previewType !== "creation")
+    if (busy) return this._why("selecting: something is dragged or drawn")
+    const {candidates} = this._candidatesAt(point, {iconOnly})
+    if (candidates.length === 0) return
+    const controlled = layer.controlled
+    let index = 0
+    if (candidates[0].iconDistance == null) {
+      const current = controlled.length === 1 ? candidates.findIndex(c => c.template === controlled[0]) : -1
+      const forgiveness = foundry.canvas.interaction.MouseInteractionManager.DOUBLE_CLICK_DISTANCE_PX
+      const nearSame = this._lastTap && Math.hypot(point.x - this._lastTap.x, point.y - this._lastTap.y) <= forgiveness
+      if (current >= 0 && nearSame) index = (current + 1) % candidates.length
+    }
+    if (!iconOnly) this._lastTap = {x: point.x, y: point.y}
+    const target = candidates[index].template
+    if (controlled.length === 1 && controlled[0] === target) return
+    debugLog(`template buttons: ${candidates[index].iconDistance != null ? "source button" : "area"} of a ${templateKind(target)} (${index + 1} of ${candidates.length} here), selecting that one`)
+    this._ownControl(target)
+    // v14: Foundry has hovered the region that is on top of the press, which looks just like a selection (its opacity changes), and it
+    // stays that way until the pointer moves. The one we selected is the only one that may look selected.
+    if (usesRegions()) {
+      for (const other of layer.placeables) {
+        if (other !== target && other.hover) other.hover = false
       }
     }
-    if (!target) return
-    const controlled = layer.controlled
-    if (controlled.length === 1 && controlled[0] === target) return
-    debugLog("template buttons: tap on the source button of a " + templateKind(target) + ", selecting that one")
-    target.control({releaseOthers: true})
   }
 
   _why(reason) {

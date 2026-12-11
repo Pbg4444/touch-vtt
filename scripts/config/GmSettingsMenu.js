@@ -5,8 +5,7 @@ const template = name => `modules/${MODULE_NAME}/templates/${name}`
 
 // The rows of a panel are partials of its templates
 async function loadRows(names) {
-  const load = foundry.applications?.handlebars?.loadTemplates ?? loadTemplates
-  await load(names.map(template))
+  await foundry.applications.handlebars.loadTemplates(names.map(template))
 }
 
 // A slider with a number field that takes what the slider can't: values beyond its end if isAllowed() says so (otherwise they are
@@ -77,76 +76,44 @@ async function askToReload(everyone) {
 }
 
 /**
- * A panel with rows of settings. Made when it is needed: the base classes are not the same in every version of Foundry
- * (and some of them don't exist in the older ones).
+ * A panel with rows of settings.
  *  - id, title, width
- *  - rowsTemplates: the partials with the rows, partTemplate / v1Template: the templates that include it
+ *  - rowsTemplates: the partials with the rows, partTemplate: the template that includes them
  *  - getRows(): the rows to show
  *  - save(data): what to do with the (expanded) data of the form
  *  - enhance(element): what to do with the panel once it is shown
  */
-function makePanel({id, title, width, rowsTemplates, partTemplate, v1Template, getRows, save, enhance}) {
-  if (foundry.applications?.api?.ApplicationV2 && foundry.applications.api.HandlebarsApplicationMixin) {
-    const {ApplicationV2, HandlebarsApplicationMixin} = foundry.applications.api
-    return class SettingsPanel extends HandlebarsApplicationMixin(ApplicationV2) {
-      static DEFAULT_OPTIONS = {
-        id,
-        tag: "form",
-        classes: ["touch-vtt-gm-settings"],
-        window: {title, icon: "fa-solid fa-sliders", contentClasses: ["standard-form"]},
-        position: {width},
-        form: {
-          closeOnSubmit: true,
-          handler: async (event, form, formData) => save(foundry.utils.expandObject(formData.object)),
-        },
-      }
-
-      static PARTS = {
-        settings: {template: template(partTemplate), scrollable: [".gm-settings"]},
-        footer: {template: "templates/generic/form-footer.hbs"},
-      }
-
-      async _prepareContext(options) {
-        await loadRows(rowsTemplates)
-        const context = await super._prepareContext(options)
-        Object.assign(context, getRows())
-        context.buttons = [{type: "submit", icon: "fa-solid fa-save", label: "SETTINGS.Save"}]
-        return context
-      }
-
-      _onRender(context, options) {
-        super._onRender?.(context, options)
-        enhance(this.element)
-      }
-    }
-  }
-
-  return class SettingsPanel extends FormApplication {
-    static get defaultOptions() {
-      return foundry.utils.mergeObject(super.defaultOptions, {
-        classes: ["form"],
-        popOut: true,
-        template: `/${template(v1Template)}`,
-        id,
-        title,
-        width,
-        height: "auto",
-        scrollY: [".gm-settings"],
-      })
+function makePanel({id, title, width, rowsTemplates, partTemplate, getRows, save, enhance}) {
+  const {ApplicationV2, HandlebarsApplicationMixin} = foundry.applications.api
+  return class SettingsPanel extends HandlebarsApplicationMixin(ApplicationV2) {
+    static DEFAULT_OPTIONS = {
+      id,
+      tag: "form",
+      classes: ["touch-vtt-gm-settings"],
+      window: {title, icon: "fa-solid fa-sliders", contentClasses: ["standard-form"]},
+      position: {width},
+      form: {
+        closeOnSubmit: true,
+        handler: async (event, form, formData) => save(foundry.utils.expandObject(formData.object)),
+      },
     }
 
-    async getData() {
+    static PARTS = {
+      settings: {template: template(partTemplate), scrollable: [".gm-settings"]},
+      footer: {template: "templates/generic/form-footer.hbs"},
+    }
+
+    async _prepareContext(options) {
       await loadRows(rowsTemplates)
-      return getRows()
+      const context = await super._prepareContext(options)
+      Object.assign(context, getRows())
+      context.buttons = [{type: "submit", icon: "fa-solid fa-save", label: "SETTINGS.Save"}]
+      return context
     }
 
-    activateListeners(html) {
-      super.activateListeners(html)
-      enhance(html[0] ?? html)
-    }
-
-    async _updateObject(event, formData) {
-      await save(foundry.utils.expandObject(formData))
+    _onRender(context, options) {
+      super._onRender?.(context, options)
+      enhance(this.element)
     }
   }
 }
@@ -161,7 +128,6 @@ export function createGmSettingsMenu(definitions, getEntries) {
     width: 760,
     rowsTemplates: ["gm-settings-row.hbs", "gm-settings-rows.hbs"],
     partTemplate: "gm-settings.hbs",
-    v1Template: "gm-settings-v1.hbs",
     getRows: () => {
       const rows = buildRows(definitions, getEntries())
       return {rows: rows.filter(row => !row.isAdvanced), advancedRows: rows.filter(row => row.isAdvanced)}
