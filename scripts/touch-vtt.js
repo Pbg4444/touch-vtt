@@ -18,7 +18,8 @@ import {callbackForSnapToGrid, installSnapToGrid} from "./tools/SnapToGridTool.j
 import {installTokenEraser} from "./tools/TokenEraserTool.js"
 import {callbackForEasyTarget} from "./logic/EasyTarget"
 import {initDirectionalArrows} from "./logic/DirectionalArrows"
-import {installDrawingToolsControls} from "./tools/DrawingTools"
+import {installDrawingToolsControls, removeFoundryDrawingSettingsButtons} from "./tools/DrawingTools"
+import DrawingHud from "./tools/DrawingHud.js"
 import {initMeasurementHud, initDragRulerMeasurementHud} from "./tools/MeasurementHud"
 import {installUtilityControls} from "./tools/UtilityControls"
 
@@ -115,6 +116,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
 Hooks.on("renderSceneControls", (controls) => {
   if (getSetting(CORE_FUNCTIONALITY) || false) {
     installUtilityControls()
+    removeFoundryDrawingSettingsButtons()
   }
 })
 
@@ -275,6 +277,12 @@ Hooks.on("ready", function () {
           new PlacedTemplateHud({templateManager: measuredTemplateManager}).init()
         } catch (e) {
           console.warn(`${MODULE_DISPLAY_NAME}: the buttons for placed templates are unavailable`, e)
+        }
+
+        try {
+          new DrawingHud().init()
+        } catch (e) {
+          console.warn(`${MODULE_DISPLAY_NAME}: the buttons for selected drawings are unavailable`, e)
         }
 
         console.info(`${MODULE_DISPLAY_NAME} started successfully.`)

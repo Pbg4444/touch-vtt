@@ -9,4 +9,3 @@ const out = outDir()
 if (fs.existsSync(out)) {
   for (const name of fs.readdirSync(out)) fs.rmSync(path.join(out, name), {recursive: true, force: true})
 }
-console.log(`${out} is empty`)

@@ -103,7 +103,8 @@ body.touchvtt-ui-scaled #touch-measurement-hud .control-icon i {
 }
 
 /* Buttons for a template that is already placed: color palette and delete */
-#touch-placed-template-hud {
+#touch-placed-template-hud,
+#touch-drawing-hud {
     pointer-events: auto;
     overflow: visible;
     z-index: 99;
@@ -112,19 +113,23 @@ body.touchvtt-ui-scaled #touch-measurement-hud .control-icon i {
     width: auto;
     transform: translate(-50%, -100%);
 }
-#touch-placed-template-hud.below {
+#touch-placed-template-hud.below,
+#touch-drawing-hud.below {
     transform: translate(-50%, 0);
 }
 #touch-placed-template-hud[hidden],
 #touch-placed-template-hud .palette[hidden],
-#touch-placed-template-hud .control-icon[hidden] {
+#touch-placed-template-hud .control-icon[hidden],
+#touch-drawing-hud[hidden],
+#touch-drawing-hud .control-icon[hidden] {
     display: none;
 }
 /* The button row keeps Foundry's .placeable-hud class for the look of the buttons, but none of its layout:
    everything that class might set for a token HUD (size, position, clipping...) is reset here.
    (Both bars, the placed template's and the one for a template being placed, have the same row, hence the same spacing.) */
 #touch-measured-template-hud .buttons.placeable-hud,
-#touch-placed-template-hud .buttons.placeable-hud {
+#touch-placed-template-hud .buttons.placeable-hud,
+#touch-drawing-hud .buttons.placeable-hud {
     position: static;
     inset: auto;
     transform: none;
@@ -155,7 +160,10 @@ body.touchvtt-ui-scaled #touch-measurement-hud .control-icon i {
 #touch-measured-template-hud .control-icon:focus,
 #touch-placed-template-hud .control-icon,
 #touch-placed-template-hud .control-icon:hover,
-#touch-placed-template-hud .control-icon:focus {
+#touch-placed-template-hud .control-icon:focus,
+#touch-drawing-hud .control-icon,
+#touch-drawing-hud .control-icon:hover,
+#touch-drawing-hud .control-icon:focus {
     box-sizing: border-box;
     flex: none;
     width: calc(56px * var(--touchvtt-template-scale, 1));
@@ -173,7 +181,8 @@ body.touchvtt-ui-scaled #touch-measurement-hud .control-icon i {
     outline: none;
 }
 /* Selected (the palette is open): Foundry's highlight outline, and a darker button */
-#touch-placed-template-hud .control-icon.active {
+#touch-placed-template-hud .control-icon.active,
+#touch-drawing-hud .control-icon.active {
     background: rgba(0, 0, 0, 0.9);
     border-color: var(--color-border-highlight, #ff6400);
 }
@@ -185,12 +194,17 @@ body.touchvtt-ui-scaled #touch-measurement-hud .control-icon i {
 #touch-measured-template-hud .buttons::before,
 #touch-measured-template-hud .buttons::after,
 #touch-measured-template-hud .control-icon::before,
-#touch-measured-template-hud .control-icon::after {
+#touch-measured-template-hud .control-icon::after,
+#touch-drawing-hud .control-icon::before,
+#touch-drawing-hud .control-icon::after,
+#touch-drawing-hud .buttons::before,
+#touch-drawing-hud .buttons::after {
     content: none;
     display: none;
 }
 #touch-measured-template-hud .control-icon i,
-#touch-placed-template-hud .control-icon i {
+#touch-placed-template-hud .control-icon i,
+#touch-drawing-hud .control-icon i {
     margin: 0;
     font-size: calc(26px * var(--touchvtt-template-scale, 1));
     line-height: 1;
@@ -224,6 +238,128 @@ body.touchvtt-ui-scaled #touch-measurement-hud .control-icon i {
 #touch-placed-template-hud .swatch.selected {
     border-color: #fff;
     box-shadow: 0 0 0 2px var(--color-border-highlight, #ff6400);
+}
+
+/* The settings of drawings (for the selected ones, a popup attached to their buttons; for the defaults, a floating panel) */
+#touch-drawing-hud .touch-drawing-panel {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 12px * var(--touchvtt-template-scale, 1));
+    transform: translateX(-50%);
+}
+#touch-drawing-hud.panel-below .touch-drawing-panel {
+    bottom: auto;
+    top: calc(100% + 12px * var(--touchvtt-template-scale, 1));
+}
+#touch-drawing-hud.below .touch-drawing-panel { transform: translateX(-50%); }
+.touch-drawing-panel {
+    box-sizing: border-box;
+    z-index: 99;
+    display: flex;
+    flex-direction: column;
+    width: min(calc(420px * var(--touchvtt-template-scale, 1)), calc(100vw - 16px));
+    max-height: 90vh;
+    pointer-events: auto;
+    background: rgba(0, 0, 0, 0.85);
+    color: #eee;
+    border: 1px solid #555;
+    border-radius: 8px;
+    font-size: calc(15px * var(--touchvtt-template-scale, 1));
+}
+/* In a window of its own (the defaults): the window has the frame, the title and the close button */
+.touch-drawing-panel.in-window {
+    position: static;
+    transform: none;
+    width: auto;
+    max-height: none;
+    background: none;
+    border: none;
+    border-radius: 0;
+}
+.touch-drawing-panel.in-window .body {
+    max-height: calc(100vh - 110px);
+}
+.touch-drawing-panel > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 6px 6px 12px;
+    border-bottom: 1px solid #555;
+    font-weight: bold;
+}
+.touch-drawing-panel .close {
+    flex: none;
+    width: calc(40px * var(--touchvtt-template-scale, 1));
+    height: calc(40px * var(--touchvtt-template-scale, 1));
+    margin: 0;
+    padding: 0;
+    line-height: 1;
+}
+.touch-drawing-panel .body {
+    overflow-y: auto;
+    padding: 4px 12px 10px;
+}
+.touch-drawing-panel details {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    padding: 4px 0;
+}
+.touch-drawing-panel summary {
+    cursor: pointer;
+    font-weight: bold;
+    padding: calc(10px * var(--touchvtt-template-scale, 1)) 0;   /* a finger's height */
+}
+.touch-drawing-panel .dp-row {
+    display: grid;
+    grid-template-columns: 5.5em minmax(0, 1fr);
+    align-items: center;
+    column-gap: 8px;
+    padding: 4px 0;
+}
+.touch-drawing-panel .dp-row.off {
+    opacity: 0.45;
+}
+.touch-drawing-panel .dp-row input[type="text"],
+.touch-drawing-panel .dp-row select {
+    width: 100%;
+    min-width: 0;
+    height: calc(36px * var(--touchvtt-template-scale, 1));
+}
+.touch-drawing-panel .touch-vtt-range input[type="range"] {
+    height: calc(36px * var(--touchvtt-template-scale, 1));
+}
+.touch-drawing-panel .touch-vtt-range input[type="number"] {
+    height: calc(36px * var(--touchvtt-template-scale, 1));
+}
+.touch-drawing-panel .dp-swatches {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: calc(5px * var(--touchvtt-template-scale, 1));
+}
+.touch-drawing-panel .swatch {
+    box-sizing: border-box;
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    border-radius: 6px;
+}
+.touch-drawing-panel .swatch.selected {
+    border-color: #fff;
+    box-shadow: 0 0 0 2px var(--color-border-highlight, #ff6400);
+}
+.touch-drawing-panel .dp-texture {
+    display: flex;
+    gap: 6px;
+    min-width: 0;
+}
+.touch-drawing-panel .dp-texture button {
+    flex: none;
+    width: calc(40px * var(--touchvtt-template-scale, 1));
+    height: calc(36px * var(--touchvtt-template-scale, 1));
+    margin: 0;
+    padding: 0;
+    line-height: 1;
 }
 
 /* Phone browsers zoom in when a button (or anything else) is double-tapped. Pinch zoom stays. */

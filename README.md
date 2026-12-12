@@ -25,6 +25,9 @@ Compatible with Foundry 13. Support for Foundry 14 is in progress (see Templates
 ### Walls and drawings
 - Wall tools that work with touch: toggle chaining, undo the last wall and delete the selected wall.
 - Delete the selected drawing.
+- Buttons next to the selected drawings (Foundry 13 and 14): a settings button and delete. The settings are a panel with a line section (width up to 200, opacity, color), a fill section (color, opacity, texture) and a text section (text, font, size, color, opacity), and a change applies to all the selected drawings. Only the line section is open at first, and each browser remembers which sections are open. Colors are the same 16 as for templates, and every slider comes with a number field.
+- The fill follows from what is set: with a texture it is a pattern, with only a color it is solid, and with neither it is off.
+- A button in the drawing controls for the defaults of new drawings, with the same panel. It replaces Foundry 13's drawing configuration button and Foundry 14's palette button.
 
 ### Windows and interface
 - A long touch on the canvas is a right click, and a longer one is a ping. The same goes for anything else that you would right-click.
@@ -56,7 +59,7 @@ installs it together with TouchVTT and won't enable TouchVTT without it.
 Everything runs through npm (Node 18 or newer). The scripts read `module.json` and the version of `package.json`.
 
 ```
-npm ci          # once
+npm ci          # install packages once
 npm run dev     # builds into dist/ and rebuilds whenever a file changes
 npm run release # builds into dist/ for a release
 npm run package # release, and dist/touch-vtt.zip of it

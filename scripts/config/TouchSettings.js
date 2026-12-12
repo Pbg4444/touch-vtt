@@ -46,6 +46,7 @@ export const UI_SCALE_SETTING = "uiScale"
 export const HIDE_SMALL_SCREEN_WARNING = "hideSmallScreenWarning"
 export const TEMPLATE_BUTTONS = "templateButtons"
 export const TEMPLATE_BUTTON_SIZE = "templateButtonSize"
+export const DRAWING_BUTTONS = "drawingButtons"
 export const DOUBLE_TAP_DISTANCE = "doubleTapDistance"
 export const DRAG_PROTECT_DISTANCE = "dragProtectDistance"
 export const TEMPLATE_ROTATE_STEP = "templateRotateStep"
@@ -203,6 +204,11 @@ function settingDefinitions() {
       key: TEMPLATE_BUTTONS, type: "boolean", default: true, advanced: true,
       name: "Show the buttons for placed templates",
       hint: "The buttons to rotate, color and delete a selected template",
+    },
+    {
+      key: DRAWING_BUTTONS, type: "boolean", default: true, advanced: true,
+      name: "Show the buttons for selected drawings",
+      hint: "The buttons for the settings (line, fill, text) and delete of the selected drawings",
     },
     {
       key: TEMPLATE_BUTTON_SIZE, type: "number", default: 36, range: {min: 24, max: 96, step: 4}, advanced: true,

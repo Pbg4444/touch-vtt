@@ -24,7 +24,7 @@ const MOVE_WAIT = 1500    //< ms to wait for the update of a moved template (the
 let BUTTON_SIZE = 56
 let BUTTON_GAP = 12
 
-function syncScale() {
+export function syncScale() {
   const scale = templateButtonScale()
   MARGIN = 12 * scale
   BUTTONS_HEIGHT = BUTTON_SIZE = 56 * scale
@@ -53,6 +53,12 @@ let lastOwnRotation = 0
 function isMove(changes) {
   if (!usesRegions()) return "x" in changes || "y" in changes
   return "shapes" in changes && Date.now() - lastOwnRotation > 1000
+}
+
+// How close a tap has to be to the one before it to count as "the same spot" (cycling through what overlaps there). A fraction of the
+// double tap distance: that one is made for a finger that lands a bit off, and with it a tap beside the spot would jump to another object.
+export function cycleDistance() {
+  return Math.max(8, foundry.canvas.interaction.MouseInteractionManager.DOUBLE_CLICK_DISTANCE_PX / 4)
 }
 
 // How long after making a template Foundry's selection of it is still the one that selects the new template
@@ -373,9 +379,8 @@ export default class PlacedTemplateHud {
   /**
    * Selects what a press (or tap) at a point of the screen means, see _candidatesAt. Areas overlap all the time (a big spell's area with
    * a small one inside, a token's aura...), so a tap on the same spot again, while the smallest one is selected, moves on to the next
-   * bigger one, and after the last one back to the first. "The same spot" is judged like the second click of a double click: within
-   * MouseInteractionManager.DOUBLE_CLICK_DISTANCE_PX, which is the "Double tap distance" setting while a finger is used. A source button
-   * is always itself.
+   * bigger one, and after the last one back to the first. "The same spot" is a small part of the double tap distance (see
+   * cycleDistance). A source button is always itself.
    */
   selectAt(point, {iconOnly = false} = {}) {
     const layer = templateLayer()
@@ -389,8 +394,7 @@ export default class PlacedTemplateHud {
     let index = 0
     if (candidates[0].iconDistance == null) {
       const current = controlled.length === 1 ? candidates.findIndex(c => c.template === controlled[0]) : -1
-      const forgiveness = foundry.canvas.interaction.MouseInteractionManager.DOUBLE_CLICK_DISTANCE_PX
-      const nearSame = this._lastTap && Math.hypot(point.x - this._lastTap.x, point.y - this._lastTap.y) <= forgiveness
+      const nearSame = this._lastTap && Math.hypot(point.x - this._lastTap.x, point.y - this._lastTap.y) <= cycleDistance()
       if (current >= 0 && nearSame) index = (current + 1) % candidates.length
     }
     if (!iconOnly) this._lastTap = {x: point.x, y: point.y}
