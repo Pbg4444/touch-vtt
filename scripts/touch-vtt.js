@@ -18,6 +18,7 @@ import {callbackForSnapToGrid, installSnapToGrid} from "./tools/SnapToGridTool.j
 import {installTokenEraser} from "./tools/TokenEraserTool.js"
 import {callbackForEasyTarget} from "./logic/EasyTarget"
 import {initDirectionalArrows} from "./logic/DirectionalArrows"
+import {installHoverRemoval} from "./utils/RemoveHover.js"
 import {installDrawingToolsControls, removeFoundryDrawingSettingsButtons} from "./tools/DrawingTools"
 import DrawingHud from "./tools/DrawingHud.js"
 import {initMeasurementHud, initDragRulerMeasurementHud} from "./tools/MeasurementHud"
@@ -77,23 +78,7 @@ function setUsingTouch(usingTouch) {
     mouseInteractionManager.LONG_PRESS_DURATION_MS = 99999999
     document.body.classList.add("touchvtt-using-touch")
     
-    if (getSetting(REMOVE_HOVER_EFFECTS) || false) {
-      try {
-        for (let styleSheet of document.styleSheets) {
-          if (!styleSheet.cssRules) continue
-    
-          for (var ri = styleSheet.cssRules.length - 1; ri >= 0; ri--) {
-            let selectorText = styleSheet.cssRules[ri].selectorText
-            if (!selectorText) continue
-    
-            if (selectorText.match(":hover") && !selectorText.match(".control-tools")) {
-              styleSheet.deleteRule(ri)
-            }
-          }
-        }
-
-      } catch (ex) {}
-    }
+    if (getSetting(REMOVE_HOVER_EFFECTS) || false) installHoverRemoval()
 
   } else {
     mouseInteractionManager.LONG_PRESS_DURATION_MS = 500

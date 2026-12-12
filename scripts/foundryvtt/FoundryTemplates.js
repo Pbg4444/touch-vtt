@@ -104,6 +104,40 @@ export function templateContainsPoint(template, point) {
   return usesRegions() && regionContainsPoint(template, point)
 }
 
+// How far a point is from the edge of a rectangle: from the nearest edge if it is inside, from the rectangle if it is outside.
+// (Of several things that a tap is on, the one whose edge is nearest is the one that was meant.)
+export function distanceToEdge(rect, point) {
+  const dx = Math.max(rect.x - point.x, 0, point.x - (rect.x + rect.width))
+  const dy = Math.max(rect.y - point.y, 0, point.y - (rect.y + rect.height))
+  if (dx > 0 || dy > 0) return Math.hypot(dx, dy)
+  return Math.min(point.x - rect.x, rect.x + rect.width - point.x, point.y - rect.y, rect.y + rect.height - point.y)
+}
+
+// How far a point is from the segment a-b
+export function distanceToSegment(point, ax, ay, bx, by) {
+  const dx = bx - ax
+  const dy = by - ay
+  const lengthSquared = dx * dx + dy * dy
+  const t = lengthSquared === 0 ? 0 : Math.min(Math.max(((point.x - ax) * dx + (point.y - ay) * dy) / lengthSquared, 0), 1)
+  return Math.hypot(point.x - (ax + t * dx), point.y - (ay + t * dy))
+}
+
+// How far a point is from the outline of a region: its real edge, not the edge of the rectangle around it (a circle or a cone is
+// far from the sides of that rectangle, and a tap on its edge is a tap on that region)
+export function distanceToRegionOutline(region, point) {
+  const polygons = region?.document?.polygons ?? region?.polygons ?? []
+  let best = Infinity
+  for (const polygon of polygons) {
+    const points = polygon?.points
+    if (!points || points.length < 4) continue
+    for (let i = 0; i + 1 < points.length; i += 2) {
+      const j = (i + 2) % points.length
+      best = Math.min(best, distanceToSegment(point, points[i], points[i + 1], points[j], points[j + 1]))
+    }
+  }
+  return Number.isFinite(best) ? best : distanceToEdge(region.bounds, point)
+}
+
 // What the shapes of a template are, for logs and for deciding how to draw buttons: "circle", "cone", "ray"... (v13 names)
 export function templateKind(template) {
   if (usesRegions()) {

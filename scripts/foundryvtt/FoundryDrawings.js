@@ -1,6 +1,8 @@
 // What differs between Foundry 13 and 14 for drawings, and what the drawing settings need of a drawing: a "state" is the values that
 // the settings show (the same names as the fields of a drawing, except that the mode of the fill is derived: see updateFor)
 
+import {distanceToEdge, distanceToSegment} from "./FoundryTemplates.js"
+
 export const STROKE_WIDTH_MAX = 200
 export const FONT_SIZE_RANGE = {min: 8, max: 256}
 
@@ -101,6 +103,44 @@ export async function writeDrawingDefaults(update) {
   } catch (e) {
     game.settings.storage.get("client").setItem(`core.${key}`, JSON.stringify(merged))
   }
+}
+
+// How far a point of the canvas is from the outline of a drawing: its real edge (a rectangle, an ellipse, the line of a polygon or a
+// freehand line), not the edge of the rectangle around it. Falls back to that rectangle if the shape isn't understood.
+export function distanceToDrawingOutline(drawing, point) {
+  const fallback = () => distanceToEdge(drawing.bounds, point)
+  try {
+    const {x, y, rotation = 0, shape, fillType} = drawing.document
+    const width = shape.width, height = shape.height
+    if (!(width > 0) && !(height > 0)) return fallback()
+    // Into the coordinates of the shape: it turns around its middle
+    const radians = -Math.toRadians(rotation)
+    const dx = point.x - (x + width / 2)
+    const dy = point.y - (y + height / 2)
+    const local = {
+      x: width / 2 + dx * Math.cos(radians) - dy * Math.sin(radians),
+      y: height / 2 + dx * Math.sin(radians) + dy * Math.cos(radians),
+    }
+    if (shape.type === "r") return distanceToEdge({x: 0, y: 0, width, height}, local)
+    if (shape.type === "e") {
+      const a = width / 2, b = height / 2
+      return Math.abs(1 - Math.hypot((local.x - a) / a, (local.y - b) / b)) * Math.min(a, b)
+    }
+    const points = shape.points
+    if (Array.isArray(points) && points.length >= 4) {
+      const closed = fillType !== (CONST.DRAWING_FILL_TYPES?.NONE ?? 0)
+      let best = Infinity
+      const last = closed ? points.length : points.length - 2
+      for (let i = 0; i < last; i += 2) {
+        const j = (i + 2) % points.length
+        best = Math.min(best, distanceToSegment(local, points[i], points[i + 1], points[j], points[j + 1]))
+      }
+      if (Number.isFinite(best)) return best
+    }
+  } catch (e) {
+    // use the rectangle
+  }
+  return fallback()
 }
 
 // The file picker of Foundry, for the texture of a fill

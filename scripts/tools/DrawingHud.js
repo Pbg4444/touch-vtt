@@ -5,7 +5,7 @@ import {wrapMethod} from "../utils/Injection.js"
 import {placeButtons, syncScale, cycleDistance} from "./PlacedTemplateHud.js"
 import {templateButtonScale} from "./UiScale.js"
 import DrawingPanel from "./DrawingPanel.js"
-import {stateFromData, updateFor, readDrawingDefaults, writeDrawingDefaults} from "../foundryvtt/FoundryDrawings.js"
+import {stateFromData, updateFor, readDrawingDefaults, writeDrawingDefaults, distanceToDrawingOutline} from "../foundryvtt/FoundryDrawings.js"
 
 const HUD_ID = "touch-drawing-hud"
 const SAFE = 8
@@ -39,6 +39,13 @@ export default class DrawingHud {
       if (hud._ownSelection || !hud.interceptsSelection()) return callOriginal(...args)
       debugLog("drawing select: Foundry's selection of a drawing refused, the buttons choose")
       return false
+    }, "MIXED")
+    // A hovered drawing gets a grey outline that looks like half a selection: with the buttons on, drawings are not shown as hovered
+    // (the hover itself is left alone, it's what lets Foundry drag a drawing)
+    wrapMethod("foundry.canvas.placeables.Drawing.prototype._onHoverIn", function(callOriginal, ...args) {
+      const result = callOriginal(...args)
+      if (hud.interceptsSelection() && !this.controlled) this.hover = false
+      return result
     }, "MIXED")
     Hooks.on("canvasReady", () => this._attachTapListeners())
     if (canvas.ready) this._attachTapListeners()
@@ -91,14 +98,15 @@ export default class DrawingHud {
       // A little more than the drawing itself: a line is thinner than a finger
       const pad = Math.max(Number(document.strokeWidth) / 2 || 0, 12)
       const bounds = drawing.bounds.clone().pad(pad, pad)
-      if (bounds.contains(world.x, world.y)) result.push({drawing, size: bounds.width * bounds.height})
+      if (bounds.contains(world.x, world.y)) result.push({drawing, size: bounds.width * bounds.height, edge: distanceToDrawingOutline(drawing, world)})
     }
-    return result.sort((a, b) => a.size - b.size).map(entry => entry.drawing)
+    return result.sort((a, b) => a.size - b.size)   // (also the order of the cycling)
   }
 
   /**
    * Selects what a press or a tap at a point of the screen means. Drawings overlap, so a tap on the same spot again, while one is selected,
-   * moves on to the next bigger one, and after the last one back to the first ("the same spot" is a small part of the double tap distance). A tap on another spot selects the smallest drawing there, and a tap where there is none selects nothing.
+   * moves on to the next bigger one, and after the last one back to the first ("the same spot" is a small part of the double tap distance).
+   * A tap on another spot selects the drawing whose edge is the nearest, and a tap where there is none selects nothing.
    */
   selectAt(point, {press = false} = {}) {
     const layer = canvas.drawings
@@ -111,8 +119,9 @@ export default class DrawingHud {
       if (!press && controlled.length > 0) layer.releaseAll()
       return
     }
-    const current = controlled.length === 1 ? candidates.indexOf(controlled[0]) : -1
-    let index = 0
+    const current = controlled.length === 1 ? candidates.findIndex(c => c.drawing === controlled[0]) : -1
+    // The pick of a press or a tap that isn't a repeat: the drawing whose edge is the nearest (the smallest, if that is a tie)
+    let index = candidates.reduce((best, c, i) => c.edge < candidates[best].edge ? i : best, 0)
     if (press) {
       if (current >= 0) return   // pressing the selected drawing is for dragging it
     } else {
@@ -120,9 +129,9 @@ export default class DrawingHud {
       if (current >= 0 && nearSame) index = (current + 1) % candidates.length
       this._lastTap = {x: point.x, y: point.y}
     }
-    const target = candidates[index]
+    const target = candidates[index].drawing
     if (controlled.length === 1 && controlled[0] === target) return
-    debugLog(`drawing select: ${index + 1} of ${candidates.length} here, selecting that one`)
+    debugLog(`drawing select: ${index + 1} of ${candidates.length} here (edges at ${candidates.map(c => Math.round(c.edge)).join("/")}), selecting that one`)
     this._ownControl(target)
   }
 

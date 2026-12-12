@@ -195,20 +195,20 @@ function settingDefinitions() {
       hint: "Hides Foundry's warning that the window is too small",
     },
     {
-      key: UI_SCALE_SETTING, type: "number", default: 1, range: {min: 1, max: 2.5, step: 0.5}, advanced: true,
+      key: UI_SCALE_SETTING, type: "number", default: 1, range: {min: 1, max: 2.5, step: 0.1}, advanced: true,
       onChange: () => applyUiScale(),
       name: "UI Scale",
-      hint: "EXPERIMENTAL (to be used with Hide Player UI): scales TouchVTT's UI and Foundry's interface, not its windows. Foundry may hide a sidebar that gets too big",
-    },
-    {
-      key: TEMPLATE_BUTTONS, type: "boolean", default: true, advanced: true,
-      name: "Show the buttons for placed templates",
-      hint: "The buttons to rotate, color and delete a selected template",
+      hint: "EXPERIMENTAL (to be used with Hide Player UI on a big enough screen): scales TouchVTT's UI and Foundry's interface, not its windows. Foundry may hide a sidebar that gets too big",
     },
     {
       key: DRAWING_BUTTONS, type: "boolean", default: true, advanced: true,
       name: "Show the buttons for selected drawings",
       hint: "The buttons for the settings (line, fill, text) and delete of the selected drawings",
+    },
+    {
+      key: TEMPLATE_BUTTONS, type: "boolean", default: true, advanced: true,
+      name: "Show the buttons for placed templates",
+      hint: "The buttons to rotate, color and delete a selected template",
     },
     {
       key: TEMPLATE_BUTTON_SIZE, type: "number", default: 36, range: {min: 24, max: 96, step: 4}, advanced: true,
@@ -234,7 +234,7 @@ function settingDefinitions() {
     {
       key: TEMPLATE_TAP_DISTANCE, type: "number", default: 12, range: {min: 2, max: 50, step: 1}, advanced: true,
       name: "Template button tap distance (px)",
-      hint: "Maximum finger movement in a tap on a template's source button",
+      hint: "Maximum finger movement in a tap on a template's source button (v13)",
     },
     {
       key: TEMPLATE_TAP_TIME, type: "number", default: 500, range: {min: 100, max: 2000, step: 50}, advanced: true,

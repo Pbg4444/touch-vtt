@@ -1,7 +1,7 @@
 import FoundryCanvas from "../foundryvtt/FoundryCanvas"
 import {TOOL_NAME_ERASE} from "./MeasuredTemplateManagement.js"
 import {
-  usesRegions, templateLayer, templateLayerPath, templatePlaceablePath, templateControlsGroup, templateHook, templateContainsPoint, templateModeActive, templateKind, canRotateTemplate, isPointedTemplate,
+  usesRegions, templateLayer, templateLayerPath, templatePlaceablePath, templateControlsGroup, templateHook, templateContainsPoint, distanceToEdge, distanceToRegionOutline, templateModeActive, templateKind, canRotateTemplate, isPointedTemplate,
   rawTemplateColor, templateColorUpdate, rotatePlacedTemplate, regionOutline, regionOrigin, regionContainsPoint,
 } from "../foundryvtt/FoundryTemplates.js"
 import {debugLog} from "../logic/DebugOverlay.js"
@@ -353,7 +353,8 @@ export default class PlacedTemplateHud {
 
   // The templates that a press at a point of the screen can mean, in the order of preference:
   //  - those whose source button is under it, the nearest button first (that is what the press means for Foundry too)
-  //  - then (v14 only) those whose area holds it, the smallest first, because a small area inside a big one can't be reached any other way
+  //  - then (v14 only) those whose area holds it, the smallest first (that is also the order of the cycling: the pick of a tap that
+  //    isn't a repeat is the one with the nearest edge, see selectAt)
   _candidatesAt(point, {iconOnly = false} = {}) {
     const layer = templateLayer()
     const world = FoundryCanvas.screenToWorld(point)
@@ -365,7 +366,10 @@ export default class PlacedTemplateHud {
       const iconDistance = this._iconDistance(template, point)
       if (iconDistance == null && (iconOnly || !templateContainsPoint(template, world))) continue
       const bounds = template.bounds
-      result.push({template, iconDistance, size: (bounds?.width ?? 0) * (bounds?.height ?? 0)})
+      result.push({
+        template, iconDistance, size: (bounds?.width ?? 0) * (bounds?.height ?? 0),
+        edge: usesRegions() ? distanceToRegionOutline(template, world) : bounds ? distanceToEdge(bounds, world) : Infinity,
+      })
     }
     result.sort((a, b) => {
       if (a.iconDistance != null || b.iconDistance != null) {
@@ -395,12 +399,17 @@ export default class PlacedTemplateHud {
     if (candidates[0].iconDistance == null) {
       const current = controlled.length === 1 ? candidates.findIndex(c => c.template === controlled[0]) : -1
       const nearSame = this._lastTap && Math.hypot(point.x - this._lastTap.x, point.y - this._lastTap.y) <= cycleDistance()
-      if (current >= 0 && nearSame) index = (current + 1) % candidates.length
+      if (current >= 0 && nearSame) {
+        index = (current + 1) % candidates.length
+      } else {
+        // A tap that isn't a repeat is for the one whose edge is the nearest (the smallest, if that is a tie)
+        index = candidates.reduce((best, c, i) => c.edge < candidates[best].edge ? i : best, 0)
+      }
     }
     if (!iconOnly) this._lastTap = {x: point.x, y: point.y}
     const target = candidates[index].template
     if (controlled.length === 1 && controlled[0] === target) return
-    debugLog(`template buttons: ${candidates[index].iconDistance != null ? "source button" : "area"} of a ${templateKind(target)} (${index + 1} of ${candidates.length} here), selecting that one`)
+    debugLog(`template buttons: ${candidates[index].iconDistance != null ? "source button" : "area"} of a ${templateKind(target)} (${index + 1} of ${candidates.length} here, edges at ${candidates.map(c => Math.round(c.edge)).join("/")}), selecting that one`)
     this._ownControl(target)
     // v14: Foundry has hovered the region that is on top of the press, which looks just like a selection (its opacity changes), and it
     // stays that way until the pointer moves. The one we selected is the only one that may look selected.
