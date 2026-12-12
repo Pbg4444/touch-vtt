@@ -2,6 +2,8 @@ import {MODULE_NAME} from "./ModuleConstants.js"
 import {toggleUtilityControls} from "../tools/UtilityControls.js"
 import {applyUiScale} from "../tools/UiScale.js"
 import {GM_SETTINGS, ALLOW_OUT_OF_RANGE, sanitizeEntries, migrateOverrides, needsMigration, withVersion} from "./GmSettings.js"
+import {PALETTE_COLORS, TOUCH_COLOR_PALETTE, DEFAULT_PALETTE} from "./PaletteColors.js"
+import {createPaletteGroup} from "./PaletteEditor.js"
 import {createGmSettingsMenu, replaceRangePicker, recheckOnAllowChange, createAdvancedSection, followSearch} from "./GmSettingsMenu.js"
 
 export const CORE_FUNCTIONALITY = "core"
@@ -217,6 +219,11 @@ function settingDefinitions() {
       hint: "Off: the buttons are next to the source of the template (in Foundry 14, where it was tapped). On: they are at the edge of its area",
     },
     {
+      key: TOUCH_COLOR_PALETTE, type: "boolean", default: true, advanced: true,
+      name: "Use a touch friendly color palette",
+      hint: "The color buttons of templates and drawings show 16 big colors. Turning it off makes them open the color picker of the browser instead.",
+    },
+    {
       key: TEMPLATE_BUTTON_SIZE, type: "number", default: 36, range: {min: 24, max: 96, step: 4}, advanced: true,
       onChange: () => applyUiScale(),
       name: "Template button size (px)",
@@ -279,9 +286,17 @@ function loadGmEntries(definitions) {
   return false
 }
 
+// The 16 colors of the palettes are a setting that the GM can set and force too. They have no row in the settings window of a player (its
+// editor is a button there, see PaletteEditor) and are kept in a setting of their own, so they are a definition of the GM's panel only.
+const paletteDefinition = {
+  key: PALETTE_COLORS, type: "colors", default: DEFAULT_PALETTE, advanced: true,
+  name: "Palette colors",
+  hint: "The 16 colors of the touch friendly color palette",
+}
+
 export function registerTouchSettings() {
   const definitions = settingDefinitions()
-  const gmDefinitions = definitions.filter(definition => !definition.clientOnly)
+  const gmDefinitions = [...definitions.filter(definition => !definition.clientOnly), paletteDefinition]
   for (const definition of definitions) {
     if (definition.type !== "number") continue
     sliderEnds[definition.key] = definition.range.max
@@ -320,6 +335,14 @@ export function registerTouchSettings() {
     game.settings.register(MODULE_NAME, definition.key, options)
   }
 
+  // The 16 colors of the palettes, as the player has changed them (in the editor that is opened from the settings window)
+  game.settings.register(MODULE_NAME, PALETTE_COLORS, {
+    scope: "client",
+    config: false,
+    type: Object,
+    default: {colors: gmEntries[PALETTE_COLORS] ? gmEntries[PALETTE_COLORS].value : DEFAULT_PALETTE},
+  })
+
   // The GM's panel
   game.settings.registerMenu(MODULE_NAME, "GmSettingsMenu", {
     name: "Settings for all players",
@@ -337,6 +360,8 @@ export function registerTouchSettings() {
     if (settingsElem.querySelector("details.touch-vtt-advanced")) return   // already done (a partial render)
     const inputOf = definition => settingsElem.querySelector(`[name="${MODULE_NAME}.${definition.key}"]`)
 
+    let paletteForcedGroup = null
+
     // The advanced settings go in a section of their own, at the end, that starts closed
     const groups = definitions.filter(definition => definition.advanced).map(definition => inputOf(definition)?.closest(".form-group")).filter(Boolean)
     let advanced = null
@@ -344,6 +369,14 @@ export function registerTouchSettings() {
       advanced = createAdvancedSection("Advanced")
       groups[0].parentElement.append(advanced)
       advanced.append(...groups)
+      // The editor of the colors of the palette, right below the setting for the palette
+      const paletteToggle = inputOf({key: TOUCH_COLOR_PALETTE})?.closest(".form-group")
+      if (paletteToggle) {
+        const paletteGroup = createPaletteGroup({forced: isForced(PALETTE_COLORS)})
+        paletteToggle.after(paletteGroup)
+        groups.push(paletteGroup)
+        paletteForcedGroup = isForced(PALETTE_COLORS) ? paletteGroup : null
+      }
     }
 
     // The number fields take what their sliders can't (see wireRange)
@@ -369,6 +402,7 @@ export function registerTouchSettings() {
       input.dispatchEvent(new Event("input"))
     }
     let small = null
+    if (paletteForcedGroup) forcedPresent = true
     if (forcedPresent) {
       small = document.createElement("small")
       small.innerHTML = "Settings marked * are forced by the GM and can't be changed."
@@ -382,6 +416,7 @@ export function registerTouchSettings() {
 
     try {
       const forcedGroups = definitions.filter(definition => isForced(definition.key)).map(definition => inputOf(definition)?.closest(".form-group")).filter(Boolean)
+      if (paletteForcedGroup) forcedGroups.push(paletteForcedGroup)
       if (advanced) followSearch(settingsElem, advanced, groups, small, forcedGroups)
     } catch (e) {
       console.warn("TouchVTT: the advanced settings don't follow the search", e)

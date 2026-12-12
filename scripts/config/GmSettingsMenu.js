@@ -1,3 +1,4 @@
+import {openPaletteEditor} from "./PaletteEditor.js"
 import {MODULE_NAME, MODULE_DISPLAY_NAME} from "./ModuleConstants.js"
 import {GM_SETTINGS, ALLOW_OUT_OF_RANGE, buildRows, parseForm, withVersion} from "./GmSettings.js"
 
@@ -140,6 +141,23 @@ export function createGmSettingsMenu(definitions, getEntries) {
       const allowBox = element.querySelector(`[name="value.${ALLOW_OUT_OF_RANGE}"]`)
       element.querySelectorAll(".touch-vtt-range").forEach(wrapper => wireRange(wrapper, () => allowBox?.checked === true))
       recheckOnAllowChange(allowBox, element)
+      // The 16 colors of the palettes: the editor works on what the panel holds, and the panel keeps it until it is saved
+      element.querySelectorAll(".touch-vtt-palette-gm").forEach(button => {
+        const field = button.closest(".value")?.querySelector('input[type="hidden"]')
+        button.addEventListener("click", () => {
+          let colors = null
+          try {
+            colors = JSON.parse(field.value)
+          } catch {
+            // the editor starts from the colors of the player
+          }
+          openPaletteEditor(button, {
+            startColors: colors,
+            title: "Palette colors for all players",
+            onChange: next => { field.value = JSON.stringify(next) },
+          })
+        })
+      })
     },
   })
 }

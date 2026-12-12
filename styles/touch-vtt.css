@@ -393,9 +393,18 @@ body.touchvtt-using-touch {
     gap: 6px;
     min-width: 0;
 }
-.touch-vtt-gm-settings .gm-settings-row .value select {
+.touch-vtt-gm-settings .gm-settings-row .value select,
+.touch-vtt-gm-settings .gm-settings-row .value .touch-vtt-palette-gm {
     flex: 1;
     min-width: 0;
+}
+/* The button of the palette colors takes the whole row, in the player's settings window as well */
+.touch-vtt-palette-group .form-fields {
+    flex: 1;
+}
+.touch-vtt-palette-group .touch-vtt-palette-button {
+    flex: 1;
+    width: 100%;
 }
 /* Slider and number fill the column, without making it wider */
 .touch-vtt-range {
@@ -429,4 +438,76 @@ details.touch-vtt-advanced > summary,
     cursor: pointer;
     font-weight: bold;
     padding: 6px 0;
+}
+
+/* The color button opens the color picker of the browser when the touch friendly palette is off: its input is over the button */
+#touch-placed-template-hud .control-icon.color {
+    position: relative;
+}
+#touch-placed-template-hud .control-icon.color .native-color {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: none;
+    opacity: 0;
+    cursor: pointer;
+}
+.touch-drawing-panel .dp-swatches.native {
+    display: flex;
+    align-items: center;
+    gap: calc(8px * var(--touchvtt-template-scale, 1));
+}
+.touch-drawing-panel .dp-swatches.native input[type="color"] {
+    flex: 1;
+    min-width: 0;
+    height: calc(36px * var(--touchvtt-template-scale, 1));
+    padding: 2px;
+}
+.touch-drawing-panel .dp-swatches.native .swatch {
+    flex: none;
+    width: calc(36px * var(--touchvtt-template-scale, 1));
+}
+
+/* The editor of the colors of the palette (opened from the settings window): 4 by 4, a pencil on a color that can be changed */
+.touch-palette-editor {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    padding: 12px;
+}
+.touch-palette-editor .cell {
+    position: relative;
+    aspect-ratio: 1;
+    min-height: 56px;
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    border-radius: 8px;
+    cursor: pointer;
+}
+.touch-palette-editor .cell input[type="color"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+.touch-palette-editor .cell i {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    text-shadow: 0 0 3px #000, 0 0 6px #000;
+    opacity: 0;
+    pointer-events: none;
+}
+.touch-palette-editor .cell:hover i {
+    opacity: 1;
+}
+/* (There is no hovering with a finger: the pencil is always there) */
+body.touchvtt-using-touch .touch-palette-editor .cell i {
+    opacity: 0.85;
 }

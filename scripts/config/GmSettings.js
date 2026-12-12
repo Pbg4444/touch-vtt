@@ -6,7 +6,8 @@
  *  - an entry becomes the default of that setting (a client that has chosen something else keeps it);
  *  - an entry that is forced applies to everybody, whatever they chose.
  *
- * A definition describes one client setting: {key, type: "boolean" | "number" | "choice", default, choices, range}
+ * A definition describes one client setting: {key, type: "boolean" | "number" | "choice" | "colors", default, choices, range}
+ * ("colors" is the 16 colors of the palettes: a list of #rrggbb)
  */
 
 export const GM_SETTINGS = "gmSettings"
@@ -39,6 +40,18 @@ export function coerceValue(definition, raw, allowOutOfRange = false) {
       // The number field may go below the start of the slider, down to definition.lowest (the slider stays at its start)
       const {min = -Infinity, max = Infinity} = definition.range ?? {}
       return {valid: true, value: Math.min(Math.max(number, definition.lowest ?? min), allowOutOfRange ? Infinity : max)}
+    }
+    case "colors": {
+      let colors = raw
+      if (typeof raw === "string") {
+        try {
+          colors = JSON.parse(raw)
+        } catch {
+          return {valid: false}
+        }
+      }
+      if (!Array.isArray(colors) || colors.length !== 16 || !colors.every(color => /^#[0-9a-f]{6}$/i.test(color))) return {valid: false}
+      return {valid: true, value: colors.map(color => color.toLowerCase())}
     }
     case "choice": {
       const text = typeof raw === "boolean" ? (raw ? "on" : "off") : String(raw)
@@ -78,6 +91,8 @@ export function buildRows(definitions, entries) {
       isNumber: definition.type === "number",
       isAdvanced: definition.advanced === true,
       isChoice: definition.type === "choice" && !toggle,
+      isColors: definition.type === "colors",
+      colorsJson: definition.type === "colors" ? JSON.stringify(value) : "",
       checked: toggle ? value === "on" : value === true,
       value,
       hasRange: !!definition.range,
@@ -115,7 +130,7 @@ export function parseForm(definitions, data) {
   for (const definition of definitions) {
     const force = [true, "true", "on"].includes(data?.force?.[definition.key])
     // Nothing to remember if the GM has left the module's default alone
-    if (force || values[definition.key] !== definition.default) entries[definition.key] = {value: values[definition.key], force}
+    if (force || JSON.stringify(values[definition.key]) !== JSON.stringify(definition.default)) entries[definition.key] = {value: values[definition.key], force}
   }
   return entries
 }

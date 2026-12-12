@@ -7,6 +7,7 @@ import {
 import {debugLog} from "../logic/DebugOverlay.js"
 import {getSetting, TEMPLATE_BUTTONS, TEMPLATE_BUTTONS_AT_EDGE, TEMPLATE_ROTATE_STEP} from "../config/TouchSettings.js"
 import {isTap} from "../utils/TapDetection.js"
+import {palette, touchPalette} from "../config/PaletteColors.js"
 import {wrapMethod} from "../utils/Injection.js"
 import {templateButtonScale} from "./UiScale.js"
 
@@ -32,14 +33,6 @@ export function syncScale() {
   BUTTON_GAP = 12 * scale
   PALETTE_WIDTH = PALETTE_HEIGHT = 222 * scale
 }
-
-// The 16 basic colors
-export const PALETTE = [
-  "#000000", "#c0c0c0", "#808080", "#ffffff",
-  "#800000", "#ff0000", "#800080", "#ff00ff",
-  "#008000", "#00ff00", "#808000", "#ffff00",
-  "#000080", "#0000ff", "#008080", "#00ffff",
-]
 
 // The color of a template as #rrggbb (the document holds a string in older versions and a Color in newer ones)
 export function templateColor(document) {
@@ -605,8 +598,41 @@ export default class PlacedTemplateHud {
 
   _syncColor() {
     if (!this._element || !this._template) return
+    this._buildPalette()
     const current = templateColor(this._template.document).toLowerCase()
     this._element.querySelectorAll(".swatch").forEach(swatch => swatch.classList.toggle("selected", swatch.dataset.color === current))
+    const picker = this._element.querySelector(".native-color")
+    if (picker) picker.value = current
+  }
+
+  // The colors of the palette: the 16 of the player (they can change them in the settings), or the color picker of the browser,
+  // which is what the color button opens itself (an input over the button) if the touch friendly palette is off
+  _buildPalette() {
+    const colors = palette()
+    const native = !touchPalette()
+    const signature = colors.join() + native
+    if (signature === this._paletteSignature) return
+    this._paletteSignature = signature
+    this._nativePalette = native
+    const element = this._element
+    const popup = element.querySelector(".palette")
+    popup.hidden = true
+    popup.innerHTML = native ? "" : colors.map(color => `<div class="swatch" data-color="${color}" style="background:${color}"></div>`).join("")
+    const button = element.querySelector(".color")
+    button.classList.remove("active")
+    button.querySelector(".native-color")?.remove()
+    if (native) {
+      const picker = document.createElement("input")
+      picker.type = "color"
+      picker.className = "native-color"
+      picker.addEventListener("change", () => this.setColor(picker.value))
+      button.append(picker)
+    }
+    popup.querySelectorAll(".swatch").forEach(swatch => swatch.addEventListener("pointerdown", evt => {
+      evt.preventDefault()
+      this.setColor(swatch.dataset.color)
+      this._showPalette(false)
+    }))
   }
 
   _showPalette(show) {
@@ -623,14 +649,13 @@ export default class PlacedTemplateHud {
     const element = document.createElement("div")
     element.id = HUD_ID
     element.hidden = true
-    const swatches = PALETTE.map(color => `<div class="swatch" data-color="${color}" style="background:${color}"></div>`).join("")
     element.innerHTML = `
       <div class="buttons placeable-hud">
         <div class="control-icon rotate" title="Rotate"><i class="fas fa-rotate-right"></i></div>
         <div class="control-icon color" title="Change color"><i class="fas fa-palette"></i></div>
         <div class="control-icon delete" title="Delete template"><i class="fas fa-trash"></i></div>
       </div>
-      <div class="palette" hidden>${swatches}</div>`
+      <div class="palette" hidden></div>`
     element.querySelector(".rotate").addEventListener("pointerdown", evt => {
       evt.preventDefault()
       debugLog("template buttons: rotate tapped")
@@ -638,6 +663,7 @@ export default class PlacedTemplateHud {
       this.rotate()
     })
     element.querySelector(".color").addEventListener("pointerdown", evt => {
+      if (this._nativePalette) return   // the color picker of the browser is what is tapped
       evt.preventDefault()
       debugLog("template buttons: color tapped")
       this._showPalette(element.querySelector(".palette").hidden)
@@ -647,13 +673,9 @@ export default class PlacedTemplateHud {
       debugLog("template buttons: delete tapped")
       this.delete()
     })
-    element.querySelectorAll(".swatch").forEach(swatch => swatch.addEventListener("pointerdown", evt => {
-      evt.preventDefault()
-      this.setColor(swatch.dataset.color)
-      this._showPalette(false)
-    }))
     document.body.append(element)
     this._element = element
+    this._buildPalette()
   }
 
   // Cones and rays point somewhere: turn them (circles and rectangles don't need it)

@@ -1,4 +1,4 @@
-import {PALETTE} from "./PlacedTemplateHud.js"
+import {palette, touchPalette} from "../config/PaletteColors.js"
 import {wireRange} from "../config/GmSettingsMenu.js"
 import {fillMode, fontChoices, pickTexture, STROKE_WIDTH_MAX, FONT_SIZE_RANGE} from "../foundryvtt/FoundryDrawings.js"
 
@@ -34,14 +34,21 @@ const rangeRow = (label, key, min, max, step) => `
     </div>
   </div>`
 
-const swatchRow = (label, key, withNone = false) => `
+// The 16 colors of the palette or, if the touch friendly palette is off, the color picker of the browser
+const swatchRow = (label, key, withNone = false) => {
+  const none = withNone ? `<div class="swatch none" data-color="" title="No fill color"><i class="fas fa-ban"></i></div>` : ""
+  const colors = touchPalette()
+    ? palette().map(color => `<div class="swatch" data-color="${color}" style="background:${color}"></div>`).join("")
+    : `<input type="color" class="dp-color">`
+  return `
   <div class="dp-row" data-key="${key}">
     <label>${label}</label>
-    <div class="dp-swatches">
-      ${PALETTE.map(color => `<div class="swatch" data-color="${color}" style="background:${color}"></div>`).join("")}
-      ${withNone ? `<div class="swatch none" data-color="" title="No fill color"><i class="fas fa-ban"></i></div>` : ""}
+    <div class="dp-swatches${touchPalette() ? "" : " native"}">
+      ${colors}
+      ${none}
     </div>
   </div>`
+}
 
 /**
  * The settings of a drawing, as a panel that works with a finger: sections that open and close (and are remembered by the browser),
@@ -122,10 +129,15 @@ export default class DrawingPanel {
     const wrapper = row.querySelector(".touch-vtt-range")
     if (wrapper) {
       const number = wrapper.querySelector('input[type="number"]')
-      const read = () => number.value !== "" && Number.isFinite(Number(number.value)) && this._set(key, Number(number.value))
+      const read = () => number.value !== "" && Number.isFinite(Number(number.value)) && this._set(key, Number(number.value), {typing: true})
       wrapper.addEventListener("input", read)
       wrapper.addEventListener("change", () => read() && this.flush())
     }
+    row.querySelector("input.dp-color")?.addEventListener("change", event => {
+      if (key === "fillColor") this._set("fillOn", true)
+      this._set(key, event.target.value)
+      this.flush()
+    })
     row.querySelectorAll(".swatch").forEach(swatch => swatch.addEventListener("click", () => {
       if (swatch.classList.contains("none")) {
         this._set("fillOn", false)
@@ -137,7 +149,7 @@ export default class DrawingPanel {
     }))
     if (key === "texture") {
       const input = row.querySelector("input")
-      input.addEventListener("input", () => this._set("texture", input.value.trim()))
+      input.addEventListener("input", () => this._set("texture", input.value.trim(), {typing: true}))
       input.addEventListener("change", () => this.flush())
       row.querySelector(".browse").addEventListener("click", () => pickTexture(this.state.texture, path => {
         this._set("texture", path ?? "")
@@ -149,7 +161,7 @@ export default class DrawingPanel {
       })
     } else if (key === "text") {
       const input = row.querySelector("input")
-      input.addEventListener("input", () => this._set("text", input.value))
+      input.addEventListener("input", () => this._set("text", input.value, {typing: true}))
       input.addEventListener("change", () => this.flush())
     } else if (key === "fontFamily") {
       const select = row.querySelector("select")
@@ -160,11 +172,12 @@ export default class DrawingPanel {
     }
   }
 
-  // A change by the player: shown at once, applied in a moment
-  _set(key, value) {
+  // A change by the player: shown at once, applied in a moment. (What is typed is left as it is typed: the row isn't shown again.
+  // A color that is tapped is shown, so that its outline is where the tap was.)
+  _set(key, value, {typing = false} = {}) {
     this.state[key] = value
     this._pending.add(key)
-    this.setState(this.state, {except: key})
+    this.setState(this.state, {except: typing ? key : null})
     clearTimeout(this._timer)
     this._timer = setTimeout(() => this.flush(), CHANGE_WAIT)
     return true
@@ -194,6 +207,8 @@ export default class DrawingPanel {
         wrapper.querySelector('input[type="number"]').value = Math.round(value * 100) / 100
       }
       const current = String(value ?? "").toLowerCase()
+      const picker = row.querySelector("input.dp-color")
+      if (picker && /^#[0-9a-f]{6}$/.test(current)) picker.value = current
       row.querySelectorAll(".swatch").forEach(swatch => {
         const none = swatch.classList.contains("none")
         swatch.classList.toggle("selected", none ? !state.fillOn : (key !== "fillColor" || state.fillOn) && swatch.dataset.color === current)
