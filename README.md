@@ -27,12 +27,12 @@ Compatible with Foundry 13 and 14. Vesion 12 and older are not offically support
 ### Windows and interface
 - A long touch on the canvas is a right click, and a longer one is a ping. The same goes for anything else that you would right-click.
 - Move windows, scroll their content with two fingers, scroll directories with draggable items and drag and drop with touch.
-- A play/pause button for GMs and a UI scale (experimental).
+- A play/pause button for GMs and a UI scale factor (experimental).
 - Foundry's warning that the window is too small can be hidden.
 
 ## Settings
 
-Everything above can be adjusted in the module settings. Rarely needed settings (the limits of the sliders, distances and times of the touch handling, the UI scale and debugging) are in an Advanced section at the end. As a GM you can also set the defaults of the settings for newly connecting players, or force a setting so that nobody can change it.
+Everything above can be adjusted in the module settings. Rarely needed settings (the limits of the sliders, distances and times of the touch handling, random contants and debugging) are in an Advanced section at the end. As a GM you can also set the defaults of the settings for newly connecting players, or force a setting so that nobody can change it.
 
 ## Installation
 

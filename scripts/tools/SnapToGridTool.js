@@ -1,5 +1,6 @@
 import {addSceneControlButton} from "../foundryvtt/FoundryUtils"
 import {debugLog} from "../logic/DebugOverlay.js"
+import {wrapMethod} from "../utils/Injection.js"
 
 let isActive = true
 
@@ -54,8 +55,43 @@ function describeDrop(events) {
   }
 }
 
+// For the log, while a token is dragged: whether the planned movement is snapped (every so many moves, to not fill the log)
+let moves = 0
+function describeMove(events) {
+  try {
+    const event = events[0]
+    const shift = foundry.helpers?.interaction?.KeyboardManager?.MODIFIER_KEYS?.SHIFT ?? "Shift"
+    const flags = `shift: event ${event?.shiftKey}, keyboard ${game.keyboard.isModifierActive(shift)}`
+    const contexts = Object.values(event?.interactionData?.contexts ?? {}).map(context => {
+      const last = context.foundPath?.at?.(-1)
+      return `destination snapped ${context.destination?.snapped}, searching ${context.searching}, found ${context.foundPath?.length ?? 0}` +
+        (last ? `, last ${Math.round(last.x)},${Math.round(last.y)}${last.snapped ? " snapped" : ""}` : "")
+    })
+    debugLog(`snap off, move: ${flags}; ${contexts.join("; ") || "no context"}`)
+  } catch (e) {
+    debugLog("snap off, move: could not be described (" + e.message + ")")
+  }
+}
+
+// Whatever asks for the movement path of a token while it is dragged without snapping gets a free destination: the search for the path
+// (it runs a moment after the move that asked for it, and its result moves the dragged token) must not snap it to the grid again.
+export function installSnapSuppression() {
+  try {
+    wrapMethod("foundry.canvas.placeables.Token.prototype.findMovementPath", function (wrapped, waypoints, ...rest) {
+      if (dragging && !isActive && Array.isArray(waypoints)) {
+        waypoints = waypoints.map(waypoint => waypoint && typeof waypoint === "object" ? {...waypoint, snapped: false} : waypoint)
+      }
+      return wrapped.call(this, waypoints, ...rest)
+    })
+  } catch (e) {
+    console.warn("TouchVTT: dragging tokens without snapping can't be made free of snapping in the path search", e)
+  }
+}
+
 export function callbackForSnapToGrid(event, events) {
   if (!event.startsWith("dragLeft") || isActive) return
+  if (event === "dragLeftMove" && canvas.tokens?.active && moves++ % 12 === 0) describeMove(events)
+  if (event === "dragLeftStart") moves = 0
   if (event === "dragLeftDrop" && canvas.tokens?.active) describeDrop(events)
   if (event === "dragLeftStart" && canvas.tokens?.active) {
     clearTimeout(draggingTimer)

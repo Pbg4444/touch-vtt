@@ -49,7 +49,7 @@ export const UI_SCALE_SETTING = "uiScale"
 export const HIDE_SMALL_SCREEN_WARNING = "hideSmallScreenWarning"
 export const TEMPLATE_BUTTONS = "templateButtons"
 export const TEMPLATE_BUTTONS_AT_EDGE = "templateButtonsAtEdge"
-export const TEMPLATE_BUTTON_SIZE = "templateButtonSize"
+export const BUTTON_SIZE = "buttonSize"
 export const DRAWING_BUTTONS = "drawingButtons"
 export const TOKEN_DELETE_BUTTON = "tokenDeleteButton"
 export const DOUBLE_TAP_DISTANCE = "doubleTapDistance"
@@ -230,10 +230,10 @@ function settingDefinitions() {
       hint: "The color buttons of templates and drawings show 16 big colors. Turning it off makes them open the color picker of the browser instead.",
     },
     {
-      key: TEMPLATE_BUTTON_SIZE, type: "number", default: 36, range: {min: 24, max: 96, step: 4}, advanced: true,
+      key: BUTTON_SIZE, type: "number", default: 36, range: {min: 24, max: 96, step: 4}, advanced: true,
       onChange: () => applyUiScale(),
-      name: "Template button size (px)",
-      hint: "Size of the template buttons (default: Foundry's button size). The UI Scale applies on top",
+      name: "Template and drawing button size (px)",
+      hint: "Size of the buttons next to a template or a drawing, and of the buttons of a template that is being placed (default: Foundry's button size). The UI Scale applies on top",
     },
     {
       key: DOUBLE_TAP_DISTANCE, type: "number", default: 50, range: {min: 0, max: 200, step: 5}, advanced: true,

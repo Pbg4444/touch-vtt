@@ -1,4 +1,4 @@
-import {getSetting, CORE_FUNCTIONALITY, UI_SCALE_SETTING, TEMPLATE_BUTTON_SIZE} from "../config/TouchSettings.js"
+import {getSetting, CORE_FUNCTIONALITY, UI_SCALE_SETTING, BUTTON_SIZE} from "../config/TouchSettings.js"
 
 // The size in px that the stylesheet gives the buttons for templates
 const TEMPLATE_BUTTON_STYLESHEET_SIZE = 56
@@ -11,7 +11,7 @@ export function uiScale() {
 
 // How many times as big the buttons for templates are, compared to the stylesheet: the UI scale and the size that was set
 export function templateButtonScale() {
-  const size = Number(getSetting(TEMPLATE_BUTTON_SIZE))
+  const size = Number(getSetting(BUTTON_SIZE))
   return uiScale() * (Number.isFinite(size) && size > 0 ? size / TEMPLATE_BUTTON_STYLESHEET_SIZE : 1)
 }
 

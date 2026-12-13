@@ -31,22 +31,25 @@ function injectArrowHtml(html) {
   addArrow(leftColumn, 315)
 }
 
-// A small delete button on the left side of the buttons of the HUD
+// A delete button: one of the buttons of the left column of the HUD, made like the others (so it has their size and their alignment)
 function injectDeleteButton(html) {
   const token = getActiveToken()
   if (!token?.document?.canUserModify?.(game.user, "delete")) return
   const button = $(
-    `<div class="control-icon token-delete-button" data-action="touch-vtt-delete" title="Delete Token">
-      <i class="fas fa-trash"></i>
-    </div>`
+    `<button type="button" class="control-icon token-delete-button" data-touch-vtt-action="delete" data-tooltip="Delete Token" aria-label="Delete Token">
+      <i class="fa-solid fa-trash" inert></i>
+    </button>`
   )
-  button.on("click", () => {
+  button.on("click", event => {
+    event.preventDefault()
+    event.stopPropagation()
     const target = getActiveToken()
     if (!target?.document?.canUserModify?.(game.user, "delete")) return
     canvas.hud.token.clear()
     target.document.delete()
   })
-  $(html).find(".col.left").prepend(button)
+  // (the arrows that are added to the columns are positioned, so they don't take part in the order of the buttons)
+  $(html).find(".col.left").append(button)
 }
 
 const ARROW_TITLES = {

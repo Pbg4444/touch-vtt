@@ -35,26 +35,6 @@ html {
 .directional-arrow.directional-arrow-315 { top: 0; left: 0; transform: translate(-100%, -100%); }
 .directional-arrow.directional-arrow-315 > i { transform: rotate(315deg); }
 
-/* The delete button of the token HUD: small, on the left side of the buttons (the left column is positioned, like for the arrows) */
-.token-delete-button {
-    position: absolute;
-    top: 50%;
-    left: 0;
-    transform: translate(calc(-100% - 3px), -50%);
-    box-sizing: border-box;
-    width: 17.5px;
-    height: 17.5px;
-    min-width: 0;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-.token-delete-button > i {
-    font-size: 9px;
-    margin: 0;
-}
-
 #touch-waypoint-hud, #touch-measured-template-hud {
     z-index: 99;
     display: flex;
