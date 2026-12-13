@@ -5,8 +5,13 @@
 // hold other rules (CSS nesting: `button { &:hover {...} }`), and a sheet imports other sheets (@import). All of those are searched. A rule for several selectors keeps the ones that
 // aren't about hovering. Sheets that come later (an application that is opened for the first time, a module) are cleaned when they arrive.
 
+import {debugLog} from "../logic/DebugOverlay.js"
+
 const cleaned = new WeakSet()
 let observer = null
+let changedRules = 0     //< how many rules were deleted or changed since the last report
+let sheetsCleaned = 0
+let sheetsUnreadable = 0
 
 // A list of selectors split at its commas, but not the commas inside :is(...), [...] or "..."
 function splitSelectors(text) {
@@ -46,9 +51,13 @@ function strip(container) {
         const kept = selectors.filter(selector => !selector.includes(":hover"))
         if (kept.length === 0) {
           container.deleteRule(i)
+          changedRules++
           continue
         }
-        if (kept.length < selectors.length) rule.selectorText = kept.join(", ")
+        if (kept.length < selectors.length) {
+          rule.selectorText = kept.join(", ")
+          changedRules++
+        }
         if (rule.cssRules?.length) strip(rule)   // nested rules
       } else if (rule.cssRules?.length) {
         strip(rule)   // @layer, @media, @supports, @container...
@@ -62,10 +71,12 @@ function strip(container) {
 function cleanSheet(sheet) {
   if (!sheet || cleaned.has(sheet)) return
   cleaned.add(sheet)
+  sheetsCleaned++
   try {
     strip(sheet)
   } catch (e) {
     // a sheet of another site can't be read
+    sheetsUnreadable++
   }
 }
 
@@ -79,12 +90,48 @@ function cleanNode(node) {
   }
 }
 
+// What is left of the hover rules, for the log: how many, and the first few
+function leftOver(container, found = {count: 0, samples: []}, depth = 0) {
+  if (depth > 12) return found
+  let rules
+  try {
+    rules = container.cssRules
+  } catch (e) {
+    return found
+  }
+  for (const rule of rules ?? []) {
+    if (rule.styleSheet) leftOver(rule.styleSheet, found, depth + 1)
+    if (typeof rule.selectorText === "string" && rule.selectorText.includes(":hover")) {
+      found.count++
+      if (found.samples.length < 4) found.samples.push(rule.selectorText.slice(0, 90))
+    }
+    if (rule.cssRules?.length) leftOver(rule, found, depth + 1)
+  }
+  return found
+}
+
+function report(what) {
+  const left = {count: 0, samples: []}
+  for (const sheet of [...document.styleSheets, ...(document.adoptedStyleSheets ?? [])]) leftOver(sheet, left)
+  debugLog(`hover removal (${what}): ${changedRules} rules removed or changed in ${sheetsCleaned} sheets (${sheetsUnreadable} unreadable), ${left.count} hover rules left${left.samples.length ? ": " + left.samples.join(" | ") : ""}`)
+  changedRules = 0
+  sheetsCleaned = 0
+  sheetsUnreadable = 0
+}
+
+let installed = false
+
+// (Called whenever a finger is used, and does its work once)
 export function installHoverRemoval() {
+  if (installed) return
+  installed = true
   for (const sheet of document.styleSheets) cleanSheet(sheet)
   for (const sheet of document.adoptedStyleSheets ?? []) cleanSheet(sheet)
+  report("start")
   if (observer) return
   observer = new MutationObserver(mutations => {
     for (const mutation of mutations) mutation.addedNodes.forEach(cleanNode)
+    if (changedRules > 0) report("late sheet")
   })
   observer.observe(document.documentElement, {childList: true, subtree: true})
 }

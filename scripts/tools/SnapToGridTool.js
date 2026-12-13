@@ -1,4 +1,5 @@
 import {addSceneControlButton} from "../foundryvtt/FoundryUtils"
+import {debugLog} from "../logic/DebugOverlay.js"
 
 let isActive = true
 
@@ -35,8 +36,27 @@ function forceShift(event) {
   }
 }
 
+// For the log: what Foundry is told about shift and where the planned path of a dragged token ends, as the token is dropped
+function describeDrop(events) {
+  const point = waypoint => waypoint ? `${Math.round(waypoint.x)},${Math.round(waypoint.y)}${waypoint.snapped ? " snapped" : ""}${waypoint.explicit ? " explicit" : ""}${waypoint.intermediate ? " intermediate" : ""}` : "none"
+  try {
+    const event = events[0]
+    const shift = foundry.helpers?.interaction?.KeyboardManager?.MODIFIER_KEYS?.SHIFT ?? "Shift"
+    const flags = `shift: event ${event?.shiftKey}, original ${event?.interactionData?.originalEvent?.shiftKey}, keyboard ${game.keyboard.isModifierActive(shift)}`
+    const contexts = Object.values(event?.interactionData?.contexts ?? {})
+    const paths = contexts.map(context => {
+      const path = context.foundPath ?? []
+      return `path of ${path.length}: ${path.slice(-3).map(point).join(" > ")}`
+    })
+    debugLog(`snap off, drop: ${flags}; ${paths.join("; ") || "no path"}`)
+  } catch (e) {
+    debugLog("snap off, drop: could not be described (" + e.message + ")")
+  }
+}
+
 export function callbackForSnapToGrid(event, events) {
   if (!event.startsWith("dragLeft") || isActive) return
+  if (event === "dragLeftDrop" && canvas.tokens?.active) describeDrop(events)
   if (event === "dragLeftStart" && canvas.tokens?.active) {
     clearTimeout(draggingTimer)
     dragging = true

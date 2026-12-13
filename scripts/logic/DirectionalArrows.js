@@ -1,5 +1,5 @@
 import {wrapMethod} from "../utils/Injection"
-import {getSetting, DIRECTIONAL_ARROWS_ON, DIRECTIONAL_ARROWS_SETTING} from "../config/TouchSettings"
+import {getSetting, DIRECTIONAL_ARROWS_ON, DIRECTIONAL_ARROWS_SETTING, TOKEN_DELETE_BUTTON} from "../config/TouchSettings"
 
 export function initDirectionalArrows() {
   if (tokenHudExists()) {
@@ -9,6 +9,7 @@ export function initDirectionalArrows() {
       if (areDirectionalArrowsEnabled() && !getActiveToken()?.document?.lockRotation) {
         injectArrowHtml(this.element)
       }
+      if (getSetting(TOKEN_DELETE_BUTTON)) injectDeleteButton(this.element)
       return superResult
     })
   }
@@ -28,6 +29,24 @@ function injectArrowHtml(html) {
   addArrow(leftColumn, 225)
   addArrow(leftColumn, 270)
   addArrow(leftColumn, 315)
+}
+
+// A small delete button on the left side of the buttons of the HUD
+function injectDeleteButton(html) {
+  const token = getActiveToken()
+  if (!token?.document?.canUserModify?.(game.user, "delete")) return
+  const button = $(
+    `<div class="control-icon token-delete-button" data-action="touch-vtt-delete" title="Delete Token">
+      <i class="fas fa-trash"></i>
+    </div>`
+  )
+  button.on("click", () => {
+    const target = getActiveToken()
+    if (!target?.document?.canUserModify?.(game.user, "delete")) return
+    canvas.hud.token.clear()
+    target.document.delete()
+  })
+  $(html).find(".col.left").prepend(button)
 }
 
 const ARROW_TITLES = {

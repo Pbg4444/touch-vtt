@@ -51,6 +51,7 @@ export const TEMPLATE_BUTTONS = "templateButtons"
 export const TEMPLATE_BUTTONS_AT_EDGE = "templateButtonsAtEdge"
 export const TEMPLATE_BUTTON_SIZE = "templateButtonSize"
 export const DRAWING_BUTTONS = "drawingButtons"
+export const TOKEN_DELETE_BUTTON = "tokenDeleteButton"
 export const DOUBLE_TAP_DISTANCE = "doubleTapDistance"
 export const DRAG_PROTECT_DISTANCE = "dragProtectDistance"
 export const TEMPLATE_ROTATE_STEP = "templateRotateStep"
@@ -151,7 +152,7 @@ function settingDefinitions() {
     {
       key: REMOVE_HOVER_EFFECTS, type: "boolean", default: false, requiresReload: true,
       name: "Remove hover effects",
-      hint: "Disable hover effects on touch devices",
+      hint: "Disable hover effects on touch devices: the hover rules of the styles, and the tooltips that come up when a button is tapped",
     },
     {
       key: DISABLE_DBLCLICK, type: "boolean", default: false, requiresReload: true,
@@ -202,6 +203,11 @@ function settingDefinitions() {
       onChange: () => applyUiScale(),
       name: "UI Scale",
       hint: "EXPERIMENTAL (to be used with Hide Player UI on a big enough screen): scales TouchVTT's UI and Foundry's interface, not its windows. Foundry may hide a sidebar that gets too big",
+    },
+    {
+      key: TOKEN_DELETE_BUTTON, type: "boolean", default: true, advanced: true,
+      name: "Delete button in the token HUD",
+      hint: "A small delete button on the left side of the buttons of the token HUD (the one that comes up when a token is right clicked)",
     },
     {
       key: DRAWING_BUTTONS, type: "boolean", default: true, advanced: true,
