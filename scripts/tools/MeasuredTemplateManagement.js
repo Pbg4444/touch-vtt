@@ -216,7 +216,6 @@ export class MeasuredTemplateManager {
     const layer = templateLayer()
     if (layer?.preview?.children?.length > 0) return
     if (this._listenersActive || this._touchMode) {
-      debugLog("template placement: the previews are gone, touch mode off")
       this.toggleMeasuredTemplateTouchManagementListeners(false)
       this._touchMode = false
       canvas.hud?.touchMeasuredTemplate?.clear()
@@ -225,9 +224,7 @@ export class MeasuredTemplateManager {
 
   _checkPreview(template) {
     const premade = this.isPremade(template)
-    debugLog(usesRegions()
-      ? `region preview added (${template._previewType ?? "no type"}): ${premade ? "pre-made, waiting for a touch" : "not pre-made, no buttons"}`
-      : `template preview added: id ${template.id ?? "none"}, distance ${template.document.distance}, grid ${canvas.grid.distance}: ${premade ? "pre-made, waiting for a touch" : "not pre-made, no buttons"}`)
+    debugLog(`template preview added: ${premade ? "pre-made, waiting for a touch" : "not pre-made, no buttons"}`)
     if (premade) {
       // This is a pre-made template that we want to place, so we activate our listeners
       this.toggleMeasuredTemplateTouchManagementListeners(true)
@@ -282,7 +279,7 @@ export class MeasuredTemplateManager {
         return
       }
     } catch (e) {
-      debugLog("template placement: rotating through the layer failed, trying the canvas (" + e.message + ")")
+      // the canvas gets the wheel instead
     }
     canvas.app.view.dispatchEvent(wheel)
   }

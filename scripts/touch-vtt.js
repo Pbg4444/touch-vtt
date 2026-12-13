@@ -30,8 +30,6 @@ if (!window.TouchEvent) {
 }
 
 // Runs action after delay ms (0: right away, a moment later), unless the behavior is off
-import {debugLog} from "./logic/DebugOverlay.js"
-
 function startCanvasTimer(enabled, delay, action) {
   if (!enabled) return null
   return setTimeout(action, delay)
@@ -196,10 +194,7 @@ Hooks.once("init", () => {
             clearTimeout(canvasLongPressTimeout)
             canvasRightClickTimeout = startCanvasTimer(getSetting(CANVAS_RIGHT_CLICK), getSetting(CANVAS_RIGHT_CLICK_TIMEOUT), () => {
               if (canvasTouchPointerEventsManager.touchIds.length < 2) {
-                debugLog(`right click: long press on ${this.object?.document?.documentName ?? this.object?.constructor?.name}, sending a right click`)
                 dispatchModifiedEvent(args[0], "pointerdown", {button: 2, buttons: 2})
-              } else {
-                debugLog("right click: long press, but several fingers are down")
               }
             })
             canvasLongPressTimeout = startCanvasTimer(getSetting(CANVAS_PING), getSetting(CANVAS_LONG_PRESS_TIMEOUT), () => {
@@ -215,13 +210,6 @@ Hooks.once("init", () => {
           
           callbackForSnapToGrid(event, args)
 
-          if (event === "clickRight") {
-            const object = this.object
-            debugLog(`right click: received by ${object?.document?.documentName ?? object?.constructor?.name}`)
-            if (object instanceof foundry.canvas.placeables.Token) {
-              setTimeout(() => debugLog(`right click: token HUD ${canvas.hud?.token?.object === object ? "is open for it" : "is NOT open"}`), 250)
-            }
-          }
       
         }
       

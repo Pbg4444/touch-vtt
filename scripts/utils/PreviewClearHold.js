@@ -1,10 +1,9 @@
-const SEND_WAIT = 250    //< ms in which the update of a dropped placeable has to be sent, or the drop was refused
-const MOVE_WAIT = 1500   //< ms to wait for that update to come back
+const SEND_WAIT = 250    // ms in which the update of a dropped placeable has to be sent, or the drop was refused
+const MOVE_WAIT = 1500   // ms to wait for that update to come back
 
 /**
- * On a mouse drop Foundry clears the drag preview only after the update has come back: until then the preview stays on the screen at
- * its new position. With touch it is cleared right away, and the dragged placeable shows at its old place (or is gone) until the update
- * arrives, which looks like it jumps back for a moment. This holds the clear back until the update has arrived.
+ * With touch the drag preview is cleared as soon as the finger lifts, so the dragged placeable shows at its old place until the update
+ * has come back (it looks like it jumps back for a moment). This holds the clear back until then.
  */
 export default class PreviewClearHold {
   constructor() {
@@ -12,8 +11,7 @@ export default class PreviewClearHold {
     this._timer = null
   }
 
-  // Holds the clear of the preview of a layer. (What the layer's clearPreviewContainer does: the wrapper's own callOriginal is only
-  // valid while the wrapper runs, so it can't be it.)
+  // Holds the clear of the preview of a layer (the clear is done by hand: the original's callOriginal only lives while the wrapper runs)
   hold(layer) {
     this._clear = () => {
       layer.preview?.removeChildren().forEach(child => {

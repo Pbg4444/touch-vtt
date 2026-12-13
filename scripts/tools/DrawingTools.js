@@ -1,5 +1,4 @@
 import {addSceneControlButton} from "../foundryvtt/FoundryUtils"
-import {debugLog} from "../logic/DebugOverlay.js"
 import {openDrawingDefaults} from "./DrawingHud.js"
 
 // What Foundry has for the settings of drawings: 13 has a "configure" button, 14 a palette. Both are replaced by the settings of
@@ -10,7 +9,6 @@ const FOUNDRY_SETTINGS_TOOLS = /palette|config/i
 export function installDrawingToolsControls(menuStructure) {
   const drawings = menuStructure.drawings
   if (drawings) {
-    debugLog("drawing tools: " + Object.entries(drawings.tools).map(([name, tool]) => `${name} (${tool.title})`).join(", "))
     for (const [name, tool] of Object.entries(drawings.tools)) {
       if (FOUNDRY_SETTINGS_TOOLS.test(name) || FOUNDRY_SETTINGS_TOOLS.test(tool?.title ?? "")) delete drawings.tools[name]
     }

@@ -1,5 +1,4 @@
 import {addSceneControlButton} from "../foundryvtt/FoundryUtils"
-import {debugLog} from "../logic/DebugOverlay.js"
 import {wrapMethod} from "../utils/Injection.js"
 
 let isActive = true
@@ -60,33 +59,12 @@ export function installSnapSuppression() {
   wrapSnapOption("_getDragWaypointPosition", 2) // (current, changes, {snap})
 }
 
-// For the log, while a token is dragged without snapping: a move after which the planned destination is snapped anyway
-let lastOddMove = 0
-let oddMoves = 0
-function checkMove(events) {
-  try {
-    const odd = []
-    for (const context of Object.values(events[0]?.interactionData?.contexts ?? {})) {
-      if (context.destination?.snapped) odd.push(`destination ${Math.round(context.destination.x)},${Math.round(context.destination.y)} snapped`)
-    }
-    if (odd.length && oddMoves < 5 && Date.now() - lastOddMove > 600) {
-      lastOddMove = Date.now()
-      oddMoves++
-      debugLog(`snap off, odd move: ${odd.join("; ")}`)
-    }
-  } catch (e) {
-    // only a log
-  }
-}
-
 export function callbackForSnapToGrid(event, events) {
   if (!event.startsWith("dragLeft") || isActive) return
-  if (event === "dragLeftStart") oddMoves = 0
   if (event === "dragLeftStart" && canvas.tokens?.active) {
     clearTimeout(draggingTimer)
     dragging = true
   }
-  if (event === "dragLeftMove" && dragging) checkMove(events)
   events.forEach(forceShift)
   if (event === "dragLeftDrop" || event === "dragLeftCancel") {
     // The drop is worked out after this callback has returned: snapping stays off for a moment

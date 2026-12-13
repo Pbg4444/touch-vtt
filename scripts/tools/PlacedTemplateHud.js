@@ -1,8 +1,9 @@
 import FoundryCanvas from "../foundryvtt/FoundryCanvas"
+import {controlPlaceable} from "../foundryvtt/FoundryUtils"
 import {TOOL_NAME_ERASE} from "./MeasuredTemplateManagement.js"
 import {
   usesRegions, templateLayer, templateLayerPath, templatePlaceablePath, templateControlsGroup, templateHook, templateContainsPoint, distanceToEdge, distanceToRegionOutline, templateModeActive, templateKind, canRotateTemplate, isPointedTemplate,
-  rawTemplateColor, templateColorUpdate, rotatePlacedTemplate, regionOutline, regionOrigin, regionContainsPoint,
+  rawTemplateColor, templateColorUpdate, rotatePlacedTemplate, regionOutline, regionOrigin,
 } from "../foundryvtt/FoundryTemplates.js"
 import {debugLog} from "../logic/DebugOverlay.js"
 import {getSetting, TEMPLATE_BUTTONS, TEMPLATE_BUTTONS_AT_EDGE, TEMPLATE_ROTATE_STEP} from "../config/TouchSettings.js"
@@ -174,7 +175,6 @@ export default class PlacedTemplateHud {
         hud._selectLater(this)
         return true
       }
-      debugLog("template select: Foundry's selection of a " + templateKind(this) + " refused, the buttons choose")
       return false
     }, "MIXED")
     if (usesRegions()) {
@@ -303,37 +303,14 @@ export default class PlacedTemplateHud {
     }, 0)
   }
 
-  // Selects a template ourselves, and only that one (the others are released)
+  // Selects a template ourselves, and only that one
   _ownControl(template) {
     this._own = true
     try {
-      template.control({releaseOthers: true})
-      if (!template.controlled && usesRegions()) this._controlWithSelectTool(template)
+      if (usesRegions()) controlPlaceable(template, templateControlsGroup())
+      else template.control({releaseOthers: true})
     } finally {
       this._own = false
-    }
-  }
-
-  // v14: with a drawing tool active Foundry doesn't let a region be selected. So the select tool is switched on for the moment of the
-  // selection, and the drawing tool right back on. If the selection doesn't survive that, the select tool stays on: the buttons
-  // are more use than the drawing tool.
-  _controlWithSelectTool(template) {
-    const tool = game.activeTool
-    const controls = ui.controls
-    if (!tool || tool === "select" || typeof controls?.activate !== "function") return
-    const control = controls.control?.name ?? templateControlsGroup()
-    try {
-      controls.activate({control, tool: "select"})
-      template.control({releaseOthers: true})
-      if (!template.controlled) return debugLog(`template select: not selected, with the "${tool}" tool or the select tool`)
-      controls.activate({control, tool})
-      if (!template.controlled) {
-        debugLog(`template select: the selection doesn't survive the "${tool}" tool, the select tool stays on`)
-        controls.activate({control, tool: "select"})
-        template.control({releaseOthers: true})
-      }
-    } catch (e) {
-      debugLog("template select: switching tools failed: " + e.message)
     }
   }
 
@@ -406,7 +383,7 @@ export default class PlacedTemplateHud {
     // Where the template was tapped: the buttons go there (a source button is its own place, and has no tapped point)
     this._pressed = iconOnly || candidates[index].iconDistance != null ? null : {template: target, x: world.x, y: world.y}
     if (controlled.length === 1 && controlled[0] === target) return
-    debugLog(`template buttons: ${candidates[index].iconDistance != null ? "source button" : "area"} of a ${templateKind(target)} (${index + 1} of ${candidates.length} here, edges at ${candidates.map(c => Math.round(c.edge)).join("/")}), selecting that one`)
+    debugLog(`template buttons: ${candidates[index].iconDistance != null ? "source button" : "area"} of a ${templateKind(target)} (${index + 1} of ${candidates.length} here), selecting that one`)
     this._ownControl(target)
     // v14: Foundry has hovered the region that is on top of the press, which looks just like a selection (its opacity changes), and it
     // stays that way until the pointer moves. The one we selected is the only one that may look selected.

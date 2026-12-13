@@ -1,5 +1,5 @@
 import FoundryCanvas from "../foundryvtt/FoundryCanvas"
-import {debugLog} from "../logic/DebugOverlay.js"
+import {controlPlaceable} from "../foundryvtt/FoundryUtils"
 import {getSetting, DRAWING_BUTTONS} from "../config/TouchSettings.js"
 import {isTap} from "../utils/TapDetection.js"
 import {wrapMethod} from "../utils/Injection.js"
@@ -10,7 +10,6 @@ import PreviewClearHold from "../utils/PreviewClearHold.js"
 import {stateFromData, updateFor, readDrawingDefaults, writeDrawingDefaults, distanceToDrawingOutline} from "../foundryvtt/FoundryDrawings.js"
 
 const HUD_ID = "touch-drawing-hud"
-const SAFE = 8
 
 /**
  * Buttons for the drawings that are selected (Foundry selects them as usual): settings and delete next to them. The settings are a panel
@@ -55,21 +54,19 @@ export default class DrawingHud {
   }
 
   /**
-   * The wrappers, made at "init": Foundry hands a placeable's methods to its mouse interaction manager when the placeable is drawn,
-   * and the drawings of the first scene are drawn before "ready" (a wrapper made then would only be there for drawings drawn later,
-   * and the first hover of a session would get through).
+   * The wrappers are made at "init": Foundry hands a placeable's methods to its mouse manager when the placeable is drawn, and the
+   * drawings of the first scene are drawn before "ready" (a later wrapper would miss them, and the first hover would get through).
    */
   installWrappers() {
     const hud = this
-    // While the buttons are on, drawings are selected by us only (see selectAt): one at a time, only by a tap, and never because they were
-    // just drawn. Whatever Foundry tries to select (the drawing on top of a press, a selection box, select all, the new drawing...) is refused.
+    // While the buttons are on, drawings are selected by us only (see selectAt): one at a time, by a tap, never because they were just
+    // drawn. Whatever Foundry tries to select (the drawing under a press, a selection box, select all, a new drawing...) is refused.
     wrapMethod("foundry.canvas.placeables.Drawing.prototype.control", function(callOriginal, ...args) {
       if (hud._ownSelection || !hud.interceptsSelection()) return callOriginal(...args)
-      debugLog("drawing select: Foundry's selection of a drawing refused, the buttons choose")
       return false
     }, "MIXED")
-    // A hovered drawing gets a grey outline that looks like half a selection: with the buttons on, drawings are not shown as hovered
-    // (the hover itself is left alone, it's what lets Foundry drag a drawing)
+    // A hovered drawing gets a grey outline that looks like half a selection: with the buttons on it isn't shown (the hover itself stays,
+    // it's what lets Foundry drag a drawing)
     wrapMethod("foundry.canvas.placeables.Drawing.prototype._onHoverIn", function(callOriginal, ...args) {
       const result = callOriginal(...args)
       if (hud.interceptsSelection() && !this.controlled) this.hover = false
@@ -165,33 +162,14 @@ export default class DrawingHud {
     }
     const target = candidates[index].drawing
     if (controlled.length === 1 && controlled[0] === target) return
-    debugLog(`drawing select: ${index + 1} of ${candidates.length} here (edges at ${candidates.map(c => Math.round(c.edge)).join("/")}), selecting that one`)
     this._ownControl(target)
   }
 
-  // Selects a drawing ourselves, and only that one (the others are released). With a drawing tool Foundry may not allow it: then the
-  // select tool is switched on for the moment of the selection, and the drawing tool right back on (if the selection doesn't survive
-  // that, the select tool stays on).
+  // Selects a drawing ourselves, and only that one
   _ownControl(drawing) {
     this._ownSelection = true
     try {
-      drawing.control({releaseOthers: true})
-      if (drawing.controlled) return
-      const tool = game.activeTool
-      const controls = ui.controls
-      if (!tool || tool === "select" || typeof controls?.activate !== "function") return
-      const control = controls.control?.name ?? "drawings"
-      controls.activate({control, tool: "select"})
-      drawing.control({releaseOthers: true})
-      if (!drawing.controlled) return debugLog(`drawing select: not selected, with the "${tool}" tool or the select tool`)
-      controls.activate({control, tool})
-      if (!drawing.controlled) {
-        debugLog(`drawing select: the selection doesn't survive the "${tool}" tool, the select tool stays on`)
-        controls.activate({control, tool: "select"})
-        drawing.control({releaseOthers: true})
-      }
-    } catch (e) {
-      debugLog("drawing select: switching tools failed: " + e.message)
+      controlPlaceable(drawing, "drawings")
     } finally {
       this._ownSelection = false
     }
@@ -214,7 +192,6 @@ export default class DrawingHud {
       this._ensureElement()
       const deletable = selected.some(drawing => drawing.document.canUserModify?.(game.user, "delete"))
       this._element.querySelector(".delete").hidden = !deletable
-      if (this._element.hidden) debugLog(`drawing buttons: shown (${selected.length} selected)`)
       this._element.hidden = false
       if (this._panel) this._syncPanel()
       this.updatePosition()
@@ -224,7 +201,6 @@ export default class DrawingHud {
 
   _hideButtons() {
     this._closePanel()
-    if (this._element && !this._element.hidden) debugLog("drawing buttons: hidden")
     if (this._element) this._element.hidden = true
   }
 
@@ -255,7 +231,7 @@ export default class DrawingHud {
     }
   }
 
-  // The buttons sit next to the selection (all of it, if there are several), (the settings are in a window of Foundry's, see openPanelWindow)
+  // The buttons sit next to the selection (all of it, if there are several)
   updatePosition() {
     syncScale()
     const element = this._element
@@ -297,12 +273,10 @@ export default class DrawingHud {
       </div>`
     element.querySelector(".settings").addEventListener("pointerdown", evt => {
       evt.preventDefault()
-      debugLog("drawing buttons: settings tapped")
       this._panel ? this._closePanel() : this._openPanel()
     })
     element.querySelector(".delete").addEventListener("pointerdown", evt => {
       evt.preventDefault()
-      debugLog("drawing buttons: delete tapped")
       this.delete()
     })
     document.body.append(element)

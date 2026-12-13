@@ -33,11 +33,6 @@ export function templateHook(action) {
   return `${action}${templateDocumentName()}`
 }
 
-// Is this placeable a template of the layer? (In v13 all of them are, in v14 it's every region, see regionsAreTemplates)
-export function isTemplatePlaceable(placeable) {
-  return placeable?.document?.documentName === templateDocumentName()
-}
-
 // In v14 any region can be selected, a teleporter that the GM made just as well as a spell's area. The buttons for placed
 // templates only make sense for the latter, and the only thing that tells them apart is Measured Template Mode (on by default
 // for players, a toggle in the controls of the Region layer for the GM).
