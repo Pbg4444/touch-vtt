@@ -4,9 +4,7 @@ import {wrapMethod} from "../utils/Injection.js"
 
 let isActive = true
 
-// A token is being dragged with a finger while snapping is off. Foundry takes the snapping from the shift key, and reads that key in
-// more than one place (the event that moves the token, the original event, the keyboard manager): all of them must say the same, or the
-// token jumps between where it is dragged and the nearest square.
+// A token is being dragged with a finger while snapping is off (from the start of the drag until a moment after the drop)
 let dragging = false
 let draggingTimer = null
 
@@ -20,6 +18,8 @@ export function installSnapToGrid(menuStructure) {
     onChange: (event, active) => { isActive = active }
   })
 }
+
+const snapIsOff = () => dragging && !isActive
 
 // Makes an event (and the native event under it) say that shift is held
 function forceShift(event) {
@@ -37,69 +37,59 @@ function forceShift(event) {
   }
 }
 
-// For the log: what Foundry is told about shift and where the planned path of a dragged token ends, as the token is dropped
-function describeDrop(events) {
-  const point = waypoint => waypoint ? `${Math.round(waypoint.x)},${Math.round(waypoint.y)}${waypoint.snapped ? " snapped" : ""}${waypoint.explicit ? " explicit" : ""}${waypoint.intermediate ? " intermediate" : ""}` : "none"
-  try {
-    const event = events[0]
-    const shift = foundry.helpers?.interaction?.KeyboardManager?.MODIFIER_KEYS?.SHIFT ?? "Shift"
-    const flags = `shift: event ${event?.shiftKey}, original ${event?.interactionData?.originalEvent?.shiftKey}, keyboard ${game.keyboard.isModifierActive(shift)}`
-    const contexts = Object.values(event?.interactionData?.contexts ?? {})
-    const paths = contexts.map(context => {
-      const path = context.foundPath ?? []
-      return `path of ${path.length}: ${path.slice(-3).map(point).join(" > ")}`
-    })
-    debugLog(`snap off, drop: ${flags}; ${paths.join("; ") || "no path"}`)
-  } catch (e) {
-    debugLog("snap off, drop: could not be described (" + e.message + ")")
-  }
-}
-
-// For the log, while a token is dragged: whether the planned movement is snapped (every so many moves, to not fill the log)
-let moves = 0
-function describeMove(events) {
-  try {
-    const event = events[0]
-    const shift = foundry.helpers?.interaction?.KeyboardManager?.MODIFIER_KEYS?.SHIFT ?? "Shift"
-    const flags = `shift: event ${event?.shiftKey}, keyboard ${game.keyboard.isModifierActive(shift)}`
-    const contexts = Object.values(event?.interactionData?.contexts ?? {}).map(context => {
-      const last = context.foundPath?.at?.(-1)
-      return `destination snapped ${context.destination?.snapped}, searching ${context.searching}, found ${context.foundPath?.length ?? 0}` +
-        (last ? `, last ${Math.round(last.x)},${Math.round(last.y)}${last.snapped ? " snapped" : ""}` : "")
-    })
-    debugLog(`snap off, move: ${flags}; ${contexts.join("; ") || "no context"}`)
-  } catch (e) {
-    debugLog("snap off, move: could not be described (" + e.message + ")")
-  }
-}
-
-// Whatever asks for the movement path of a token while it is dragged without snapping gets a free destination: the search for the path
-// (it runs a moment after the move that asked for it, and its result moves the dragged token) must not snap it to the grid again.
+// While a token is dragged, Foundry's Token works out the destination of every move in _updateDragDestination (and of every waypoint in
+// _addDragWaypoint) from the single place _getDragWaypointPosition, with snap taken from the shift key of the event. Those are told not to snap,
+// whatever the event says, so a move can't be snapped by a pointer event that has not been through callbackForSnapToGrid.
 export function installSnapSuppression() {
+  const token = "foundry.canvas.placeables.Token.prototype"
+  const withoutSnap = (wrapped, index) => function (...args) {
+    if (snapIsOff()) args[index] = {...(args[index] ?? {}), snap: false}
+    return wrapped.apply(this, args)
+  }
+  const wrapSnapOption = (method, index) => {
+    try {
+      wrapMethod(`${token}.${method}`, function (wrapped, ...args) {
+        return withoutSnap(wrapped, index).apply(this, args)
+      })
+    } catch (e) {
+      console.warn(`TouchVTT: ${method} of the tokens can't be told not to snap`, e)
+    }
+  }
+  wrapSnapOption("_updateDragDestination", 1)   // (point, {snap})
+  wrapSnapOption("_addDragWaypoint", 1)         // (point, {snap})
+  wrapSnapOption("_getDragWaypointPosition", 2) // (current, changes, {snap})
+}
+
+// For the log, while a token is dragged without snapping: a move after which the planned destination is snapped anyway
+let lastOddMove = 0
+let oddMoves = 0
+function checkMove(events) {
   try {
-    wrapMethod("foundry.canvas.placeables.Token.prototype.findMovementPath", function (wrapped, waypoints, ...rest) {
-      if (dragging && !isActive && Array.isArray(waypoints)) {
-        waypoints = waypoints.map(waypoint => waypoint && typeof waypoint === "object" ? {...waypoint, snapped: false} : waypoint)
-      }
-      return wrapped.call(this, waypoints, ...rest)
-    })
+    const odd = []
+    for (const context of Object.values(events[0]?.interactionData?.contexts ?? {})) {
+      if (context.destination?.snapped) odd.push(`destination ${Math.round(context.destination.x)},${Math.round(context.destination.y)} snapped`)
+    }
+    if (odd.length && oddMoves < 5 && Date.now() - lastOddMove > 600) {
+      lastOddMove = Date.now()
+      oddMoves++
+      debugLog(`snap off, odd move: ${odd.join("; ")}`)
+    }
   } catch (e) {
-    console.warn("TouchVTT: dragging tokens without snapping can't be made free of snapping in the path search", e)
+    // only a log
   }
 }
 
 export function callbackForSnapToGrid(event, events) {
   if (!event.startsWith("dragLeft") || isActive) return
-  if (event === "dragLeftMove" && canvas.tokens?.active && moves++ % 12 === 0) describeMove(events)
-  if (event === "dragLeftStart") moves = 0
-  if (event === "dragLeftDrop" && canvas.tokens?.active) describeDrop(events)
+  if (event === "dragLeftStart") oddMoves = 0
   if (event === "dragLeftStart" && canvas.tokens?.active) {
     clearTimeout(draggingTimer)
     dragging = true
   }
+  if (event === "dragLeftMove" && dragging) checkMove(events)
   events.forEach(forceShift)
   if (event === "dragLeftDrop" || event === "dragLeftCancel") {
-    // The drop is worked out after this callback has returned: shift stays held for a moment
+    // The drop is worked out after this callback has returned: snapping stays off for a moment
     clearTimeout(draggingTimer)
     draggingTimer = setTimeout(() => { dragging = false }, 500)
   }
@@ -108,5 +98,5 @@ export function callbackForSnapToGrid(event, events) {
 // Foundry asks the keyboard manager too (see isModifierActive in touch-vtt.js)
 export function snapShiftActive(modifier) {
   const shift = foundry.helpers?.interaction?.KeyboardManager?.MODIFIER_KEYS?.SHIFT ?? "Shift"
-  return dragging && !isActive && (modifier === shift || modifier === "SHIFT")
+  return snapIsOff() && (modifier === shift || modifier === "SHIFT")
 }

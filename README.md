@@ -4,7 +4,7 @@ Touch screen support for Foundry VTT. If you have a tablet, a PC or a TV with a 
 
 It is made for playing in person, with a touch device in the middle of the table to show the game, and for playing on the couch, where a touch device is more convenient than a laptop.
 
-Compatible with Foundry 13 and 14. Vesion 12 and older are not offically supported, due to the UI rework, but the core logic should work just fine.
+Compatible with Foundry 13 and 14. Vesion 12 and older are not offically supported due to the UI rework, but the core logic should work just fine.
 
 ## Features
 
@@ -20,15 +20,15 @@ Compatible with Foundry 13 and 14. Vesion 12 and older are not offically support
 - Toggle snap to grid for token movement, and delete the selected token.
 
 ### Templates/Regions and drawings
+- Draw and place templates/regions as you would on PC. You can also move and resize already placed ones.
 - A configure and delete button for the selected drawing. The settings are a simplifed, touch screen friendly version of the v14 drawing palate
-- A recolor, delete and rotate button for the selected template/region
-- A cancel, confirm and rotate button messured templates placed by spells
+- A color palete, delete and rotate button for the selected template/region and cancel/confirm buttons for messured templates
 
 ### Windows and interface
 - A long touch on the canvas is a right click, and a longer one is a ping. The same goes for anything else that you would right-click.
 - Move windows, scroll their content with two fingers, scroll directories with draggable items and drag and drop with touch.
 - A play/pause button for GMs and a UI scale factor (experimental).
-- Foundry's warning that the window is too small can be hidden.
+- Foundry's warning that the display is too small can be hidden.
 
 ## Settings
 
@@ -48,12 +48,13 @@ Everything runs through npm (Node 18 or newer). The scripts read `module.json` a
 
 ```
 npm ci          # install packages once
+
 npm run dev     # builds into dist/ and rebuilds whenever a file changes
 npm run release # builds into dist/ for a release
 npm run package # release, and dist/touch-vtt.zip of it
 ```
 
-To build straight into the modules folder of Foundry instead, set `TOUCHVTT_OUT` to its `touch-vtt` folder (for example `TOUCHVTT_OUT=/path/to/Data/modules/touch-vtt npm run dev`). `dist` is the module as Foundry needs it: `module.json`, `README.md`, `LICENSE`, `templates/`, `styles/` and `scripts/`.  
+To build straight into the modules folder of Foundry instead, set `TOUCHVTT_OUT` to its `touch-vtt` folder (for example `TOUCHVTT_OUT=/path/to/Data/modules/touch-vtt npm run dev`). `dist` is the module as Foundry needs it: `module.json`, `README.md`, `LICENSE`, `templates/`, `styles/` and `scripts/`, so you can also just use a symlink.  
 
 ## About
 
