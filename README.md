@@ -2,7 +2,7 @@
 
 Touch screen support for Foundry VTT, for a touch device in the middle of the table or on the couch.
 
-Compatible with Foundry 13 and 14. Version 12 and older are not officially supported (the UI changed), but the core logic should still work.
+Compatible with Foundry 13 and 14. Version 12 and older are not officially supported, but the core logic should still work.
 
 ## Features
 
@@ -19,12 +19,12 @@ Compatible with Foundry 13 and 14. Version 12 and older are not officially suppo
 ### Templates, regions and drawings
 - Draw and place templates and regions as on a PC, and move and resize placed ones.
 - Buttons next to the selected template or region: rotate, color, delete. Confirm, rotate and cancel buttons while one is being placed.
-- Buttons next to the selected drawings: delete and a touch friendly version of the Foundry 14 drawing settings (line, fill, text). It also replaces the default drawing settings of Foundry 13 and 14.
-- Colors come from a palette of 16 big colors, which you can edit.
+- Buttons next to the selected drawings: delete and a touch friendly version of the Foundry 14 drawing settings (line, fill, text). It also replaces the default drawing settings.
+- Colors come from a palette of 16 frequent colors, which you can edit.
 
 ### Interface
-- Move windows, scroll their content with two fingers, scroll directories with draggable items, and drag and drop with touch.
-- A play/pause button for the GM, and an optional undo button (Ctrl+Z) in the top left.
+- Move windows, scroll their content with two fingers,, and drag and drop with touch.
+- A play/pause button for the GM, and an undo button (Ctrl+Z) in the top left.
 - Foundry's small screen warning can be hidden, and the interface can be scaled for a big screen (experimental).
 
 ## Settings

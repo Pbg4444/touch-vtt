@@ -176,7 +176,7 @@ function settingDefinitions() {
     {
       key: DISABLE_DBLCLICK, type: "boolean", default: false, requiresReload: true,
       name: "Disable double clicks",
-      hint: "Ignores double clicks on the canvas, for example against sheets that open by accident on an IR frame",
+      hint: "Ignores double clicks on the canvas",
     },
     {
       key: DISABLE_DRAGDROP, type: "boolean", default: false, requiresReload: true,
