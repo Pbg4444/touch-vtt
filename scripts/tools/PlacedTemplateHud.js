@@ -10,7 +10,7 @@ import {getSetting, TEMPLATE_BUTTONS, TEMPLATE_BUTTONS_AT_EDGE, TEMPLATE_ROTATE_
 import {isTap} from "../utils/TapDetection.js"
 import {palette, touchPalette} from "../config/PaletteColors.js"
 import {wrapMethod} from "../utils/Injection.js"
-import {templateButtonScale} from "./UiScale.js"
+import {templateButtonScale, applyButtonScale} from "./UiScale.js"
 
 const HUD_ID = "touch-placed-template-hud"
 // Sizes in px that go with the stylesheet. They are multiplied by the scale of the buttons (see syncScale)
@@ -28,6 +28,7 @@ let BUTTON_SIZE = 56
 let BUTTON_GAP = 12
 
 export function syncScale() {
+  applyButtonScale()
   const scale = templateButtonScale()
   MARGIN = 12 * scale
   BUTTONS_HEIGHT = BUTTON_SIZE = 56 * scale

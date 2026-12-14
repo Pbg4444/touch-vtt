@@ -8,11 +8,27 @@ html {
     height: 34px;
 }
 
+/* The arrows are buttons like the others of the HUD, around its columns: the icon is centered in its button, and turns around its own center */
 .directional-arrow {
     position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
 }
 
-.directional-arrow.directional-arrow-0 { top: -16px; transform: translate(0, -100%); }
+.directional-arrow > i {
+    display: block;
+    width: 1em;
+    height: 1em;
+    margin: 0;
+    line-height: 1;
+    text-align: center;
+    transform-origin: 50% 50%;
+}
+
+/* Up and down are centered above and below the column */
+.directional-arrow.directional-arrow-0 { top: -16px; left: 50%; transform: translate(-50%, -100%); }
 
 .directional-arrow.directional-arrow-45 { top: 0; right: 0; transform: translate(100%, -100%); }
 .directional-arrow.directional-arrow-45 > i { transform: rotate(45deg); }
@@ -23,7 +39,7 @@ html {
 .directional-arrow.directional-arrow-135 { bottom: 0; right: 0; transform: translate(100%, 100%); }
 .directional-arrow.directional-arrow-135 > i { transform: rotate(135deg); }
 
-.directional-arrow.directional-arrow-180 { bottom: -16px; transform: translate(0, 100%); }
+.directional-arrow.directional-arrow-180 { bottom: -16px; left: 50%; transform: translate(-50%, 100%); }
 .directional-arrow.directional-arrow-180 > i { transform: rotate(180deg); }
 
 .directional-arrow.directional-arrow-225 { bottom: 0; left: 0; transform: translate(-100%, 100%); }
@@ -35,27 +51,14 @@ html {
 .directional-arrow.directional-arrow-315 { top: 0; left: 0; transform: translate(-100%, -100%); }
 .directional-arrow.directional-arrow-315 > i { transform: rotate(315deg); }
 
-#touch-waypoint-hud, #touch-measured-template-hud {
+#touch-measured-template-hud {
     z-index: 99;
     display: flex;
     position: fixed;
-    width: calc(200px * var(--touchvtt-ui-scale, 1));
-}
-
-#touch-measured-template-hud {
     width: auto;
     height: auto;
     overflow: visible;
     pointer-events: auto;
-}
-
-#touch-waypoint-hud .control-icon {
-    flex: 0 0 calc(50px * var(--touchvtt-ui-scale, 1));
-    height: calc(50px * var(--touchvtt-ui-scale, 1));
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: calc(4px * var(--touchvtt-ui-scale, 1));
 }
 
 /* Foundry's own interface (not its windows) follows the UI scale too */
@@ -65,17 +68,10 @@ body.touchvtt-ui-scaled #ui-right {
     zoom: var(--touchvtt-ui-scale, 1);
 }
 
-body.touchvtt-ui-scaled #touch-waypoint-hud .control-icon i {
-    font-size: calc(var(--font-size-20, 20px) * var(--touchvtt-ui-scale, 1));
-}
-
-#touch-waypoint-hud.touch-waypoint-hud-left {
-
-}
-
 #touch-vtt-controls {
     pointer-events: all;
     display: flex;
+    gap: calc(4px * var(--touchvtt-ui-scale, 1));
     max-width: calc(116px * var(--touchvtt-ui-scale, 1));
 
     #ui-left-column-1 > &:not(:has(*)) {
@@ -87,14 +83,11 @@ body.touchvtt-ui-scaled #touch-waypoint-hud .control-icon i {
     }
 }
 
-#touch-vtt-controls.hidden {
-    display: none;
-}
-
 #touch-vtt-controls button {
+    flex: 1 1 0;
+    min-width: 0;
     line-height: calc(18px * var(--touchvtt-ui-scale, 1));
     font-size: calc(var(--font-size-10) * var(--touchvtt-ui-scale, 1));
-    width: 100%;
     height: calc(20px * var(--touchvtt-ui-scale, 1));
 }
 
@@ -242,14 +235,14 @@ body.touchvtt-ui-scaled #touch-waypoint-hud .control-icon i {
     z-index: 99;
     display: flex;
     flex-direction: column;
-    width: min(calc(420px * var(--touchvtt-template-scale, 1)), calc(100vw - 16px));
+    width: min(calc(420px * var(--touchvtt-panel-scale, 1)), calc(100vw - 16px));
     max-height: 90vh;
     pointer-events: auto;
     background: rgba(0, 0, 0, 0.85);
     color: #eee;
     border: 1px solid #555;
     border-radius: 8px;
-    font-size: calc(15px * var(--touchvtt-template-scale, 1));
+    font-size: calc(15px * var(--touchvtt-panel-scale, 1));
 }
 /* In a window of its own (the defaults): the window has the frame, the title and the close button */
 .touch-drawing-panel.in-window {
@@ -274,8 +267,8 @@ body.touchvtt-ui-scaled #touch-waypoint-hud .control-icon i {
 }
 .touch-drawing-panel .close {
     flex: none;
-    width: calc(40px * var(--touchvtt-template-scale, 1));
-    height: calc(40px * var(--touchvtt-template-scale, 1));
+    width: calc(40px * var(--touchvtt-panel-scale, 1));
+    height: calc(40px * var(--touchvtt-panel-scale, 1));
     margin: 0;
     padding: 0;
     line-height: 1;
@@ -291,7 +284,7 @@ body.touchvtt-ui-scaled #touch-waypoint-hud .control-icon i {
 .touch-drawing-panel summary {
     cursor: pointer;
     font-weight: bold;
-    padding: calc(10px * var(--touchvtt-template-scale, 1)) 0;   /* a finger's height */
+    padding: calc(10px * var(--touchvtt-panel-scale, 1)) 0;   /* a finger's height */
 }
 .touch-drawing-panel .dp-row {
     display: grid;
@@ -307,18 +300,18 @@ body.touchvtt-ui-scaled #touch-waypoint-hud .control-icon i {
 .touch-drawing-panel .dp-row select {
     width: 100%;
     min-width: 0;
-    height: calc(36px * var(--touchvtt-template-scale, 1));
+    height: calc(36px * var(--touchvtt-panel-scale, 1));
 }
 .touch-drawing-panel .touch-vtt-range input[type="range"] {
-    height: calc(36px * var(--touchvtt-template-scale, 1));
+    height: calc(36px * var(--touchvtt-panel-scale, 1));
 }
 .touch-drawing-panel .touch-vtt-range input[type="number"] {
-    height: calc(36px * var(--touchvtt-template-scale, 1));
+    height: calc(36px * var(--touchvtt-panel-scale, 1));
 }
 .touch-drawing-panel .dp-swatches {
     display: grid;
     grid-template-columns: repeat(8, 1fr);
-    gap: calc(5px * var(--touchvtt-template-scale, 1));
+    gap: calc(5px * var(--touchvtt-panel-scale, 1));
 }
 .touch-drawing-panel .swatch {
     box-sizing: border-box;
@@ -340,8 +333,8 @@ body.touchvtt-ui-scaled #touch-waypoint-hud .control-icon i {
 }
 .touch-drawing-panel .dp-texture button {
     flex: none;
-    width: calc(40px * var(--touchvtt-template-scale, 1));
-    height: calc(36px * var(--touchvtt-template-scale, 1));
+    width: calc(40px * var(--touchvtt-panel-scale, 1));
+    height: calc(36px * var(--touchvtt-panel-scale, 1));
     margin: 0;
     padding: 0;
     line-height: 1;
@@ -457,17 +450,17 @@ details.touch-vtt-advanced > summary,
 .touch-drawing-panel .dp-swatches.native {
     display: flex;
     align-items: center;
-    gap: calc(8px * var(--touchvtt-template-scale, 1));
+    gap: calc(8px * var(--touchvtt-panel-scale, 1));
 }
 .touch-drawing-panel .dp-swatches.native input[type="color"] {
     flex: 1;
     min-width: 0;
-    height: calc(36px * var(--touchvtt-template-scale, 1));
+    height: calc(36px * var(--touchvtt-panel-scale, 1));
     padding: 2px;
 }
 .touch-drawing-panel .dp-swatches.native .swatch {
     flex: none;
-    width: calc(36px * var(--touchvtt-template-scale, 1));
+    width: calc(36px * var(--touchvtt-panel-scale, 1));
 }
 
 /* The editor of the colors of the palette (opened from the settings window): 4 by 4, a pencil on a color that can be changed */

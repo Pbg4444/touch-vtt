@@ -1,5 +1,5 @@
 import {MODULE_NAME} from "./ModuleConstants.js"
-import {toggleUtilityControls} from "../tools/UtilityControls.js"
+import {installUtilityControls} from "../tools/UtilityControls.js"
 import {applyUiScale} from "../tools/UiScale.js"
 import {GM_SETTINGS, ALLOW_OUT_OF_RANGE, sanitizeEntries, migrateOverrides, needsMigration, withVersion} from "./GmSettings.js"
 import {PALETTE_COLORS, TOUCH_COLOR_PALETTE, DEFAULT_PALETTE} from "./PaletteColors.js"
@@ -13,49 +13,40 @@ export const GESTURE_MODE_OFF = "off"
 export const GESTURE_MODE_COMBINED = "combined"
 export const GESTURE_MODE_SPLIT = "split"
 
-export const DIRECTIONAL_ARROWS_SETTING = "directionalArrows"
-export const DIRECTIONAL_ARROWS_OFF = "off"
-export const DIRECTIONAL_ARROWS_ON = "on"
-
-
-export const PAUSE_BUTTON_SETTING = "pauseButton"
-
-export const REMOVE_HOVER_EFFECTS = "removeHover"
-
-export const DISABLE_DBLCLICK = "disableDblclick"
-export const DISABLE_DRAGDROP = "disableDragDrop"
+export const ZOOM_THRESHOLD_SETTING = "zoomThreshold"
+export const PAN_THRESHOLD_SETTING = "panThreshold"
 
 export const EASY_TARGET_SETTING = "easyTarget"
 export const EASY_TARGET_OFF = "off"
 export const EASY_TARGET_SINGLE = "single"
 export const EASY_TARGET_MULTIPLE = "multiple"
 
-// (The key is the one of the old "Measurement HUD" setting, so that what was chosen stays chosen)
-export const WAYPOINT_BUTTON_SETTING = "measurementHud"
-export const WAYPOINT_BUTTON_OFF = "off"
-export const WAYPOINT_BUTTON_RIGHT = "right"
-export const WAYPOINT_BUTTON_LEFT = "left"
+export const DIRECTIONAL_ARROWS_SETTING = "directionalArrows"
+export const DIRECTIONAL_ARROWS_OFF = "off"
+export const DIRECTIONAL_ARROWS_ON = "on"
+export const TOKEN_DELETE_BUTTON = "tokenDeleteButton"
 
+export const TEMPLATE_BUTTONS = "templateButtons"
+export const DRAWING_BUTTONS = "drawingButtons"
+export const ZOOM_BUTTONS = "zoomButtons"
+
+export const UNDO_BUTTON = "undoButton"
+export const HIDE_SMALL_SCREEN_WARNING = "hideSmallScreenWarning"
+export const UI_SCALE_SETTING = "uiScale"
+
+export const REMOVE_HOVER_EFFECTS = "removeHover"
+export const DISABLE_DBLCLICK = "disableDblclick"
+export const DISABLE_DRAGDROP = "disableDragDrop"
+
+// Advanced
 export const CANVAS_RIGHT_CLICK = "canvasRightClick"
 export const CANVAS_RIGHT_CLICK_TIMEOUT = "canvasRightClickTimeout"
 export const CANVAS_PING = "canvasPing"
 export const CANVAS_LONG_PRESS_TIMEOUT = "canvasLongPressTimeout"
-
-export const ZOOM_THRESHOLD_SETTING = "zoomThreshold"
-export const PAN_THRESHOLD_SETTING = "panThreshold"
-
-// Advanced
-export const UI_SCALE_SETTING = "uiScale"
-export const HIDE_SMALL_SCREEN_WARNING = "hideSmallScreenWarning"
-export const TEMPLATE_BUTTONS = "templateButtons"
-export const TEMPLATE_BUTTONS_AT_EDGE = "templateButtonsAtEdge"
-export const BUTTON_SIZE = "buttonSize"
-export const DRAWING_BUTTONS = "drawingButtons"
-export const TOKEN_DELETE_BUTTON = "tokenDeleteButton"
 export const DOUBLE_TAP_DISTANCE = "doubleTapDistance"
 export const DRAG_PROTECT_DISTANCE = "dragProtectDistance"
+export const TEMPLATE_BUTTONS_AT_EDGE = "templateButtonsAtEdge"
 export const TEMPLATE_ROTATE_STEP = "templateRotateStep"
-export const TEMPLATE_TAP_DISTANCE = "templateTapDistance"
 export const DEBUG_MODE_SETTING = "debugMode"
 export const DEBUG_OVERLAY_SETTING = "debugOverlay"
 
@@ -86,188 +77,175 @@ export function isForced(settingName) {
   return gmEntries[settingName]?.force === true
 }
 
-// The client settings that the GM can set for everybody
+// The client settings that the GM can set for everybody, in the order of the settings window: the main ones, then the advanced ones
 function settingDefinitions() {
-  const definitions = [
+  return [
     {
       key: CORE_FUNCTIONALITY, type: "boolean", default: true, requiresReload: true,
-      name: "Core Functionality",
-      hint: "Caution: disabling this option will remove all TouchVTT functionality, and other options will be ignored",
+      name: "Enable TouchVTT",
+      hint: "Turns every TouchVTT feature off when disabled",
     },
+
+    // Gestures
     {
       key: GESTURE_MODE_SETTING, type: "choice", default: GESTURE_MODE_COMBINED,
-      name: "Zoom / Pan Gestures",
-      hint: "Select the gesture to use for zooming & panning the game canvas",
+      name: "Zoom and pan gestures",
+      hint: "How the canvas is zoomed and panned",
       choices: {
-        [GESTURE_MODE_COMBINED]: "Zoom & Pan with 2 fingers",
-        [GESTURE_MODE_SPLIT]: "Zoom with 2 fingers, pan with 3 fingers",
-        [GESTURE_MODE_OFF]: "No zoom or pan gestures",
+        [GESTURE_MODE_COMBINED]: "Two fingers zoom and pan",
+        [GESTURE_MODE_SPLIT]: "Two fingers zoom, three fingers pan",
+        [GESTURE_MODE_OFF]: "No gestures",
       },
     },
     {
       key: ZOOM_THRESHOLD_SETTING, type: "number", default: 100, range: {min: 0, max: 200, step: 10},
-      name: "Zoom Sensitivity",
-      hint: "Higher starts the gesture sooner, 0 turns it off. Above 100 the movement also counts for more (150: 1.5 times)",
+      name: "Zoom sensitivity",
+      hint: "Higher starts the gesture sooner and, above 100, moves further. 0 turns it off",
     },
     {
       key: PAN_THRESHOLD_SETTING, type: "number", default: 100, range: {min: 0, max: 200, step: 10},
-      name: "Pan Sensitivity",
-      hint: "Higher starts the gesture sooner, 0 turns it off. Above 100 the movement also counts for more (150: 1.5 times)",
+      name: "Pan sensitivity",
+      hint: "Higher starts the gesture sooner and, above 100, moves further. 0 turns it off",
+    },
+
+    // Tokens
+    {
+      key: EASY_TARGET_SETTING, type: "choice", default: EASY_TARGET_SINGLE,
+      name: "Tap to target",
+      hint: "Tapping a token you don't own targets it",
+      choices: {
+        [EASY_TARGET_OFF]: "Off",
+        [EASY_TARGET_SINGLE]: "One token",
+        [EASY_TARGET_MULTIPLE]: "Several tokens",
+      },
     },
     {
       key: DIRECTIONAL_ARROWS_SETTING, type: "choice", default: DIRECTIONAL_ARROWS_ON,
-      name: "Direction arrows in Token HUD",
-      hint: "Enables / disables the addition of arrow buttons used to rotate a token in the token's right-click menu",
+      name: "Rotation arrows",
+      hint: "Arrow buttons in the token HUD that rotate the token",
       choices: {[DIRECTIONAL_ARROWS_ON]: "On", [DIRECTIONAL_ARROWS_OFF]: "Off"},
     },
     {
-      key: EASY_TARGET_SETTING, type: "choice", default: EASY_TARGET_SINGLE,
-      name: "Targeting behavior",
-      hint: "Controls if and how unowned tokens can be targeted via the touch interface",
-      choices: {
-        [EASY_TARGET_OFF]: "Disabled",
-        [EASY_TARGET_SINGLE]: "Allow single target",
-        [EASY_TARGET_MULTIPLE]: "Allow multiple targets",
-      },
+      key: TOKEN_DELETE_BUTTON, type: "boolean", default: true,
+      name: "Token delete button",
+      hint: "A delete button in the token HUD",
     },
-    {
-      key: WAYPOINT_BUTTON_SETTING, type: "choice", default: WAYPOINT_BUTTON_RIGHT,
-      name: "Waypoint button",
-      hint: "Shows a button next to the ruler or a dragged token that sets a waypoint where it is now. (Also the side where the buttons of a template that is being placed are shown.)",
-      choices: {
-        [WAYPOINT_BUTTON_OFF]: "Disabled",
-        [WAYPOINT_BUTTON_RIGHT]: "Show right",
-        [WAYPOINT_BUTTON_LEFT]: "Show left",
-      },
-    },
-  ]
 
-  definitions.push(
+    // Templates and drawings
     {
-      key: PAUSE_BUTTON_SETTING, type: "boolean", default: true,
-      name: "Show a play/pause button",
-      hint: "Adds a play/pause button to the UI controls",
-      onChange: enabled => toggleUtilityControls(enabled),
+      key: TEMPLATE_BUTTONS, type: "boolean", default: true,
+      name: "Template buttons",
+      hint: "Rotate, color and delete buttons next to the selected template or region",
     },
     {
-      key: REMOVE_HOVER_EFFECTS, type: "boolean", default: false, requiresReload: true,
-      name: "Remove hover effects",
-      hint: "Disable hover effects on touch devices: the hover rules of the styles, and the tooltips that come up when a button is tapped",
+      key: DRAWING_BUTTONS, type: "boolean", default: true,
+      name: "Drawing buttons",
+      hint: "Settings and delete buttons next to the selected drawings",
     },
     {
-      key: DISABLE_DBLCLICK, type: "boolean", default: false, requiresReload: true,
-      name: "Disable Double Clicks",
-      hint: "Disable double clicks on the canvas. This might help with accidental opening of actor sheets on IR frames",
+      key: ZOOM_BUTTONS, type: "boolean", default: true,
+      name: "Template and drawing buttons follow the zoom",
+      hint: "Like the token HUD, their buttons grow and shrink with the zoom of the canvas",
     },
-    {
-      key: DISABLE_DRAGDROP, type: "boolean", default: false, requiresReload: true,
-      name: "Disable Drag and Drop",
-      hint: "Disable touch drag and drop. This might help with accidental copying of items",
-    },
-  )
 
-  // The advanced ones: a section of their own in the settings window
-  definitions.push(
+    // Interface
     {
-      key: ALLOW_OUT_OF_RANGE, type: "boolean", default: false, advanced: true,
-      name: "Allow values beyond the sliders",
-      hint: "Lets number fields go above the end of their slider (never below the start)",
+      key: UNDO_BUTTON, type: "boolean", default: false,
+      name: "Undo button",
+      hint: "A button in the top left that does what Ctrl+Z does",
+      onChange: () => installUtilityControls(),
     },
     {
-      key: CANVAS_RIGHT_CLICK, type: "boolean", default: true, advanced: true,
-      name: "Right click with a long touch",
-      hint: "A long touch on the canvas sends a right click",
-    },
-    {
-      key: CANVAS_RIGHT_CLICK_TIMEOUT, type: "number", default: 500, range: {min: 100, max: 2500, step: 100}, lowest: 0, advanced: true,
-      name: "Right click timer (ms)",
-      hint: "Time until the right click (0: right away)",
-    },
-    {
-      key: CANVAS_PING, type: "boolean", default: true, advanced: true,
-      name: "Ping with a long touch",
-      hint: "A long touch on the canvas sends a ping",
-    },
-    {
-      key: CANVAS_LONG_PRESS_TIMEOUT, type: "number", default: 1000, range: {min: 100, max: 2500, step: 100}, lowest: 0, advanced: true,
-      name: "Ping timer (ms)",
-      hint: "Time until the ping (0: right away)",
-    },
-    {
-      key: HIDE_SMALL_SCREEN_WARNING, type: "boolean", default: true, advanced: true,
+      key: HIDE_SMALL_SCREEN_WARNING, type: "boolean", default: true,
       name: "Hide the small screen warning",
       hint: "Hides Foundry's warning that the window is too small",
     },
     {
-      key: UI_SCALE_SETTING, type: "number", default: 1, range: {min: 1, max: 2.5, step: 0.1}, advanced: true,
+      key: UI_SCALE_SETTING, type: "number", default: 1, range: {min: 1, max: 2.5, step: 0.1},
       onChange: () => applyUiScale(),
-      name: "UI Scale",
-      hint: "EXPERIMENTAL (to be used with Hide Player UI on a big enough screen): scales TouchVTT's UI and Foundry's interface, not its windows. Foundry may hide a sidebar that gets too big",
+      name: "UI scale (experimental)",
+      hint: "Scales TouchVTT's buttons and Foundry's interface (not its windows), for a big screen. Foundry may hide a sidebar that gets too big",
+    },
+
+    // Touch behavior
+    {
+      key: REMOVE_HOVER_EFFECTS, type: "boolean", default: false, requiresReload: true,
+      name: "Remove hover effects",
+      hint: "Turns off hover styles, and the tooltips that come up when a button is tapped",
     },
     {
-      key: TOKEN_DELETE_BUTTON, type: "boolean", default: true, advanced: true,
-      name: "Delete button in the token HUD",
-      hint: "A small delete button on the left side of the buttons of the token HUD (the one that comes up when a token is right clicked)",
+      key: DISABLE_DBLCLICK, type: "boolean", default: false, requiresReload: true,
+      name: "Disable double clicks",
+      hint: "Ignores double clicks on the canvas, for example against sheets that open by accident on an IR frame",
     },
     {
-      key: DRAWING_BUTTONS, type: "boolean", default: true, advanced: true,
-      name: "Show the buttons for selected drawings",
-      hint: "The buttons for the settings (line, fill, text) and delete of the selected drawings",
+      key: DISABLE_DRAGDROP, type: "boolean", default: false, requiresReload: true,
+      name: "Disable touch drag and drop",
+      hint: "Against items that are copied by accident",
+    },
+
+    // Advanced
+    {
+      key: CANVAS_RIGHT_CLICK, type: "boolean", default: true, advanced: true,
+      name: "Long touch right click",
+      hint: "A long touch on the canvas sends a right click",
     },
     {
-      key: TEMPLATE_BUTTONS, type: "boolean", default: true, advanced: true,
-      name: "Show the buttons for placed templates",
-      hint: "The buttons to rotate, color and delete a selected template",
+      key: CANVAS_RIGHT_CLICK_TIMEOUT, type: "number", default: 500, range: {min: 100, max: 2500, step: 100}, lowest: 0, advanced: true,
+      name: "Right click delay (ms)",
+      hint: "How long the touch lasts until the right click. 0: right away",
     },
     {
-      key: TEMPLATE_BUTTONS_AT_EDGE, type: "boolean", default: false, advanced: true,
-      name: "Template buttons at the edge of the area",
-      hint: "Off: the buttons are next to the source of the template (in Foundry 14, where it was tapped). On: they are at the edge of its area",
+      key: CANVAS_PING, type: "boolean", default: true, advanced: true,
+      name: "Long touch ping",
+      hint: "A longer touch on the canvas sends a ping",
     },
     {
-      key: TOUCH_COLOR_PALETTE, type: "boolean", default: true, advanced: true,
-      name: "Use a touch friendly color palette",
-      hint: "The color buttons of templates and drawings show 16 big colors. Turning it off makes them open the color picker of the browser instead.",
-    },
-    {
-      key: BUTTON_SIZE, type: "number", default: 36, range: {min: 24, max: 96, step: 4}, advanced: true,
-      onChange: () => applyUiScale(),
-      name: "Template and drawing button size (px)",
-      hint: "Size of the buttons next to a template or a drawing, and of the buttons of a template that is being placed (default: Foundry's button size). The UI Scale applies on top",
+      key: CANVAS_LONG_PRESS_TIMEOUT, type: "number", default: 1000, range: {min: 100, max: 2500, step: 100}, lowest: 0, advanced: true,
+      name: "Ping delay (ms)",
+      hint: "How long the touch lasts until the ping. 0: right away",
     },
     {
       key: DOUBLE_TAP_DISTANCE, type: "number", default: 50, range: {min: 0, max: 200, step: 5}, advanced: true,
       name: "Double tap distance (px)",
-      hint: "Maximum distance between the two taps of a double tap",
+      hint: "How far apart the two taps of a double tap can be",
     },
     {
       key: DRAG_PROTECT_DISTANCE, type: "number", default: 100, range: {min: 10, max: 500, step: 10}, advanced: true,
       name: "Drag protection distance (px)",
-      hint: "A finger that dragged this far on the canvas ignores other fingers",
+      hint: "A finger that has dragged this far on the canvas ignores the other fingers",
+    },
+    {
+      key: TEMPLATE_BUTTONS_AT_EDGE, type: "boolean", default: false, advanced: true,
+      name: "Template buttons at the area's edge",
+      hint: "Off: next to where the template was tapped (its source in Foundry 13). On: at the edge of its area",
     },
     {
       key: TEMPLATE_ROTATE_STEP, type: "number", default: 15, range: {min: 5, max: 90, step: 5}, advanced: true,
-      name: "Template rotation step (degrees)",
-      hint: "Degrees that a tap on a rotate button turns a template",
+      name: "Template rotation step (°)",
+      hint: "How far a tap on the rotate button turns a template",
     },
     {
-      key: TEMPLATE_TAP_DISTANCE, type: "number", default: 12, range: {min: 2, max: 50, step: 1}, advanced: true,
-      name: "Template button tap distance (px)",
-      hint: "Maximum finger movement in a tap on a template's source button (Foundry 13 only)",
+      key: TOUCH_COLOR_PALETTE, type: "boolean", default: true, advanced: true,
+      name: "Touch friendly color palette",
+      hint: "The color buttons of templates and drawings show 16 big colors. Off: the color picker of the browser",
+    },
+    {
+      key: ALLOW_OUT_OF_RANGE, type: "boolean", default: false, advanced: true,
+      name: "Allow values beyond the sliders",
+      hint: "Number fields may go above the end of their slider (never below its start)",
     },
     {
       key: DEBUG_MODE_SETTING, type: "boolean", default: false, advanced: true, clientOnly: true, requiresReload: true,
-      name: "Enable Debug Mode",
-      hint: "Sends additional log messages to the developer console",
+      name: "Debug mode",
+      hint: "Sends extra log messages to the developer console",
     },
     {
       key: DEBUG_OVERLAY_SETTING, type: "boolean", default: true, advanced: true, clientOnly: true,
-      name: "Show the debug overlay",
+      name: "Debug overlay",
       hint: "Also shows the log on the screen (needs debug mode)",
     },
-  )
-  // The tap distance is for the source buttons of Foundry 13's templates: in 14 a template is tapped anywhere on its area
-  return definitions.filter(definition => definition.key !== TEMPLATE_TAP_DISTANCE || game.release.generation < 14)
+  ]
 }
 
 // Older versions kept the forced value of each setting in a world setting of its own
@@ -302,7 +280,8 @@ const paletteDefinition = {
 
 export function registerTouchSettings() {
   const definitions = settingDefinitions()
-  const gmDefinitions = [...definitions.filter(definition => !definition.clientOnly), paletteDefinition]
+  // (the palette colors come right after the setting for the palette, as in the settings window of a player)
+  const gmDefinitions = definitions.filter(definition => !definition.clientOnly).flatMap(definition => definition.key === TOUCH_COLOR_PALETTE ? [definition, paletteDefinition] : [definition])
   for (const definition of definitions) {
     if (definition.type !== "number") continue
     sliderEnds[definition.key] = definition.range.max

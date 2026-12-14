@@ -7,18 +7,13 @@ const fs = require('node:fs')
 const path = require('node:path')
 const webpack = require('webpack')
 const MiniCssExtractPlugin = require('mini-css-extract-plugin')
-const {version} = require('../package.json')
+const {version: moduleVersion} = require('./version.js')
 const {outDir} = require('./out.js')
 
 const root = path.resolve(__dirname, '..')
 const {RawSource} = webpack.sources
 
-// module.json with the version of package.json
-function moduleJson() {
-  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'module.json'), 'utf8'))
-  manifest.version = version
-  return JSON.stringify(manifest, null, 2) + '\n'
-}
+const version = moduleVersion()
 
 // Puts the files of the module that are not built next to the built ones
 class ModuleFilesPlugin {
@@ -34,7 +29,7 @@ class ModuleFilesPlugin {
         }
         compilation.contextDependencies.add(templates)
         compilation.fileDependencies.add(path.join(root, 'module.json'))
-        compilation.emitAsset('module.json', new RawSource(moduleJson()))
+        compilation.emitAsset('module.json', new RawSource(fs.readFileSync(path.join(root, 'module.json'))))
       })
     })
   }

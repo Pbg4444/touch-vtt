@@ -66,11 +66,13 @@ const ARROW_TITLES = {
 function addArrow(parent, angle) {
   const title = ARROW_TITLES[angle]
   const arrow = $(
-    `<div class="control-icon directional-arrow directional-arrow-${angle}" data-action="rotate-${angle}" title="${title}">
-      <i class="fas fa-chevron-up"></i>
-    </div>`
+    `<button type="button" class="control-icon directional-arrow directional-arrow-${angle}" data-touch-vtt-action="rotate-${angle}" data-tooltip="${title}" aria-label="${title}">
+      <i class="fa-solid fa-chevron-up" inert></i>
+    </button>`
   )
-  arrow.on("click", () => {
+  arrow.on("click", event => {
+    event.preventDefault()
+    event.stopPropagation()
     const activeToken = getActiveToken()
     if (canControl(activeToken)) {
       activeToken.rotate((angle + 180) % 360)

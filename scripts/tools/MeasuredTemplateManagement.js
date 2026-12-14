@@ -2,7 +2,7 @@ import {MODULE_NAME} from "../config/ModuleConstants"
 import FoundryCanvas from "../foundryvtt/FoundryCanvas"
 import {injectMethodCondition, wrapMethod} from "../utils/Injection.js"
 import {dispatchModifiedEvent} from "../logic/FakeTouchEvent.js"
-import {getSetting, WAYPOINT_BUTTON_LEFT, WAYPOINT_BUTTON_SETTING, TEMPLATE_ROTATE_STEP} from "../config/TouchSettings.js"
+import {getSetting, TEMPLATE_ROTATE_STEP} from "../config/TouchSettings.js"
 import {addSceneControlButton} from "../foundryvtt/FoundryUtils"
 import {
   usesRegions, templateLayer, templateLayerPath, templatePlaceablePath, templateControlsGroup,
@@ -15,6 +15,7 @@ export const TOOL_NAME_ERASE = "erase"
 export {canRotateTemplate}
 
 import {debugLog} from "../logic/DebugOverlay.js"
+import {applyButtonScale} from "./UiScale.js"
 
 class TouchMeasuredTemplateHud extends Application {
   constructor({ touchPointerEventsManager, templateManager }) {
@@ -89,6 +90,7 @@ class TouchMeasuredTemplateHud extends Application {
 
   async show(template) {
     this._currentTemplate = template
+    applyButtonScale()   //< (the buttons follow the zoom, if that is on)
     if (!this._templateManager._touchMode && !this._loggedNoTouchMode) {
       this._loggedNoTouchMode = true
       debugLog("template placement: moved, but touch mode is off, so no buttons")
@@ -125,13 +127,9 @@ class TouchMeasuredTemplateHud extends Application {
     this._screenPosition = { top, left }
   }
 
+  // The buttons are to the right of the template that is being placed
   calcOffsetX() {
-    const offset = FoundryCanvas.worldToScreenLength(FoundryCanvas.gridSize) * 0.75
-    if (getSetting(WAYPOINT_BUTTON_SETTING) === WAYPOINT_BUTTON_LEFT) {
-      return `calc(-100% - ${offset}px)`
-    } else {
-      return `${offset}px`
-    }
+    return `${FoundryCanvas.worldToScreenLength(FoundryCanvas.gridSize) * 0.75}px`
   }
 }
 

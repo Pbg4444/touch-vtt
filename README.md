@@ -1,50 +1,47 @@
 # TouchVTT
 
-Touch screen support for Foundry VTT. If you have a tablet, a PC or a TV with a touch screen and want to play on Foundry, this module is for you.
+Touch screen support for Foundry VTT, for a touch device in the middle of the table or on the couch.
 
-It is made for playing in person, with a touch device in the middle of the table to show the game, and for playing on the couch, where a touch device is more convenient than a laptop.
-
-Compatible with Foundry 13 and 14. Vesion 12 and older are not offically supported due to the UI rework, but the core logic should work just fine.
+Compatible with Foundry 13 and 14. Version 12 and older are not officially supported (the UI changed), but the core logic should still work.
 
 ## Features
 
-### Moving around the map
-- Pinch with two fingers to zoom and pan. If you prefer, zoom with two fingers and pan with three.
-- The sensitivity of both gestures can be set.
-- A finger that touches the canvas while another one is dragging doesn't take the drag over, so a held token stays put.
+### Canvas
+- Pinch with two fingers to zoom and pan, or zoom with two and pan with three. Both sensitivities can be set.
+- A finger that touches the canvas while another one is dragging does not take the drag over, so a held token stays put.
+- A long touch is a right click, a longer one is a ping. The same goes for anything else you would right-click.
 
 ### Tokens
-- Drag tokens with your finger, just as you would with a mouse.
-- Tap an unowned token to target it, one or several at a time.
-- Rotate a token with the arrow buttons that are added to its HUD.
-- Toggle snap to grid for token movement, and delete the selected token.
+- Drag tokens with your finger. Snap to grid can be toggled in the token controls.
+- Tap a token you don't own to target it (one or several).
+- The token HUD gets arrow buttons to rotate the token and a delete button.
 
-### Templates/Regions and drawings
-- Draw and place templates/regions as you would on PC. You can also move and resize already placed ones.
-- A configure and delete button for the selected drawing. The settings are a simplifed, touch screen friendly version of the v14 drawing palate
-- A color palete, delete and rotate button for the selected template/region and cancel/confirm buttons for messured templates
+### Templates, regions and drawings
+- Draw and place templates and regions as on a PC, and move and resize placed ones.
+- Buttons next to the selected template or region: rotate, color, delete. Confirm, rotate and cancel buttons while one is being placed.
+- Buttons next to the selected drawings: delete and a touch friendly version of the Foundry 14 drawing settings (line, fill, text). It also replaces the default drawing settings of Foundry 13 and 14.
+- Colors come from a palette of 16 big colors, which you can edit.
 
-### Windows and interface
-- A long touch on the canvas is a right click, and a longer one is a ping. The same goes for anything else that you would right-click.
-- Move windows, scroll their content with two fingers, scroll directories with draggable items and drag and drop with touch.
-- A play/pause button for GMs and a UI scale factor (experimental).
-- Foundry's warning that the display is too small can be hidden.
+### Interface
+- Move windows, scroll their content with two fingers, scroll directories with draggable items, and drag and drop with touch.
+- A play/pause button for the GM, and an optional undo button (Ctrl+Z) in the top left.
+- Foundry's small screen warning can be hidden, and the interface can be scaled for a big screen (experimental).
 
 ## Settings
 
-Everything above can be adjusted in the module settings. Rarely needed settings (the limits of the sliders, distances and times of the touch handling, random contants and debugging) are in an Advanced section at the end. As a GM you can also set the defaults of the settings for newly connecting players, or force a setting so that nobody can change it.
+All features can be adjusted in the module settings. The ones that rarely need changing (timings and distances of the touch handling, debugging) are in the Advanced section at the end. As a GM you can set the defaults of the settings for players and force the ones nobody should change.
 
 ## Installation
 
 In Foundry, open **Add-on Modules**, choose **Install Module** and paste the manifest URL:
 
 ```
-https://github.com/Pbg4444/touch-vtt-enhanced/releases/latest/download/module.json
+https://github.com/Pbg4444/touch-vtt/releases/latest/download/module.json
 ```
 
 ## Development
 
-Everything runs through npm (Node 18 or newer). The scripts read `module.json` and the version of `package.json`.
+Node 18 or newer. The version of the module is the one in `module.json`; `package.json` follows it.
 
 ```
 npm ci          # install packages once
@@ -54,7 +51,7 @@ npm run release # builds into dist/ for a release
 npm run package # release, and dist/touch-vtt.zip of it
 ```
 
-To build straight into the modules folder of Foundry instead, set `TOUCHVTT_OUT` to its `touch-vtt` folder (for example `TOUCHVTT_OUT=/path/to/Data/modules/touch-vtt npm run dev`). `dist` is the module as Foundry needs it: `module.json`, `README.md`, `LICENSE`, `templates/`, `styles/` and `scripts/`, so you can also just use a symlink.  
+To build into the modules folder of Foundry instead, set `TOUCHVTT_OUT` to its `touch-vtt` folder (for example `TOUCHVTT_OUT=/path/to/Data/modules/touch-vtt npm run dev`). `dist` is the module as Foundry needs it, so a symlink works too.
 
 ## About
 

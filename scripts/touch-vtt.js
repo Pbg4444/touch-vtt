@@ -21,7 +21,6 @@ import {initDirectionalArrows} from "./logic/DirectionalArrows"
 import {installHoverRemoval} from "./utils/RemoveHover.js"
 import {installDrawingToolsControls, removeFoundryDrawingSettingsButtons} from "./tools/DrawingTools"
 import DrawingHud from "./tools/DrawingHud.js"
-import {initWaypointHud, initDragRulerWaypointHud} from "./tools/WaypointHud"
 import {installUtilityControls} from "./tools/UtilityControls"
 
 if (!window.TouchEvent) {
@@ -132,7 +131,6 @@ Hooks.once("init", () => {
     installSnapSuppression()
     measuredTemplateManager.initMeasuredTemplateManagement()
     initWallTools()
-    initDragRulerWaypointHud()
 
     // This wrap gives us control over every MouseInteractionManager
     const mouseInteractionManagerPath = "foundry.canvas.interaction.MouseInteractionManager"
@@ -275,7 +273,6 @@ Hooks.on("ready", function () {
         // This sets up the main listener on the canvas
         // It keeps track of touches and handles pan/zoom gestures
         canvasTouchPointerEventsManager = CanvasTouchPointerEventsManager.init(canvasElem)
-        initWaypointHud({ touchPointerEventsManager: canvasTouchPointerEventsManager })
 
         // The measured template hud mentioned in the canvasReady hook
         measuredTemplateManager.initMeasuredTemplateHud(canvasTouchPointerEventsManager)

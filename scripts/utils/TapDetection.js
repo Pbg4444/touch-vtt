@@ -1,11 +1,9 @@
 import {
-  getSetting, TEMPLATE_TAP_DISTANCE, CANVAS_RIGHT_CLICK, CANVAS_RIGHT_CLICK_TIMEOUT, CANVAS_PING, CANVAS_LONG_PRESS_TIMEOUT,
+  getSetting, CANVAS_RIGHT_CLICK, CANVAS_RIGHT_CLICK_TIMEOUT, CANVAS_PING, CANVAS_LONG_PRESS_TIMEOUT,
 } from "../config/TouchSettings.js"
 
-// How far a finger may move and still have tapped: Foundry 13 has a setting (for the source buttons of templates), 14 uses about the
-// distance at which Foundry starts a drag (a quarter of a grid square, on the screen)
+// How far a finger may move and still have tapped: about the distance at which Foundry starts a drag (a quarter of a grid square, on the screen)
 export function tapDistance() {
-  if (game.release.generation < 14) return getSetting(TEMPLATE_TAP_DISTANCE)
   return Math.max(8, canvas.dimensions.size / 4 * canvas.stage.scale.x)
 }
 
