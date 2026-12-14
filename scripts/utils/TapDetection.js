@@ -2,9 +2,10 @@ import {
   getSetting, CANVAS_RIGHT_CLICK, CANVAS_RIGHT_CLICK_TIMEOUT, CANVAS_PING, CANVAS_LONG_PRESS_TIMEOUT,
 } from "../config/TouchSettings.js"
 
-// How far a finger may move and still have tapped: about the distance at which Foundry starts a drag (a quarter of a grid square, on the screen)
+// How far a finger may move and still have tapped: Foundry starts a drag when the pointer has moved this many pixels on the screen
+// (MouseInteractionManager.DEFAULT_DRAG_RESISTANCE_PX, 10), so anything less is a click
 export function tapDistance() {
-  return Math.max(8, canvas.dimensions.size / 4 * canvas.stage.scale.x)
+  return foundry.canvas?.interaction?.MouseInteractionManager?.DEFAULT_DRAG_RESISTANCE_PX ?? 10
 }
 
 // A finished touch is a tap, unless it was held long enough for a right click or a ping (whichever are on)

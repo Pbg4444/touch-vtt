@@ -7,9 +7,10 @@ export function addSceneControlButton(menuStructure, category, button) {
 }
 
 /**
- * Selects a placeable and releases the others. With a drawing tool active Foundry doesn't allow it, so the select tool is on for the
- * moment of the selection and the drawing tool right back on. If the selection doesn't survive that, the select tool stays on.
- * Returns whether the placeable is selected.
+ * Selects a placeable and releases the others. With a drawing tool active Foundry doesn't allow it (Drawing#_canControl wants the select
+ * or the text tool), so the select tool is on for the moment of the selection and the drawing tool right back on. (SceneControls#activate
+ * is async, but it assigns the tool before its first await, which is what game.activeTool and _canControl read.) If the selection doesn't
+ * survive that, the select tool stays on. Returns whether the placeable is selected.
  */
 export function controlPlaceable(placeable, controlsGroup) {
   placeable.control({releaseOthers: true})
@@ -34,4 +35,14 @@ export function controlPlaceable(placeable, controlsGroup) {
     // the tools stay as they are
   }
   return placeable.controlled
+}
+
+/**
+ * Takes the hover look off a placeable. Foundry's own hover out does nothing once `hover` is false, and would leave the layer pointing at
+ * it: with the core setting "Left-Click to Release Objects" a click on the empty canvas then wouldn't release the selection (the layer
+ * thinks the pointer is over something).
+ */
+export function clearHover(placeable) {
+  placeable.hover = false
+  if (placeable.layer?.hover === placeable) placeable.layer.hover = null
 }

@@ -1,5 +1,5 @@
 import FoundryCanvas from "../foundryvtt/FoundryCanvas"
-import {controlPlaceable} from "../foundryvtt/FoundryUtils"
+import {controlPlaceable, clearHover} from "../foundryvtt/FoundryUtils"
 import {TOOL_NAME_ERASE} from "./MeasuredTemplateManagement.js"
 import {
   usesRegions, templateLayer, templateLayerPath, templatePlaceablePath, templateControlsGroup, templateHook, templateContainsPoint, distanceToEdge, distanceToRegionOutline, templateModeActive, templateKind, canRotateTemplate, isPointedTemplate,
@@ -10,6 +10,7 @@ import {getSetting, TEMPLATE_BUTTONS, TEMPLATE_BUTTONS_AT_EDGE, TEMPLATE_ROTATE_
 import {isTap} from "../utils/TapDetection.js"
 import {palette, touchPalette} from "../config/PaletteColors.js"
 import {wrapMethod} from "../utils/Injection.js"
+import PreviewClearHold from "../utils/PreviewClearHold.js"
 import {templateButtonScale, applyButtonScale} from "./UiScale.js"
 
 const HUD_ID = "touch-placed-template-hud"
@@ -22,7 +23,6 @@ let PALETTE_HEIGHT = 222
 
 const SAFE = 8            //< px kept free at the edges of the screen
 const ICON_HALF = 24      //< half the size of a template's control icon, when its real bounds can't be read
-const SEND_WAIT = 250     //< ms in which a dropped template's update has to be sent, or the drop was refused
 const MOVE_WAIT = 1500    //< ms to wait for the update of a moved template (the buttons stay away until it has arrived)
 let BUTTON_SIZE = 56
 let BUTTON_GAP = 12
@@ -149,6 +149,7 @@ export default class PlacedTemplateHud {
     this._element = null
     this._template = null
     this._frame = null
+    this._hold = new PreviewClearHold()
   }
 
   init() {
@@ -194,10 +195,7 @@ export default class PlacedTemplateHud {
       if (isMove(changes)) {
         this._pendingMove = {id: document.id, time: Date.now()}
         if (this._pressed?.template?.document === document) this._pressed = null   // the tapped point has moved with it
-        if (this._heldClear) {
-          clearTimeout(this._heldTimer)
-          this._heldTimer = setTimeout(() => this._flushClear(), MOVE_WAIT)
-        }
+        this._hold.moveSent()
         debugLog(usesRegions()
           ? "template move: sent"
           : `template move: sent (${Math.round(document.x)},${Math.round(document.y)}) -> (${Math.round(changes.x ?? document.x)},${Math.round(changes.y ?? document.y)})`)
@@ -207,37 +205,25 @@ export default class PlacedTemplateHud {
     // template) stays on the screen at its new position, and the original stays hidden. With touch the preview is cleared right away,
     // and the template is gone (or shows up at its old position) until the update arrives. We hold that clear back.
     wrapMethod(`${templateLayerPath()}.prototype.clearPreviewContainer`, function(callOriginal, ...args) {
-      // A clear that comes while one is held back: the held one goes first (a new drag starts, or Foundry clears it itself)
-      if (hud._heldClear) hud._flushClear()
+      hud._hold.release()   // a clear that comes while one is held back: the held one goes first
       const touching = document.body.classList.contains("touchvtt-using-touch")
       const dragged = this.preview?.children?.some(child => child._original)
       if (!touching || !dragged) return callOriginal(...args)
       debugLog("template move: preview kept until the update arrives")
-      // (What Foundry's clearPreviewContainer does: the wrapper's callOriginal is only valid while the wrapper runs, so not that)
-      const layer = this
-      hud._heldClear = () => {
-        layer.preview?.removeChildren().forEach(child => {
-          child._onDragEnd()
-          child.destroy({children: true})
-        })
-      }
-      // The update is sent a moment after the drop: if it isn't, the drop was refused and the preview can go
-      clearTimeout(hud._heldTimer)
-      hud._heldTimer = setTimeout(() => hud._flushClear(), SEND_WAIT)
+      hud._hold.hold(this)
     }, "MIXED")
     Hooks.on(templateHook("delete"), () => setTimeout(() => this.refresh(), 0))
     Hooks.on(templateHook("update"), (document, changes) => {
       if (this._pendingMove?.id === document.id && isMove(changes ?? {})) {
         debugLog(`template move: update arrived after ${Date.now() - this._pendingMove.time} ms`)
         this._pendingMove = null
-        this._flushClear()
+        this._hold.updateArrived()
       }
       if (this._template && this._template.document === document) this._syncColor()
     })
     Hooks.on("canvasTearDown", () => {
       // Nothing is held or waited for when the scene is left
-      clearTimeout(this._heldTimer)
-      this._heldClear = null
+      this._hold.cancel()
       this._pendingMove = null
       this.hide()
     })
@@ -265,14 +251,6 @@ export default class PlacedTemplateHud {
       const point = this._toCanvasPoint(evt.clientX, evt.clientY)
       setTimeout(() => this.selectAt(point), 0)
     }, true)
-  }
-
-  // Lets the held back clear of the drag preview go (the update has arrived, or we have waited long enough)
-  _flushClear() {
-    clearTimeout(this._heldTimer)
-    const clear = this._heldClear
-    this._heldClear = null
-    if (clear) clear()
   }
 
   _toCanvasPoint(x, y) {
@@ -390,7 +368,7 @@ export default class PlacedTemplateHud {
     // stays that way until the pointer moves. The one we selected is the only one that may look selected.
     if (usesRegions()) {
       for (const other of layer.placeables) {
-        if (other !== target && other.hover) other.hover = false
+        if (other !== target && other.hover) clearHover(other)
       }
     }
   }

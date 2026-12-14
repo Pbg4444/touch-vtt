@@ -1,5 +1,5 @@
 import FoundryCanvas from "../foundryvtt/FoundryCanvas"
-import {controlPlaceable} from "../foundryvtt/FoundryUtils"
+import {controlPlaceable, clearHover} from "../foundryvtt/FoundryUtils"
 import {getSetting, DRAWING_BUTTONS} from "../config/TouchSettings.js"
 import {isTap} from "../utils/TapDetection.js"
 import {wrapMethod} from "../utils/Injection.js"
@@ -39,7 +39,7 @@ export default class DrawingHud {
     })
     // Whatever way a drawing got hovered, with the buttons on it doesn't look it (the wrapper of _onHoverIn is for the usual way)
     Hooks.on("refreshDrawing", drawing => {
-      if (drawing.hover && !drawing.controlled && this.interceptsSelection()) drawing.hover = false
+      if (drawing.hover && !drawing.controlled && this.interceptsSelection()) clearHover(drawing)
     })
     // A dragged drawing is gone from the screen (or back at its old place) until the update has come back: the preview stays till then
     Hooks.on("preUpdateDrawing", (document, changes) => {
@@ -65,11 +65,11 @@ export default class DrawingHud {
       if (hud._ownSelection || !hud.interceptsSelection()) return callOriginal(...args)
       return false
     }, "MIXED")
-    // A hovered drawing gets a grey outline that looks like half a selection: with the buttons on it isn't shown (the hover itself stays,
-    // it's what lets Foundry drag a drawing)
+    // A hovered drawing gets a grey outline that looks like half a selection: with the buttons on it isn't shown. (Only the hover of the
+    // drawing is taken off: the state of Foundry's mouse manager is its own, so the drawing can still be pressed and dragged.)
     wrapMethod("foundry.canvas.placeables.Drawing.prototype._onHoverIn", function(callOriginal, ...args) {
       const result = callOriginal(...args)
-      if (hud.interceptsSelection() && !this.controlled) this.hover = false
+      if (hud.interceptsSelection() && !this.controlled) clearHover(this)
       return result
     }, "MIXED")
 

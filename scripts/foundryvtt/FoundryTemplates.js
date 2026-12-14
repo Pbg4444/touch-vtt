@@ -81,11 +81,14 @@ export function regionOrigin(region) {
   return bounds ? {x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2} : {x: 0, y: 0}
 }
 
-// Does a region's area contain this point of the canvas?
+// Does a region's area contain this point of the canvas? (RegionDocument#testPoint is what Region#testPoint, deprecated since 13, calls: with the
+// bottom of the region as the elevation, and the point and elevation given in both of the ways it has been asked for)
 export function regionContainsPoint(region, point) {
   try {
-    if (typeof region.testPoint === "function") {
-      return !!region.testPoint(point, region.document?.elevation?.base ?? 0)
+    const bottom = region.document?.elevation?.bottom
+    const elevation = bottom ?? Math.min(region.document?.elevation?.top ?? 0, 0)
+    if (typeof region.document?.testPoint === "function") {
+      return !!region.document.testPoint({x: point.x, y: point.y, elevation}, elevation)
     }
   } catch (e) {
     // fall through to the bounds

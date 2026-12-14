@@ -266,20 +266,13 @@ export class MeasuredTemplateManager {
     return !template.id && (template.document.distance > gridSize || !fingerOnCanvas)
   }
 
-  // v14 only: turns the region that is being placed. Foundry rotates it with the mouse wheel, so that's what we do (the step is
-  // Foundry's own: the setting for the rotate step is for the templates that are already placed)
+  // v14 only: turns the region that is being placed. Foundry does that with the mouse wheel: RegionLayer#_onMouseWheel reads the direction
+  // from `delta` and the step from `shiftKey` (5 degrees, 15 with shift; a quarter or a sixth of a turn for a grid shape), so it is called
+  // with just that: a WheelEvent has no `delta`. A rotate step above 5 in the settings is the step with shift.
   rotatePlacementPreview() {
     const layer = canvas.regions
-    const wheel = new WheelEvent("wheel", {deltaY: 100, deltaMode: WheelEvent.DOM_DELTA_PIXEL, bubbles: true, cancelable: true})
-    try {
-      if (layer?._placementContext && typeof layer._onMouseWheel === "function") {
-        layer._onMouseWheel(wheel)
-        return
-      }
-    } catch (e) {
-      // the canvas gets the wheel instead
-    }
-    canvas.app.view.dispatchEvent(wheel)
+    if (!layer?._placementContext || typeof layer._onMouseWheel !== "function") return
+    layer._onMouseWheel({delta: 1, shiftKey: getSetting(TEMPLATE_ROTATE_STEP) > 5, preventDefault() {}, stopPropagation() {}})
   }
 
 }
