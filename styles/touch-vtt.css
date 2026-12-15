@@ -164,7 +164,7 @@ body.touchvtt-ui-scaled #ui-right {
     justify-content: center;
     background: rgba(0, 0, 0, 0.6);
     border: 1px solid #555;
-    border-radius: 8px;   /* Foundry's 5px on its 36px control icons, scaled to 56px */
+    border-radius: calc(8px * var(--touchvtt-template-scale, 1));   /* Foundry's 5px on its 36px control icons, scaled to 56px, and with the size from there */
     color: #eee;
     box-shadow: none;
     outline: none;
@@ -211,7 +211,7 @@ body.touchvtt-ui-scaled #ui-right {
     padding: calc(10px * var(--touchvtt-template-scale, 1));
     background: rgba(0, 0, 0, 0.75);
     border: 1px solid #555;
-    border-radius: 8px;
+    border-radius: calc(8px * var(--touchvtt-template-scale, 1));
 }
 #touch-placed-template-hud.palette-below .palette {
     bottom: auto;
@@ -222,7 +222,7 @@ body.touchvtt-ui-scaled #ui-right {
     width: calc(44px * var(--touchvtt-template-scale, 1));
     height: calc(44px * var(--touchvtt-template-scale, 1));
     border: 2px solid rgba(255, 255, 255, 0.45);
-    border-radius: 6px;
+    border-radius: calc(6px * var(--touchvtt-template-scale, 1));
 }
 #touch-placed-template-hud .swatch.selected {
     border-color: #fff;

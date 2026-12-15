@@ -43,6 +43,16 @@ export function isNormalRegion(placeable) {
   return isRegion(placeable) && !(usesRegions() && canvas.regions?.templateMode)
 }
 
+// v14: the tool of the scene controls decides what can be done with the placeables of its layer: `interaction` lets them be pressed and
+// hovered, `control` lets them be selected (PlaceableObject#isInteractable and #_canControl). Only the select tool has both: the tools that
+// draw a region have `control` too, but only outside of Measured Template Mode, and never `interaction`. What the module does on its own with
+// a press (selecting, hovering) follows that, as Foundry's mouse manager does for everything else. (13 had no such flags.)
+export function toolSelectsPlaceables() {
+  if (!usesRegions()) return true
+  const tool = ui.controls.tool
+  return !!tool?.interaction && !!tool?.control
+}
+
 // The layers that the buttons of placed templates and regions are for, and the hooks of their placeables
 export function hudLayers() {
   return (usesRegions() ? [canvas.regions] : [canvas.templates, canvas.regions]).filter(Boolean)
@@ -196,42 +206,13 @@ export function templateColorUpdate(document, color) {
   return isRegion(document) ? {color} : {fillColor: color, borderColor: color}
 }
 
-// Turns a shape that is plain data (Foundry 13's regions have no rotate method): the ones with a rotation turn around their own
-// middle, polygons turn around the pivot (or their own middle)
-function rotateShapeData(data, degrees, pivot) {
-  if ("rotation" in data) {
-    data.rotation = (((data.rotation ?? 0) + degrees) % 360 + 360) % 360
-  } else if (Array.isArray(data.points)) {
-    const points = data.points
-    const xs = points.filter((_, i) => i % 2 === 0)
-    const ys = points.filter((_, i) => i % 2 === 1)
-    const center = pivot ?? {x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2}
-    const radians = degrees * Math.PI / 180
-    const cos = Math.cos(radians)
-    const sin = Math.sin(radians)
-    const rotated = []
-    for (let i = 0; i + 1 < points.length; i += 2) {
-      const dx = points[i] - center.x
-      const dy = points[i + 1] - center.y
-      rotated.push(center.x + dx * cos - dy * sin, center.y + dx * sin + dy * cos)
-    }
-    data.points = rotated
-  }
-}
-
-// Turns a placed template or region by a number of degrees. A region that doesn't start at an origin (an ellipse, a polygon) turns around
-// the pivot: the middle of its area
-export function rotatePlacedTemplate(document, step, pivot = null) {
+// Turns a placed template by a number of degrees
+export function rotatePlacedTemplate(document, step) {
   if (isRegion(document)) {
     const shapes = document.shapes.map(shape => {
       const copy = shape.clone()
-      if (typeof copy.rotate === "function") {
-        copy.rotate(step, pivot ? {pivot} : undefined)
-        return copy.toObject()
-      }
-      const data = copy.toObject()
-      rotateShapeData(data, step, pivot)
-      return data
+      copy.rotate(step)
+      return copy.toObject()
     })
     return document.update({shapes})
   }

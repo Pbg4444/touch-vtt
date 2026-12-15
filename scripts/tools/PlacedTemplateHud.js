@@ -2,7 +2,7 @@ import FoundryCanvas from "../foundryvtt/FoundryCanvas"
 import {controlPlaceable, clearHover} from "../foundryvtt/FoundryUtils"
 import {TOOL_NAME_ERASE} from "./MeasuredTemplateManagement.js"
 import {
-  usesRegions, isRegion, isNormalRegion, hudLayers, hudHooks, hudLayerPaths, templateLayer, templatePlaceablePath, templateControlsGroup, templateHook, templateContainsPoint, distanceToEdge, distanceToRegionOutline, templateModeActive, templateKind, canRotateTemplate, isPointedTemplate,
+  usesRegions, isRegion, isNormalRegion, hudLayers, hudHooks, hudLayerPaths, templateLayer, templatePlaceablePath, toolSelectsPlaceables, templateControlsGroup, templateHook, templateContainsPoint, distanceToEdge, distanceToRegionOutline, templateModeActive, templateKind, canRotateTemplate, isPointedTemplate,
   rawTemplateColor, templateColorUpdate, rotatePlacedTemplate, regionOutline, regionOrigin,
 } from "../foundryvtt/FoundryTemplates.js"
 import {debugLog} from "../logic/DebugOverlay.js"
@@ -272,10 +272,11 @@ export default class PlacedTemplateHud {
     return {x: x - rect.left, y: y - rect.top}
   }
 
-  // Are templates selected by us? That's whenever the buttons are on, and nothing else (the eraser, placing a template) needs the selection
+  // Are templates selected by us? That's whenever the buttons are on, and nothing else (the eraser, placing a template, a tool that draws
+  // regions, which Foundry doesn't let press them either) needs the selection
   interceptsSelection() {
     return !!canvas.ready && !!templateLayer() && !!getSetting(TEMPLATE_BUTTONS) && templateModeActive()
-      && game.activeTool !== TOOL_NAME_ERASE && !this._templateManager?._touchMode
+      && game.activeTool !== TOOL_NAME_ERASE && !this._templateManager?._touchMode && toolSelectsPlaceables()
   }
 
   // v14: hovering a region changes its look like selecting does, so while the buttons are on only the selected one is hovered
@@ -430,7 +431,8 @@ export default class PlacedTemplateHud {
     this._template = template
     this._ensureElement()
     this._element.querySelector(".color").hidden = !permissions.modify
-    this._element.querySelector(".rotate").hidden = !(permissions.modify && canRotateTemplate(template))
+    // (A region that isn't a template is turned with the controls that Foundry gives it)
+    this._element.querySelector(".rotate").hidden = isNormalRegion(template) || !(permissions.modify && canRotateTemplate(template))
     if (!permissions.modify) this._showPalette(false)
     this._element.querySelector(".delete").hidden = !permissions.delete
     this._element.querySelector(".delete").title = isNormalRegion(template) ? "Delete region" : "Delete template"
@@ -652,10 +654,7 @@ export default class PlacedTemplateHud {
       this._lock = {template: this._template, x, y, below: this._placement.below}
     }
     lastOwnRotation = Date.now()
-    // Cones and lines turn around their source. Other shapes (an ellipse, a polygon) around the middle of the region.
-    const bounds = this._template.bounds
-    const pivot = isRegion(document) && !isPointedTemplate(this._template) ? {x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2} : null
-    rotatePlacedTemplate(document, getSetting(TEMPLATE_ROTATE_STEP), pivot)
+    rotatePlacedTemplate(document, getSetting(TEMPLATE_ROTATE_STEP))
   }
 
   delete() {
