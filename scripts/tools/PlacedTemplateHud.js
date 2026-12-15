@@ -60,6 +60,9 @@ export function cycleDistance() {
 // How long after making a template Foundry's selection of it is still the one that selects the new template
 const JUST_MADE_WAIT = 3000
 
+// How long after a press the selection of a region still counts as made by that press
+const PRESS_WAIT = 1000
+
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max)
 
 // The points of a shape (PIXI.Circle, Rectangle or Polygon), in its own coordinates
@@ -163,6 +166,10 @@ export default class PlacedTemplateHud {
           this._releasing = false
         }
       }
+      // A region that Foundry selects by itself (not a template): its buttons can be next to the press that selected it
+      if (controlled && isNormalRegion(template) && this._lastPress && Date.now() - this._lastPress.time < PRESS_WAIT) {
+        this._pressed = {template, x: this._lastPress.x, y: this._lastPress.y}
+      }
       debugLog("template select: " + (controlled ? "selected " : "released ") + templateKind(template))
       this.refresh()
     })
@@ -240,6 +247,7 @@ export default class PlacedTemplateHud {
     let down = null
     view.addEventListener("pointerdown", evt => {
       down = evt.button === 0 ? {id: evt.pointerId, x: evt.clientX, y: evt.clientY, time: Date.now()} : null
+      if (down) this._lastPress = {...FoundryCanvas.screenToWorld(this._toCanvasPoint(evt.clientX, evt.clientY)), time: down.time}
       // Pressing a source button is the start of dragging that template around: it has to be selected before the drag starts
       if (down) this.selectAt(this._toCanvasPoint(evt.clientX, evt.clientY), {iconOnly: true})
     }, true)
@@ -514,7 +522,7 @@ export default class PlacedTemplateHud {
     const height = element.offsetHeight || BUTTONS_HEIGHT
     // By default the buttons are next to the source of the template: its source button, or in v14 the point that was tapped. With the
     // setting on they are at the edge of its area instead.
-    const atEdge = !!getSetting(TEMPLATE_BUTTONS_AT_EDGE) || isNormalRegion(template)
+    const atEdge = !!getSetting(TEMPLATE_BUTTONS_AT_EDGE)
     const tapped = !atEdge && this._pressed?.template === template ? toScreen(this._pressed) : null
     let {center, edge, below} = placeButtons({
       outline: atEdge ? outline : null,
