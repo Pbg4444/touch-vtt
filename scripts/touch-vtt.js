@@ -238,12 +238,15 @@ Hooks.once("init", () => {
       return result
     }, "MIXED")
 
-    // A tap on a button makes Foundry show its tooltip, and it stays until something else is tapped: that is a hover effect that no
-    // stylesheet has anything to do with. With "Remove hover effects" on, there are no tooltips while a finger is used.
+    // A tap on a button makes Foundry show its tooltip (the pointerenter that a tap causes starts TooltipManager#activate, called with just
+    // the element), and it stays until something else is tapped: that is a hover effect that no stylesheet has anything to do with. With
+    // "Remove hover effects" on, there are no tooltips while a finger is used. A tooltip that something asks for (with text, html or other
+    // options) is left alone.
     if (foundry.helpers?.interaction?.TooltipManager) {
-      wrapMethod("foundry.helpers.interaction.TooltipManager.prototype.activate", function(originalMethod, ...args) {
-        if (getSetting(REMOVE_HOVER_EFFECTS) && document.body.classList.contains("touchvtt-using-touch")) return
-        return originalMethod.call(this, ...args)
+      wrapMethod("foundry.helpers.interaction.TooltipManager.prototype.activate", function(originalMethod, element, options, ...rest) {
+        const requested = options && Object.keys(options).length > 0
+        if (!requested && getSetting(REMOVE_HOVER_EFFECTS) && document.body.classList.contains("touchvtt-using-touch")) return
+        return originalMethod.call(this, element, options, ...rest)
       }, "MIXED")
     }
 

@@ -38,11 +38,12 @@ export function controlPlaceable(placeable, controlsGroup) {
 }
 
 /**
- * Takes the hover look off a placeable. Foundry's own hover out does nothing once `hover` is false, and would leave the layer pointing at
- * it: with the core setting "Left-Click to Release Objects" a click on the empty canvas then wouldn't release the selection (the layer
- * thinks the pointer is over something).
+ * Takes the hover look off a placeable, the way Foundry does when the pointer leaves it: PlaceableObject#_onHoverOut resets the layer's
+ * hover (with the core setting "Left-Click to Release Objects" a click on the empty canvas wouldn't release the selection while the layer
+ * thinks the pointer is over something), tells the hover hook and the placeables legend, and refreshes the placeable. It does nothing once
+ * `hover` is false, so this has to be done while it is true: right after Foundry's hover in, or from a refresh that finds it hovered.
  */
 export function clearHover(placeable) {
+  if (placeable.hover) placeable._onHoverOut(null)
   placeable.hover = false
-  if (placeable.layer?.hover === placeable) placeable.layer.hover = null
 }

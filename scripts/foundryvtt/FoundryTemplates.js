@@ -33,6 +33,29 @@ export function templateHook(action) {
   return `${action}${templateDocumentName()}`
 }
 
+// Regions that are not templates (a teleporter, a trigger...) get the color and delete buttons too. In v13 they are on the Region layer next
+// to the template layer, in v14 they are the same regions as the templates, drawn with Measured Template Mode off.
+export function isRegion(placeable) {
+  return (placeable?.document ?? placeable)?.documentName === "Region"
+}
+
+export function isNormalRegion(placeable) {
+  return isRegion(placeable) && !(usesRegions() && canvas.regions?.templateMode)
+}
+
+// The layers that the buttons of placed templates and regions are for, and the hooks of their placeables
+export function hudLayers() {
+  return (usesRegions() ? [canvas.regions] : [canvas.templates, canvas.regions]).filter(Boolean)
+}
+
+export function hudHooks(action) {
+  return usesRegions() ? [`${action}Region`] : [`${action}MeasuredTemplate`, `${action}Region`]
+}
+
+export function hudLayerPaths() {
+  return usesRegions() ? [templateLayerPath()] : [templateLayerPath(), "foundry.canvas.layers.RegionLayer"]
+}
+
 // In v14 any region can be selected, a teleporter that the GM made just as well as a spell's area. The buttons for placed
 // templates only make sense for the latter, and the only thing that tells them apart is Measured Template Mode (on by default
 // for players, a toggle in the controls of the Region layer for the GM).
@@ -40,7 +63,9 @@ export function templateModeActive() {
   return !usesRegions() || !!canvas.regions?.templateMode
 }
 
-// The preview of a pre-made template that is being placed (a spell, an item...) as opposed to a template that is dragged out by hand
+// The preview of a pre-made template that is being placed (a spell, an item...) as opposed to a template that is dragged out by hand: the
+// one of RegionLayer#placeRegion (its _placementContext), or a preview that something else has made: Foundry calls those "api" (a placeable
+// that is made without the id of a document, outside of its own workflows; the clone of a dragged region is one for a moment too)
 export function isPlacementPreview(preview) {
   if (!usesRegions()) return false
   const context = canvas.regions?._placementContext
@@ -138,46 +163,75 @@ export function distanceToRegionOutline(region, point) {
 
 // What the shapes of a template are, for logs and for deciding how to draw buttons: "circle", "cone", "ray"... (v13 names)
 export function templateKind(template) {
-  if (usesRegions()) {
+  if (isRegion(template)) {
     const types = (template?.document?.shapes ?? []).map(shape => shape.type)
     return types.length === 1 ? types[0] : (types.join("+") || "region")
   }
   return template?.document?.t
 }
 
-// Can a template be turned around? Circles and rectangles of v13 don't need it; in v14 it's every shape that looks different after a rotation
+// Can a template or region be turned around? Not circles and rectangles (nor shapes that look the same after any rotation: rings...)
 export function canRotateTemplate(template) {
-  if (usesRegions()) {
+  if (isRegion(template)) {
     const shapes = template?.document?.shapes ?? []
-    return shapes.length > 0 && shapes.some(shape => shape.hasRotationalSymmetry === false)
+    return shapes.some(shape => !["rectangle", "circle"].includes(shape.type) && shape.hasRotationalSymmetry !== true)
   }
   return !["circle", "rect"].includes(template?.document?.t)
 }
 
 // Cones and lines start at their origin and can point anywhere, so the buttons stay close to that origin instead of the middle of the area
 export function isPointedTemplate(template) {
-  if (usesRegions()) return (template?.document?.shapes ?? []).some(shape => ["cone", "line"].includes(shape.type))
+  if (isRegion(template)) return (template?.document?.shapes ?? []).some(shape => ["cone", "line"].includes(shape.type))
   return ["cone", "ray"].includes(template?.document?.t)
 }
 
 // The color of a template, as the document holds it
 export function rawTemplateColor(document) {
-  if (usesRegions()) return document.color
+  if (isRegion(document)) return document.color
   return document.fillColor || document.borderColor
 }
 
 // The update that gives a template a color
-export function templateColorUpdate(color) {
-  return usesRegions() ? {color} : {fillColor: color, borderColor: color}
+export function templateColorUpdate(document, color) {
+  return isRegion(document) ? {color} : {fillColor: color, borderColor: color}
 }
 
-// Turns a placed template by a number of degrees
-export function rotatePlacedTemplate(document, step) {
-  if (usesRegions()) {
+// Turns a shape that is plain data (Foundry 13's regions have no rotate method): the ones with a rotation turn around their own
+// middle, polygons turn around the pivot (or their own middle)
+function rotateShapeData(data, degrees, pivot) {
+  if ("rotation" in data) {
+    data.rotation = (((data.rotation ?? 0) + degrees) % 360 + 360) % 360
+  } else if (Array.isArray(data.points)) {
+    const points = data.points
+    const xs = points.filter((_, i) => i % 2 === 0)
+    const ys = points.filter((_, i) => i % 2 === 1)
+    const center = pivot ?? {x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2}
+    const radians = degrees * Math.PI / 180
+    const cos = Math.cos(radians)
+    const sin = Math.sin(radians)
+    const rotated = []
+    for (let i = 0; i + 1 < points.length; i += 2) {
+      const dx = points[i] - center.x
+      const dy = points[i + 1] - center.y
+      rotated.push(center.x + dx * cos - dy * sin, center.y + dx * sin + dy * cos)
+    }
+    data.points = rotated
+  }
+}
+
+// Turns a placed template or region by a number of degrees. A region that doesn't start at an origin (an ellipse, a polygon) turns around
+// the pivot: the middle of its area
+export function rotatePlacedTemplate(document, step, pivot = null) {
+  if (isRegion(document)) {
     const shapes = document.shapes.map(shape => {
       const copy = shape.clone()
-      copy.rotate(step)
-      return copy.toObject()
+      if (typeof copy.rotate === "function") {
+        copy.rotate(step, pivot ? {pivot} : undefined)
+        return copy.toObject()
+      }
+      const data = copy.toObject()
+      rotateShapeData(data, step, pivot)
+      return data
     })
     return document.update({shapes})
   }
