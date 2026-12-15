@@ -20,20 +20,10 @@ export function installSnapToGrid(menuStructure) {
 
 const snapIsOff = () => dragging && !isActive
 
-// Makes an event (and the native event under it) say that shift is held
+// Foundry decides about snapping from `event.shiftKey` alone (never from the native event or the keyboard), so while snapping is off every
+// drag event says that shift is held. That covers the drags of everything but tokens: their drop snaps unless shift is held.
 function forceShift(event) {
-  if (!event || typeof event !== "object") return
-  event.shiftKey = true
-  const natives = [event.nativeEvent, event.originalEvent, event.interactionData?.originalEvent, event.interactionData?.originalEvent?.nativeEvent]
-  for (const native of natives) {
-    if (!native || typeof native !== "object" || native.shiftKey === true) continue
-    try {
-      // (on a native event shiftKey is a getter that can't be assigned: the instance gets a value of its own)
-      Object.defineProperty(native, "shiftKey", {value: true, configurable: true})
-    } catch (e) {
-      // an event that can't be changed stays as it is
-    }
-  }
+  if (event && typeof event === "object") event.shiftKey = true
 }
 
 // While a token is dragged, Foundry's Token works out the destination of every move in _updateDragDestination (and of every waypoint in
@@ -41,14 +31,11 @@ function forceShift(event) {
 // whatever the event says, so a move can't be snapped by a pointer event that has not been through callbackForSnapToGrid.
 export function installSnapSuppression() {
   const token = "foundry.canvas.placeables.Token.prototype"
-  const withoutSnap = (wrapped, index) => function (...args) {
-    if (snapIsOff()) args[index] = {...(args[index] ?? {}), snap: false}
-    return wrapped.apply(this, args)
-  }
   const wrapSnapOption = (method, index) => {
     try {
       wrapMethod(`${token}.${method}`, function (wrapped, ...args) {
-        return withoutSnap(wrapped, index).apply(this, args)
+        if (snapIsOff()) args[index] = {...args[index], snap: false}
+        return wrapped.apply(this, args)
       })
     } catch (e) {
       console.warn(`TouchVTT: ${method} of the tokens can't be told not to snap`, e)
@@ -71,10 +58,4 @@ export function callbackForSnapToGrid(event, events) {
     clearTimeout(draggingTimer)
     draggingTimer = setTimeout(() => { dragging = false }, 500)
   }
-}
-
-// Foundry asks the keyboard manager too (see isModifierActive in touch-vtt.js)
-export function snapShiftActive(modifier) {
-  const shift = foundry.helpers?.interaction?.KeyboardManager?.MODIFIER_KEYS?.SHIFT ?? "Shift"
-  return snapIsOff() && (modifier === shift || modifier === "SHIFT")
 }
