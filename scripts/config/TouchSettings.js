@@ -140,7 +140,7 @@ function settingDefinitions() {
       hint: "Rotate, color and delete buttons next to the selected template or region",
     },
     {
-      key: UI_ALWAYS_FOCUSED, type: "boolean", default: true, advanced: true, clientOnly: false, requiresReload: true,
+      key: UI_ALWAYS_FOCUSED, type: "boolean", default: false, advanced: true, clientOnly: false, requiresReload: true,
       name: "Always keep the interface buttons focused",
       hint: "Foundry fades parts of its interface until the pointer is over them, and there is no pointer on a touch screen. This make them look as with the pointer in their area.",
     },

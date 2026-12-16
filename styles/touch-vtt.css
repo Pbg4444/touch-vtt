@@ -96,6 +96,11 @@ body.touchvtt-ui-solid .faded-ui {
     }
 }
 
+/* A press by touch is handled by the buttons themselves (see UtilityControls): this is what shows it */
+#touch-vtt-controls button.touch-pressed {
+    filter: brightness(1.4);
+}
+
 #touch-vtt-controls button {
     flex: 1 1 0;
     min-width: 0;
