@@ -1,6 +1,6 @@
 # TouchVTT
 
-Touch screen support for Foundry VTT, for a touch device in the middle of the table or on the couch.
+Adds touch screen support to FoundryVTT. If want to use Foundry on tablet, a PC or a TV equipped with a touch monitor or an IR frame, this module is for you!
 
 Compatible with Foundry 13 and 14. Version 12 and older are not officially supported, but the core logic should still work.
 

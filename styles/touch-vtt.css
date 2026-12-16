@@ -78,8 +78,10 @@ body.touchvtt-ui-scaled #ui-right {
         margin-top: -16px;
     }
 
+    /* The side padding lines the buttons up with the scene controls; there is none at the bottom, the layout of the column puts the same space
+       below as between the controls */
     #ui-left > &:has(*) {
-        padding: 0 15px 15px;
+        padding: 0 15px;
     }
 }
 

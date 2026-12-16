@@ -8,6 +8,7 @@ import {templateButtonScale} from "./UiScale.js"
 import DrawingPanel from "./DrawingPanel.js"
 import PreviewClearHold from "../utils/PreviewClearHold.js"
 import {stateFromData, updateFor, readDrawingDefaults, writeDrawingDefaults, distanceToDrawingOutline} from "../foundryvtt/FoundryDrawings.js"
+import {toolAllowsSelecting} from "../logic/SelectionRules.js"
 
 const HUD_ID = "touch-drawing-hud"
 
@@ -82,9 +83,11 @@ export default class DrawingHud {
     }, "MIXED")
   }
 
-  // Are drawings selected by us? Whenever the buttons are on. (The text tool is left alone: Foundry selects the text it has just made to be typed in.)
+  // Are drawings selected by us? Whenever the buttons are on, and the tool is one that selects (see toolAllowsSelecting: with a drawing tool
+  // a press is the start of a shape, and what Foundry selects then, the drawing that has just been drawn, is its own business). The text tool
+  // is left alone too: Foundry selects the text it has just made to be typed in.
   interceptsSelection() {
-    return !!canvas.ready && !!canvas.drawings?.active && !!getSetting(DRAWING_BUTTONS) && game.activeTool !== "text"
+    return !!canvas.ready && !!canvas.drawings?.active && !!getSetting(DRAWING_BUTTONS) && game.activeTool !== "text" && toolAllowsSelecting("drawing")
   }
 
   // In the select tool a press selects (the drag that follows moves the selected drawing). With a drawing tool a press is the start of

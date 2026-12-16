@@ -46,6 +46,7 @@ export const CANVAS_LONG_PRESS_TIMEOUT = "canvasLongPressTimeout"
 export const DOUBLE_TAP_DISTANCE = "doubleTapDistance"
 export const DRAG_PROTECT_DISTANCE = "dragProtectDistance"
 export const TEMPLATE_BUTTONS_AT_EDGE = "templateButtonsAtEdge"
+export const SELECT_WITH_ANY_TOOL = "selectWithAnyTool"
 export const TEMPLATE_ROTATE_STEP = "templateRotateStep"
 export const DEBUG_MODE_SETTING = "debugMode"
 export const DEBUG_OVERLAY_SETTING = "debugOverlay"
@@ -219,6 +220,11 @@ function settingDefinitions() {
       key: TEMPLATE_BUTTONS_AT_EDGE, type: "boolean", default: false, advanced: true,
       name: "Template buttons at the area's edge",
       hint: "Off: next to where the template was tapped (its source in Foundry 13). On: at the edge of its area",
+    },
+    {
+      key: SELECT_WITH_ANY_TOOL, type: "boolean", default: false, advanced: true,
+      name: "Select canvas objects in drawing modes",
+      hint: "A tap selects drawings, templates and regions while a drawing tool is active, not only in the select mode (Foundry only does that in the select mode)",
     },
     {
       key: TEMPLATE_ROTATE_STEP, type: "number", default: 15, range: {min: 5, max: 90, step: 5}, advanced: true,

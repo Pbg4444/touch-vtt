@@ -43,16 +43,6 @@ export function isNormalRegion(placeable) {
   return isRegion(placeable) && !(usesRegions() && canvas.regions?.templateMode)
 }
 
-// v14: the tool of the scene controls decides what can be done with the placeables of its layer: `interaction` lets them be pressed and
-// hovered, `control` lets them be selected (PlaceableObject#isInteractable and #_canControl). Only the select tool has both: the tools that
-// draw a region have `control` too, but only outside of Measured Template Mode, and never `interaction`. What the module does on its own with
-// a press (selecting, hovering) follows that, as Foundry's mouse manager does for everything else. (13 had no such flags.)
-export function toolSelectsPlaceables() {
-  if (!usesRegions()) return true
-  const tool = ui.controls.tool
-  return !!tool?.interaction && !!tool?.control
-}
-
 // The layers that the buttons of placed templates and regions are for, and the hooks of their placeables
 export function hudLayers() {
   return (usesRegions() ? [canvas.regions] : [canvas.templates, canvas.regions]).filter(Boolean)

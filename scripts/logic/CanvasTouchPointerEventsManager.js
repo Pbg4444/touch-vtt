@@ -2,18 +2,22 @@ import {dispatchCopy, dispatchModifiedEvent} from "./FakeTouchEvent.js"
 import Vectors from "./Vectors.js"
 import FoundryCanvas from "../foundryvtt/FoundryCanvas.js"
 import Screen from "../browser/Screen.js"
-import {getSetting, DEBUG_MODE_SETTING, ZOOM_THRESHOLD_SETTING, PAN_THRESHOLD_SETTING, GESTURE_MODE_SETTING, DRAG_PROTECT_DISTANCE, GESTURE_MODE_SPLIT, GESTURE_MODE_OFF, TEMPLATE_BUTTONS, DRAWING_BUTTONS} from "../config/TouchSettings.js"
+import {getSetting, DEBUG_MODE_SETTING, ZOOM_THRESHOLD_SETTING, PAN_THRESHOLD_SETTING, GESTURE_MODE_SETTING, DRAG_PROTECT_DISTANCE, GESTURE_MODE_SPLIT, GESTURE_MODE_OFF, TEMPLATE_BUTTONS, DRAWING_BUTTONS, SELECT_WITH_ANY_TOOL} from "../config/TouchSettings.js"
 import TouchPointerEventsManager from "./TouchPointerEventsManager.js"
 import {debugLog, setDebugStatusProvider} from "./DebugOverlay.js"
 import {usesRegions, regionContainsPoint} from "../foundryvtt/FoundryTemplates.js"
 import {startSensitivity, movementGain, amplifyPoint, amplifyScale} from "./Sensitivity.js"
+import {toolAllowsSelecting} from "./SelectionRules.js"
 
 // Is a point of the canvas on a placeable, for the purpose of hovering it? In v13 a template is only hit through its source button: its
 // bounding box (the whole area, for Foundry the template isn't there) must not count, or tapping the area would "hover" it.
 // In v14 templates are regions, and a region is hit through its area (its bounding box is much bigger than a cone or a line).
 function isOverPlaceable(placeable, point) {
-  // (a region that Foundry doesn't let be pressed now, for example with a tool that draws regions, is not hovered either)
-  if (usesRegions() && placeable.document?.documentName === "Region") return placeable.isInteractable !== false && regionContainsPoint(placeable, point)
+  // (what Foundry doesn't let be pressed with the tool that is on, for example the drawings with a drawing tool, isn't hovered either)
+  const documentName = placeable.document?.documentName
+  const kind = documentName === "Drawing" ? "drawing" : (documentName === "Region" || documentName === "MeasuredTemplate" ? "template" : null)
+  if (kind && !toolAllowsSelecting(kind)) return false
+  if (usesRegions() && documentName === "Region") return (getSetting(SELECT_WITH_ANY_TOOL) || placeable.isInteractable !== false) && regionContainsPoint(placeable, point)
   const icon = placeable.document?.documentName === "MeasuredTemplate" ? placeable.controlIcon : null
   if (!icon) return placeable.bounds.contains(point.x, point.y)
   const width = icon.hitArea?.width ?? icon.width

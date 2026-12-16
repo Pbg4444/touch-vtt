@@ -2,10 +2,11 @@ import FoundryCanvas from "../foundryvtt/FoundryCanvas"
 import {controlPlaceable, clearHover} from "../foundryvtt/FoundryUtils"
 import {TOOL_NAME_ERASE} from "./MeasuredTemplateManagement.js"
 import {
-  usesRegions, isRegion, isNormalRegion, hudLayers, hudHooks, hudLayerPaths, templateLayer, templatePlaceablePath, toolSelectsPlaceables, templateControlsGroup, templateHook, templateContainsPoint, distanceToEdge, distanceToRegionOutline, templateModeActive, templateKind, canRotateTemplate, isPointedTemplate,
+  usesRegions, isRegion, isNormalRegion, hudLayers, hudHooks, hudLayerPaths, templateLayer, templatePlaceablePath, templateControlsGroup, templateHook, templateContainsPoint, distanceToEdge, distanceToRegionOutline, templateModeActive, templateKind, canRotateTemplate, isPointedTemplate,
   rawTemplateColor, templateColorUpdate, rotatePlacedTemplate, regionOutline, regionOrigin,
 } from "../foundryvtt/FoundryTemplates.js"
 import {debugLog} from "../logic/DebugOverlay.js"
+import {toolAllowsSelecting} from "../logic/SelectionRules.js"
 import {getSetting, TEMPLATE_BUTTONS, TEMPLATE_BUTTONS_AT_EDGE, TEMPLATE_ROTATE_STEP} from "../config/TouchSettings.js"
 import {isTap} from "../utils/TapDetection.js"
 import {palette, touchPalette} from "../config/PaletteColors.js"
@@ -276,7 +277,7 @@ export default class PlacedTemplateHud {
   // regions, which Foundry doesn't let press them either) needs the selection
   interceptsSelection() {
     return !!canvas.ready && !!templateLayer() && !!getSetting(TEMPLATE_BUTTONS) && templateModeActive()
-      && game.activeTool !== TOOL_NAME_ERASE && !this._templateManager?._touchMode && toolSelectsPlaceables()
+      && game.activeTool !== TOOL_NAME_ERASE && !this._templateManager?._touchMode && toolAllowsSelecting("template")
   }
 
   // v14: hovering a region changes its look like selecting does, so while the buttons are on only the selected one is hovered
