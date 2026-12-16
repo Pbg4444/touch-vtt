@@ -197,7 +197,7 @@ function settingDefinitions() {
     {
       key: UI_ALWAYS_FOCUSED, type: "boolean", default: false, advanced: true, clientOnly: false, requiresReload: true,
       name: "Keep the interface buttons focused",
-      hint: "This make the ui buttons always look as with the pointer in their area.",
+      hint: "This make the ui buttons always look as if the pointer was in their area.",
     },
     {
       key: SELECT_WITH_ANY_TOOL, type: "boolean", default: false, advanced: true,
