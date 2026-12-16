@@ -68,6 +68,17 @@ body.touchvtt-ui-scaled #ui-right {
     zoom: var(--touchvtt-ui-scale, 1);
 }
 
+/* The column puts 16px between its children, and 8px is what there is between Foundry's own controls */
+#ui-left-column-1 > #touch-vtt-controls:has(*) {
+    margin-bottom: -8px;
+}
+
+/* Foundry fades parts of the interface until the pointer is in their area: with "Keep the interface fully visible" they always look like that */
+body.touchvtt-ui-solid .faded-ui {
+    opacity: 1;
+    transition: none;
+}
+
 #touch-vtt-controls {
     pointer-events: all;
     display: flex;

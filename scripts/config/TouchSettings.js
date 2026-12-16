@@ -28,6 +28,7 @@ export const TOKEN_DELETE_BUTTON = "tokenDeleteButton"
 
 export const TEMPLATE_BUTTONS = "templateButtons"
 export const DRAWING_BUTTONS = "drawingButtons"
+export const UI_ALWAYS_FOCUSED = "uiAlwaysFocused"
 export const ZOOM_BUTTONS = "zoomButtons"
 
 export const UNDO_BUTTON = "undoButton"
@@ -137,6 +138,11 @@ function settingDefinitions() {
       key: TEMPLATE_BUTTONS, type: "boolean", default: true,
       name: "Template buttons",
       hint: "Rotate, color and delete buttons next to the selected template or region",
+    },
+    {
+      key: UI_ALWAYS_FOCUSED, type: "boolean", default: true, advanced: true, clientOnly: false, requiresReload: true,
+      name: "Always keep the interface buttons focused",
+      hint: "Foundry fades parts of its interface until the pointer is over them, and there is no pointer on a touch screen. This make them look as with the pointer in their area.",
     },
     {
       key: DRAWING_BUTTONS, type: "boolean", default: true,

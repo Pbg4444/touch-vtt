@@ -1,4 +1,4 @@
-import {getSetting, CORE_FUNCTIONALITY, UI_SCALE_SETTING, ZOOM_BUTTONS} from "../config/TouchSettings.js"
+import {getSetting, CORE_FUNCTIONALITY, UI_SCALE_SETTING, ZOOM_BUTTONS, UI_ALWAYS_FOCUSED} from "../config/TouchSettings.js"
 
 // The stylesheet sizes the buttons next to templates and drawings for 56px, and the buttons are made 36px (the size of Foundry's own
 // HUD buttons) at the start
@@ -45,4 +45,5 @@ export function applyUiScale() {
   setVariable("--touchvtt-panel-scale", on ? panelScale() : 1)
   applyButtonScale()
   document.body.classList.toggle("touchvtt-ui-scaled", scale !== 1)
+  document.body.classList.toggle("touchvtt-ui-solid", on && getSetting(UI_ALWAYS_FOCUSED))
 }
