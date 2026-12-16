@@ -6,6 +6,8 @@ import {PALETTE_COLORS, TOUCH_COLOR_PALETTE, DEFAULT_PALETTE} from "./PaletteCol
 import {createPaletteGroup} from "./PaletteEditor.js"
 import {createGmSettingsMenu, replaceRangePicker, recheckOnAllowChange, createAdvancedSection, followSearch} from "./GmSettingsMenu.js"
 
+import "/styles/touch-vtt.css"
+
 export const CORE_FUNCTIONALITY = "core"
 
 export const GESTURE_MODE_SETTING = "gestureMode"
@@ -140,11 +142,6 @@ function settingDefinitions() {
       hint: "Rotate, color and delete buttons next to the selected template or region",
     },
     {
-      key: UI_ALWAYS_FOCUSED, type: "boolean", default: false, advanced: true, clientOnly: false, requiresReload: true,
-      name: "Always keep the interface buttons focused",
-      hint: "Foundry fades parts of its interface until the pointer is over them, and there is no pointer on a touch screen. This make them look as with the pointer in their area.",
-    },
-    {
       key: DRAWING_BUTTONS, type: "boolean", default: true,
       name: "Drawing buttons",
       hint: "Settings and delete buttons next to the selected drawings",
@@ -193,6 +190,31 @@ function settingDefinitions() {
 
     // Advanced
     {
+      key: TEMPLATE_BUTTONS_AT_EDGE, type: "boolean", default: false, advanced: true,
+      name: "Template buttons at the area's edge",
+      hint: "Off: next to where the template was tapped (its source in Foundry 13). On: at the edge of its area",
+    },
+    {
+      key: UI_ALWAYS_FOCUSED, type: "boolean", default: false, advanced: true, clientOnly: false, requiresReload: true,
+      name: "Keep the interface buttons focused",
+      hint: "This make the ui buttons always look as with the pointer in their area.",
+    },
+    {
+      key: SELECT_WITH_ANY_TOOL, type: "boolean", default: false, advanced: true,
+      name: "Select canvas objects in drawing modes",
+      hint: "A tap selects drawings, templates and regions while a drawing tool is active, not only in the select mode (Foundry only does that in the select mode)",
+    },
+    {
+      key: TOUCH_COLOR_PALETTE, type: "boolean", default: true, advanced: true,
+      name: "Touch friendly color palette",
+      hint: "The color buttons of templates and drawings show 16 big colors. Off: the color picker of the browser",
+    },
+    {
+      key: ALLOW_OUT_OF_RANGE, type: "boolean", default: false, advanced: true,
+      name: "Allow values beyond the sliders",
+      hint: "Number fields may go above the end of their slider (never below its start)",
+    },
+    {
       key: CANVAS_RIGHT_CLICK, type: "boolean", default: true, advanced: true,
       name: "Long touch right click",
       hint: "A long touch on the canvas sends a right click",
@@ -208,9 +230,14 @@ function settingDefinitions() {
       hint: "A longer touch on the canvas sends a ping",
     },
     {
-      key: CANVAS_LONG_PRESS_TIMEOUT, type: "number", default: 1000, range: {min: 100, max: 2500, step: 100}, lowest: 0, advanced: true,
+      key: CANVAS_LONG_PRESS_TIMEOUT, type: "number", default: 1500, range: {min: 100, max: 2500, step: 100}, lowest: 0, advanced: true,
       name: "Ping delay (ms)",
       hint: "How long the touch lasts until the ping. 0: right away",
+    },
+    {
+      key: TEMPLATE_ROTATE_STEP, type: "number", default: 15, range: {min: 5, max: 90, step: 5}, advanced: true,
+      name: "Template rotation step (°)",
+      hint: "How far a tap on the rotate button turns a template",
     },
     {
       key: DOUBLE_TAP_DISTANCE, type: "number", default: 50, range: {min: 0, max: 200, step: 5}, advanced: true,
@@ -221,31 +248,6 @@ function settingDefinitions() {
       key: DRAG_PROTECT_DISTANCE, type: "number", default: 100, range: {min: 10, max: 500, step: 10}, advanced: true,
       name: "Drag protection distance (px)",
       hint: "A finger that has dragged this far on the canvas ignores the other fingers",
-    },
-    {
-      key: TEMPLATE_BUTTONS_AT_EDGE, type: "boolean", default: false, advanced: true,
-      name: "Template buttons at the area's edge",
-      hint: "Off: next to where the template was tapped (its source in Foundry 13). On: at the edge of its area",
-    },
-    {
-      key: SELECT_WITH_ANY_TOOL, type: "boolean", default: false, advanced: true,
-      name: "Select canvas objects in drawing modes",
-      hint: "A tap selects drawings, templates and regions while a drawing tool is active, not only in the select mode (Foundry only does that in the select mode)",
-    },
-    {
-      key: TEMPLATE_ROTATE_STEP, type: "number", default: 15, range: {min: 5, max: 90, step: 5}, advanced: true,
-      name: "Template rotation step (°)",
-      hint: "How far a tap on the rotate button turns a template",
-    },
-    {
-      key: TOUCH_COLOR_PALETTE, type: "boolean", default: true, advanced: true,
-      name: "Touch friendly color palette",
-      hint: "The color buttons of templates and drawings show 16 big colors. Off: the color picker of the browser",
-    },
-    {
-      key: ALLOW_OUT_OF_RANGE, type: "boolean", default: false, advanced: true,
-      name: "Allow values beyond the sliders",
-      hint: "Number fields may go above the end of their slider (never below its start)",
     },
     {
       key: DEBUG_MODE_SETTING, type: "boolean", default: false, advanced: true, clientOnly: true, requiresReload: true,
@@ -390,8 +392,15 @@ export function registerTouchSettings() {
       if (!isForced(definition.key)) continue
       const input = settingsElem.querySelector(`[name="${MODULE_NAME}.${definition.key}"]`)
       if (!input) continue
-      forcedPresent = true
-      input.disabled = true
+      const lock = (el) => {
+        if (el.type === "checkbox") {
+          el.classList.add("forced-input")
+          el.addEventListener("click", (e) => {e.preventDefault()}, true)
+        } else {
+          el.disabled = true
+        }
+      }
+      lock(input)
       input.closest(".touch-vtt-range")?.querySelectorAll("input").forEach(part => { part.disabled = true })
       const value = gmEntries[definition.key].value
       if (input.type === "checkbox") input.checked = value === true

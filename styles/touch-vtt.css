@@ -518,6 +518,10 @@ details.touch-vtt-advanced > summary,
 .touch-palette-editor .cell:hover i {
     opacity: 1;
 }
+.forced-input {
+  cursor: not-allowed;
+  --checkbox-checked-color: #584a75;
+}
 /* (There is no hovering with a finger: the pencil is always there) */
 body.touchvtt-using-touch .touch-palette-editor .cell i {
     opacity: 0.85;
