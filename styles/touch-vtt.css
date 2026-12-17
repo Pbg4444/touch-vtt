@@ -73,9 +73,25 @@ body.touchvtt-ui-scaled #ui-right {
     margin-bottom: -8px;
 }
 
-/* Foundry fades parts of the interface until the pointer is in their area: with "Keep the interface fully visible" they always look like that */
+/* Foundry fades parts of the interface until the pointer is in their area. A finger that lands near the scene controls or the sidebar tabs
+   lights them up (UiProximityFocus) until a finger lands farther away, and "Keep the interface buttons focused" keeps all of them lit. */
+.faded-ui.touchvtt-focused {
+    opacity: 1;
+    transition: opacity var(--ui-fade-duration);
+}
 body.touchvtt-ui-solid .faded-ui {
     opacity: 1;
+}
+/* With a finger the browser keeps what was tapped hovered until something else of the interface is tapped. An area that is not lit
+   doesn't show that: it is faded, and its buttons look as they do without the pointer. */
+body.touchvtt-using-touch:not(.touchvtt-ui-solid) .faded-ui:not(.touchvtt-focused) {
+    opacity: var(--ui-fade-opacity);
+    transition: opacity var(--ui-fade-delay) var(--ui-fade-duration);
+}
+body.touchvtt-using-touch:not(.touchvtt-ui-solid) .faded-ui:not(.touchvtt-focused) :is(button, a, li).ui-control:hover {
+    background: var(--control-bg-color);
+    border-color: var(--control-border-color);
+    color: var(--control-icon-color);
 }
 
 #touch-vtt-controls {

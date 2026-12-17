@@ -19,6 +19,7 @@ import {installTokenEraser} from "./tools/TokenEraserTool.js"
 import {callbackForEasyTarget} from "./logic/EasyTarget"
 import {initDirectionalArrows} from "./logic/DirectionalArrows"
 import {installHoverRemoval} from "./utils/RemoveHover.js"
+import {installUiProximityFocus} from "./tools/UiProximityFocus.js"
 import {installDrawingToolsControls, removeFoundryDrawingSettingsButtons} from "./tools/DrawingTools"
 import DrawingHud from "./tools/DrawingHud.js"
 import {installUtilityControls} from "./tools/UtilityControls"
@@ -111,6 +112,7 @@ Hooks.once("init", () => {
 
   if (getSetting(CORE_FUNCTIONALITY) || false) {
     installSmallScreenWarningFilter()
+    installUiProximityFocus()   // (before the touch manager of the canvas, which swallows the touches that land on it)
 
     try {
       drawingHud = new DrawingHud()

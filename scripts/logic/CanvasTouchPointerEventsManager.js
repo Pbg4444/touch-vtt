@@ -6,7 +6,6 @@ import {getSetting, DEBUG_MODE_SETTING, ZOOM_THRESHOLD_SETTING, PAN_THRESHOLD_SE
 import TouchPointerEventsManager from "./TouchPointerEventsManager.js"
 import {debugLog, setDebugStatusProvider} from "./DebugOverlay.js"
 import {usesRegions, regionContainsPoint} from "../foundryvtt/FoundryTemplates.js"
-import {releaseStickyHover} from "../utils/StickyHover.js"
 import {startSensitivity, movementGain, amplifyPoint, amplifyScale} from "./Sensitivity.js"
 import {toolAllowsSelecting} from "./SelectionRules.js"
 
@@ -130,7 +129,6 @@ class CanvasTouchPointerEventsManager extends TouchPointerEventsManager {
           evt.stopPropagation()
           evt.stopImmediatePropagation()
 
-          if (evt.type === "pointerdown") releaseStickyHover()
           if (evt.type === "pointerdown" && this.shouldIgnoreNewTouch(evt)) {
             this._ignoredPointers.add(evt.pointerId)
             if (getSetting(DEBUG_MODE_SETTING)) {
