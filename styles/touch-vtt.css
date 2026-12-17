@@ -88,7 +88,8 @@ body.touchvtt-using-touch:not(.touchvtt-ui-solid) .faded-ui:not(.touchvtt-focuse
     opacity: var(--ui-fade-opacity);
     transition: opacity var(--ui-fade-delay) var(--ui-fade-duration);
 }
-body.touchvtt-using-touch:not(.touchvtt-ui-solid) .faded-ui:not(.touchvtt-focused) :is(button, a, li).ui-control:hover {
+/* (the selected one is left as it is: its border and background are what show that it is selected) */
+body.touchvtt-using-touch:not(.touchvtt-ui-solid) .faded-ui:not(.touchvtt-focused) :is(button, a, li).ui-control:not(.active, [aria-pressed="true"], [aria-selected="true"]):hover {
     background: var(--control-bg-color);
     border-color: var(--control-border-color);
     color: var(--control-icon-color);
