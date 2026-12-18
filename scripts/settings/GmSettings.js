@@ -96,18 +96,13 @@ export function buildRows(definitions, entries) {
       key: definition.key,
       label: definition.name,
       hint: definition.hint,
-      valueName: `value.${definition.key}`,
-      isToggle: toggle,
-      isBoolean: definition.type === "boolean",
+      isCheckbox: toggle || definition.type === "boolean",
       isNumber: definition.type === "number",
       isAdvanced: definition.advanced === true,
-      isChoice: definition.type === "choice" && !toggle,
       isColors: definition.type === "colors",
       colorsJson: definition.type === "colors" ? JSON.stringify(value) : "",
       checked: toggle ? value === "on" : value === true,
       value,
-      hasRange: !!definition.range,
-      hasLowest: definition.type === "number" && (definition.lowest ?? definition.range?.min) !== undefined,
       lowest: definition.lowest ?? definition.range?.min,
       min: definition.range?.min,
       max: definition.range?.max,
@@ -156,12 +151,7 @@ export function parseForm(definitions, data) {
 export function migrateOverrides(definitions, readOld) {
   const entries = {}
   for (const definition of definitions) {
-    let old
-    try {
-      old = readOld(definition.key + "_override")
-    } catch {
-      continue
-    }
+    const old = readOld(definition.key + "_override")
     if (old === undefined || old === null || old === "override_off") continue
     const {valid, value} = coerceValue(definition, old)
     if (valid) entries[definition.key] = {value, force: true}

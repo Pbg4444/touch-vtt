@@ -1,23 +1,21 @@
-import FoundryUser from "/scripts/foundry/User.js"
-import FoundryModules from "/scripts/foundry/Modules.js"
-
+// The "Lock View" module can lock the zoom and the pan of a scene for players
 const LOCK_VIEW_KEY = "LockView"
 
-class FoundryCanvas {
-  get raw() {
-    return canvas
-  }
+function isLocked(flag) {
+  return !game.user.isGM && !!game.modules.get(LOCK_VIEW_KEY)?.active && !!canvas.scene.getFlag(LOCK_VIEW_KEY, flag)
+}
 
-  pan({x, y, zoom = this.raw.stage.scale.x}) {
-    this.raw.pan({x, y, scale: zoom})
+class FoundryCanvas {
+  pan({x, y}) {
+    canvas.pan({x, y})
   }
 
   zoom(scale) {
-    this.raw.pan({scale})
+    canvas.pan({scale})
   }
 
   get worldTransform() {
-    return this.raw.stage.transform.worldTransform
+    return canvas.stage.transform.worldTransform
   }
 
   screenToWorld({x, y}) {
@@ -31,7 +29,7 @@ class FoundryCanvas {
   // A point of the browser window (clientX, clientY) as a point of the canvas, in the coordinates that its pointer events have
   clientToCanvas(x, y) {
     const point = {x, y}
-    this.raw.app.renderer.events.mapPositionToPoint(point, x, y)
+    canvas.app.renderer.events.mapPositionToPoint(point, x, y)
     return point
   }
 
@@ -39,33 +37,12 @@ class FoundryCanvas {
     return this.worldTransform.apply({x: length, y: 0}).x - this.worldTransform.apply({x: 0, y: 0}).x
   }
 
-  get gridSize() {
-    return this.raw.grid.size
-  }
-
   isZoomAllowed() {
-    if (FoundryUser.isGm) {
-      return true
-    }
-    if (!FoundryModules.isActive(LOCK_VIEW_KEY)) {
-      return true
-    }
-    return !this.raw.scene.getFlag(LOCK_VIEW_KEY, "lockZoom")
+    return !isLocked("lockZoom")
   }
 
   isPanAllowed() {
-    if (FoundryUser.isGm) {
-      return true
-    }
-    if (!FoundryModules.isActive(LOCK_VIEW_KEY)) {
-      return true
-    }
-    return !this.raw.scene.getFlag(LOCK_VIEW_KEY, "lockPan")
-  }
-
-  get ruler() {
-    const layer = canvas && canvas.controls
-    return layer && layer.ruler
+    return !isLocked("lockPan")
   }
 }
 

@@ -35,24 +35,20 @@ function strip(container) {
   if (!rules) return
   for (let i = rules.length - 1; i >= 0; i--) {
     const rule = rules[i]
-    try {
-      if (rule.styleSheet) {
-        // @import: the rules are in a sheet of their own (Foundry's own styles are made of such imports)
-        cleanSheet(rule.styleSheet)
-      } else if (typeof rule.selectorText === "string") {
-        const selectors = splitSelectors(rule.selectorText)
-        const kept = selectors.filter(selector => !selector.includes(":hover"))
-        if (kept.length === 0) {
-          container.deleteRule(i)
-          continue
-        }
-        if (kept.length < selectors.length) rule.selectorText = kept.join(", ")
-        if (rule.cssRules?.length) strip(rule) // nested rules
-      } else if (rule.cssRules?.length) {
-        strip(rule) // @layer, @media, @supports, @container...
+    if (rule.styleSheet) {
+      // @import: the rules are in a sheet of their own (Foundry's own styles are made of such imports)
+      cleanSheet(rule.styleSheet)
+    } else if (rule.selectorText !== undefined) {
+      const selectors = splitSelectors(rule.selectorText)
+      const kept = selectors.filter(selector => !selector.includes(":hover"))
+      if (kept.length === 0) {
+        container.deleteRule(i)
+        continue
       }
-    } catch (e) {
-      // a rule that can't be changed stays as it is
+      if (kept.length < selectors.length) rule.selectorText = kept.join(", ")
+      if (rule.cssRules.length) strip(rule) // nested rules
+    } else if (rule.cssRules?.length) {
+      strip(rule) // @layer, @media, @supports, @container...
     }
   }
 }
@@ -62,15 +58,15 @@ function cleanSheet(sheet) {
   cleaned.add(sheet)
   try {
     strip(sheet)
-  } catch (e) {
-    // a sheet of another site can't be read
+  } catch {
+    // the rules of a sheet from another site can't be read
   }
 }
 
 function cleanNode(node) {
   if (node.nodeType !== Node.ELEMENT_NODE) return
   const elements = node.matches("style, link[rel~='stylesheet']") ? [node] : []
-  elements.push(...(node.querySelectorAll?.("style, link[rel~='stylesheet']") ?? []))
+  elements.push(...node.querySelectorAll("style, link[rel~='stylesheet']"))
   for (const element of elements) {
     if (element.sheet) cleanSheet(element.sheet)
     else
@@ -84,7 +80,7 @@ function cleanNode(node) {
 export function installHoverRemoval() {
   if (observer) return
   for (const sheet of document.styleSheets) cleanSheet(sheet)
-  for (const sheet of document.adoptedStyleSheets ?? []) cleanSheet(sheet)
+  for (const sheet of document.adoptedStyleSheets) cleanSheet(sheet)
   observer = new MutationObserver(mutations => {
     for (const mutation of mutations) mutation.addedNodes.forEach(cleanNode)
   })

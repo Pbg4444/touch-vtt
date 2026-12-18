@@ -1,4 +1,4 @@
-import {MODULE_NAME} from "/scripts/touch-vtt.js"
+import {MODULE_NAME} from "/scripts/ModuleConstants.js"
 import {installUtilityControls} from "/scripts/interface/UtilityControls.js"
 import {applyUiScale} from "/scripts/interface/UiScale.js"
 import {
@@ -371,7 +371,7 @@ function settingDefinitions() {
 
 // Older versions kept the forced value of each setting in a world setting of its own
 function readOldOverride(key) {
-  const stored = game.settings.storage.get("world")?.getSetting?.(`${MODULE_NAME}.${key}`)?.value
+  const stored = game.settings.storage.get("world").getSetting(`${MODULE_NAME}.${key}`)?.value
   if (typeof stored !== "string") return stored
   try {
     return JSON.parse(stored)
@@ -469,63 +469,38 @@ export function registerTouchSettings() {
   Hooks.once("ready", () => applyUiScale())
 
   Hooks.on("renderSettingsConfig", (settingsConfig, settingsElem) => {
-    settingsElem = settingsElem.get?.(0) ?? settingsElem
     if (settingsElem.querySelector("details.touch-vtt-advanced")) return // already done (a partial render)
     const inputOf = definition => settingsElem.querySelector(`[name="${MODULE_NAME}.${definition.key}"]`)
 
-    let paletteForcedGroup = null
-
     // The advanced settings go in a section of their own, at the end, that starts closed
-    const groups = definitions
-      .filter(definition => definition.advanced)
-      .map(definition => inputOf(definition)?.closest(".form-group"))
-      .filter(Boolean)
-    let advanced = null
-    if (groups.length) {
-      advanced = createAdvancedSection("Advanced")
-      groups[0].parentElement.append(advanced)
-      advanced.append(...groups)
-      // The editor of the colors of the palette, right below the setting for the palette
-      const paletteToggle = inputOf({key: TOUCH_COLOR_PALETTE})?.closest(".form-group")
-      if (paletteToggle) {
-        const paletteGroup = createPaletteGroup({
-          forced: isForced(PALETTE_COLORS),
-        })
-        paletteToggle.after(paletteGroup)
-        groups.push(paletteGroup)
-        paletteForcedGroup = isForced(PALETTE_COLORS) ? paletteGroup : null
-      }
-    }
+    const groups = definitions.filter(definition => definition.advanced).map(definition => inputOf(definition).closest(".form-group"))
+    const advanced = createAdvancedSection("Advanced")
+    groups[0].parentElement.append(advanced)
+    advanced.append(...groups)
+    // The editor of the colors of the palette, right below the setting for the palette
+    const paletteGroup = createPaletteGroup({forced: isForced(PALETTE_COLORS)})
+    inputOf({key: TOUCH_COLOR_PALETTE}).closest(".form-group").after(paletteGroup)
+    groups.push(paletteGroup)
 
     // The number fields take what their sliders can't (see wireRange)
     const allowBox = settingsElem.querySelector(`[name="${MODULE_NAME}.${ALLOW_OUT_OF_RANGE}"]`)
-    const isAllowed = () => (allowBox ? allowBox.checked : outOfRangeAllowed())
+    const isAllowed = () => allowBox.checked
     for (const definition of definitions) {
       if (definition.type === "number") replaceRangePicker(inputOf(definition), definition, isAllowed)
     }
     recheckOnAllowChange(allowBox, settingsElem)
 
     // Settings that are forced can't be changed: they are shown as they apply
-    let forcedPresent = false
+    const forcedGroups = []
     for (const definition of definitions) {
       if (!isForced(definition.key)) continue
-      const input = settingsElem.querySelector(`[name="${MODULE_NAME}.${definition.key}"]`)
-      if (!input) continue
-      const lock = el => {
-        if (el.type === "checkbox") {
-          el.classList.add("forced-input")
-          el.addEventListener(
-            "click",
-            e => {
-              e.preventDefault()
-            },
-            true,
-          )
-        } else {
-          el.disabled = true
-        }
+      const input = inputOf(definition)
+      if (input.type === "checkbox") {
+        input.classList.add("forced-input")
+        input.addEventListener("click", e => e.preventDefault(), true)
+      } else {
+        input.disabled = true
       }
-      lock(input)
       input
         .closest(".touch-vtt-range")
         ?.querySelectorAll("input")
@@ -536,29 +511,16 @@ export function registerTouchSettings() {
       if (input.type === "checkbox") input.checked = value === true
       else input.value = value
       input.dispatchEvent(new Event("input"))
+      forcedGroups.push(input.closest(".form-group"))
     }
-    let small = null
-    if (paletteForcedGroup) forcedPresent = true
-    if (forcedPresent) {
-      small = document.createElement("small")
-      small.innerHTML = "Settings marked * are forced by the GM and can't be changed."
-      const target = settingsElem.querySelector(`[data-tab="${MODULE_NAME}"] h2`)
-      if (target) {
-        target.after(small)
-      } else {
-        settingsElem.querySelector(`section[data-tab="${MODULE_NAME}"]`)?.prepend(small)
-      }
+    if (isForced(PALETTE_COLORS)) forcedGroups.push(paletteGroup)
+    let note = null
+    if (forcedGroups.length) {
+      note = document.createElement("small")
+      note.textContent = "Settings marked * are forced by the GM and can't be changed."
+      settingsElem.querySelector(`section[data-tab="${MODULE_NAME}"]`).prepend(note)
     }
 
-    try {
-      const forcedGroups = definitions
-        .filter(definition => isForced(definition.key))
-        .map(definition => inputOf(definition)?.closest(".form-group"))
-        .filter(Boolean)
-      if (paletteForcedGroup) forcedGroups.push(paletteForcedGroup)
-      if (advanced) followSearch(settingsElem, advanced, groups, small, forcedGroups)
-    } catch (e) {
-      console.warn("TouchVTT: the advanced settings don't follow the search", e)
-    }
+    followSearch(settingsElem, advanced, groups, note, forcedGroups)
   })
 }

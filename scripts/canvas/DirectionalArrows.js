@@ -2,17 +2,12 @@ import {wrapMethod} from "/scripts/foundry/LibWrapper.js"
 import {getSetting, DIRECTIONAL_ARROWS_ON, DIRECTIONAL_ARROWS_SETTING, TOKEN_DELETE_BUTTON} from "/scripts/settings/TouchSettings.js"
 
 export function initDirectionalArrows() {
-  if (tokenHudExists()) {
-    const tokenHUDPath = "foundry.applications.hud.TokenHUD"
-    wrapMethod(`${tokenHUDPath}.prototype._onRender`, function (originalMethod, html, ...args) {
-      const superResult = originalMethod(html, ...args)
-      if (areDirectionalArrowsEnabled() && !getActiveToken()?.document?.lockRotation) {
-        injectArrowHtml(this.element)
-      }
-      if (getSetting(TOKEN_DELETE_BUTTON)) injectDeleteButton(this.element)
-      return superResult
-    })
-  }
+  wrapMethod("foundry.applications.hud.TokenHUD.prototype._onRender", function (originalMethod, ...args) {
+    const result = originalMethod(...args)
+    if (getSetting(DIRECTIONAL_ARROWS_SETTING) === DIRECTIONAL_ARROWS_ON && !this.document.lockRotation) injectArrowHtml(this.element)
+    if (getSetting(TOKEN_DELETE_BUTTON)) injectDeleteButton(this.element)
+    return result
+  })
 }
 
 function injectArrowHtml(html) {
@@ -33,8 +28,7 @@ function injectArrowHtml(html) {
 
 // A delete button: one of the buttons of the left column of the HUD, made like the others (so it has their size and their alignment)
 function injectDeleteButton(html) {
-  const token = getActiveToken()
-  if (!token?.document?.canUserModify?.(game.user, "delete")) return
+  if (!canvas.hud.token.document.canUserModify(game.user, "delete")) return
   const button = $(
     `<button type="button" class="control-icon token-delete-button" data-touch-vtt-action="delete" data-tooltip="Delete Token" aria-label="Delete Token">
       <i class="fa-solid fa-trash" inert></i>
@@ -43,10 +37,9 @@ function injectDeleteButton(html) {
   button.on("click", event => {
     event.preventDefault()
     event.stopPropagation()
-    const target = getActiveToken()
-    if (!target?.document?.canUserModify?.(game.user, "delete")) return
+    const document = canvas.hud.token.document
     canvas.hud.token.clear()
-    target.document.delete()
+    document.delete()
   })
   // (the arrows that are added to the columns are positioned, so they don't take part in the order of the buttons)
   $(html).find(".col.left").append(button)
@@ -73,27 +66,8 @@ function addArrow(parent, angle) {
   arrow.on("click", event => {
     event.preventDefault()
     event.stopPropagation()
-    const activeToken = getActiveToken()
-    if (canControl(activeToken)) {
-      activeToken.rotate((angle + 180) % 360)
-    }
+    const token = canvas.hud.token.object
+    if (token._canDrag(game.user)) token.rotate((angle + 180) % 360)
   })
   parent.prepend(arrow)
-}
-
-function tokenHudExists() {
-  const tokenHud = foundry.applications.hud.TokenHUD
-  return typeof tokenHud === "function" && typeof tokenHud.prototype === "object" && typeof tokenHud.prototype._onRender === "function"
-}
-
-function getActiveToken() {
-  return canvas && canvas.hud && canvas.hud.token && canvas.hud.token.object
-}
-
-function areDirectionalArrowsEnabled() {
-  return getSetting(DIRECTIONAL_ARROWS_SETTING) === DIRECTIONAL_ARROWS_ON
-}
-
-function canControl(token) {
-  return token != null && typeof token._canDrag === "function" && token._canDrag()
 }

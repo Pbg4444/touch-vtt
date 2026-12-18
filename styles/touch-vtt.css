@@ -314,49 +314,15 @@ body.touchvtt-using-touch:not(.touchvtt-ui-solid)
 /* The settings of drawings: the content of a window of Foundry's, for the selected drawings and for the defaults of new ones */
 .touch-drawing-panel {
   box-sizing: border-box;
-  z-index: 99;
   display: flex;
   flex-direction: column;
-  width: min(calc(420px * var(--touchvtt-panel-scale, 1)), calc(100vw - 16px));
-  max-height: 90vh;
   pointer-events: auto;
-  background: rgba(0, 0, 0, 0.85);
   color: #eee;
-  border: 1px solid #555;
-  border-radius: 8px;
   font-size: calc(15px * var(--touchvtt-panel-scale, 1));
-}
-/* In a window of its own (the defaults): the window has the frame, the title and the close button */
-.touch-drawing-panel.in-window {
-  position: static;
-  transform: none;
-  width: auto;
-  max-height: none;
-  background: none;
-  border: none;
-  border-radius: 0;
-}
-.touch-drawing-panel.in-window .body {
-  max-height: calc(100vh - 110px);
-}
-.touch-drawing-panel > header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 6px 6px 12px;
-  border-bottom: 1px solid #555;
-  font-weight: bold;
-}
-.touch-drawing-panel .close {
-  flex: none;
-  width: calc(40px * var(--touchvtt-panel-scale, 1));
-  height: calc(40px * var(--touchvtt-panel-scale, 1));
-  margin: 0;
-  padding: 0;
-  line-height: 1;
 }
 .touch-drawing-panel .body {
   overflow-y: auto;
+  max-height: calc(100vh - 110px);
   padding: 4px 12px 10px;
 }
 .touch-drawing-panel details {

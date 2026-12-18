@@ -1,43 +1,21 @@
-import FoundryCanvas from "/scripts/foundry/Canvas.js"
 import Vectors from "/scripts/input/Vectors.js"
-import {idOf} from "/scripts/input/EventUtils.js"
 
 let touchCounter = 0
 
+// A finger on the screen, from the pointerdown that put it there
 class Touch {
-  constructor(event, touch) {
-    this.id = idOf(event)
+  constructor(event) {
+    this.id = event.pointerId
     this.order = ++touchCounter // Landing order. Pointer ids don't tell us which finger came first (they can be reused)
-    this.start = Object.freeze({x: touch.clientX, y: touch.clientY})
-    this.last = this.start
-    this.current = this.last
-    this.clientX = touch.clientX
-    this.clientY = touch.clientY
-    this.screenX = touch.screenX
-    this.screenY = touch.screenY
+    this.start = Object.freeze({x: event.clientX, y: event.clientY})
+    this.current = this.start
     this.target = event.target
-    this.latestEvent = event
-
-    if (canvas.app) {
-      this.world = FoundryCanvas.screenToWorld(this.current) // Position in the world where the user touched
-    }
     this.maxDisplacement = 0 // Farthest this finger has ever been from where it landed (a drag that passed a distance stays passed)
   }
 
-  // How far the finger is from where it landed right now
-  get displacement() {
-    return Vectors.distance(this.start, this.current)
-  }
-
-  get identifier() {
-    return this.id
-  }
-
-  update(event, touch) {
-    this.latestEvent = event
-    this.last = this.current
-    this.current = Object.freeze({x: touch.clientX, y: touch.clientY})
-    this.maxDisplacement = Math.max(this.maxDisplacement, this.displacement)
+  update(event) {
+    this.current = Object.freeze({x: event.clientX, y: event.clientY})
+    this.maxDisplacement = Math.max(this.maxDisplacement, Vectors.distance(this.start, this.current))
   }
 }
 

@@ -1,10 +1,8 @@
 import {dispatchCopy, dispatchModifiedEvent} from "/scripts/input/FakeTouchEvent.js"
 import Vectors from "/scripts/input/Vectors.js"
 import FoundryCanvas from "/scripts/foundry/Canvas.js"
-import Screen from "/scripts/input/Screen.js"
 import {
   getSetting,
-  DEBUG_MODE_SETTING,
   ZOOM_THRESHOLD_SETTING,
   PAN_THRESHOLD_SETTING,
   GESTURE_MODE_SETTING,
@@ -26,12 +24,12 @@ import {toolAllowsSelecting} from "/scripts/placeables/SelectionRules.js"
 // In v14 templates are regions, and a region is hit through its area (its bounding box is much bigger than a cone or a line).
 function isOverPlaceable(placeable, point) {
   // (what Foundry doesn't let be pressed with the tool that is on, for example the drawings with a drawing tool, isn't hovered either)
-  const documentName = placeable.document?.documentName
+  const documentName = placeable.document.documentName
   const kind = documentName === "Drawing" ? "drawing" : documentName === "Region" || documentName === "MeasuredTemplate" ? "template" : null
   if (kind && !toolAllowsSelecting(kind)) return false
   if (usesRegions() && documentName === "Region")
     return (getSetting(SELECT_WITH_ANY_TOOL) || placeable.isInteractable !== false) && regionContainsPoint(placeable, point)
-  const icon = placeable.document?.documentName === "MeasuredTemplate" ? placeable.controlIcon : null
+  const icon = documentName === "MeasuredTemplate" ? placeable.controlIcon : null
   if (!icon) return placeable.bounds.contains(point.x, point.y)
   const width = icon.hitArea?.width ?? icon.width
   const height = icon.hitArea?.height ?? icon.height
@@ -168,9 +166,7 @@ class CanvasTouchPointerEventsManager extends TouchPointerEventsManager {
 
             if (evt.type === "pointerdown" && this.shouldIgnoreNewTouch(evt)) {
               this._ignoredPointers.add(evt.pointerId)
-              if (getSetting(DEBUG_MODE_SETTING)) {
-                debugLog("extra touch " + evt.pointerId + " ignored, a drag is in progress")
-              }
+              debugLog("extra touch " + evt.pointerId + " ignored, a drag is in progress")
             }
             if (this._ignoredPointers.has(evt.pointerId)) {
               return false // releases are handled earlier, in swallowIgnoredPointerEvent()
@@ -182,9 +178,7 @@ class CanvasTouchPointerEventsManager extends TouchPointerEventsManager {
               this.touches[evt.pointerId] == null
             ) {
               this._gestureOnlyPointers.add(evt.pointerId)
-              if (getSetting(DEBUG_MODE_SETTING)) {
-                debugLog("extra touch " + evt.pointerId + " is gesture-only, not sent to Foundry")
-              }
+              debugLog("extra touch " + evt.pointerId + " is gesture-only, not sent to Foundry")
             }
             if (this._gestureOnlyPointers.has(evt.pointerId)) {
               // Moves, releases and cancels of these fingers are handled in swallowIgnoredPointerEvent(), before PIXI sees them
@@ -447,9 +441,7 @@ class CanvasTouchPointerEventsManager extends TouchPointerEventsManager {
       this._gestureOnlyPointers.clear()
       // Last finger up: give gestures back to whoever switched them off (measurement HUD, template tools)
       this.enableGestures()
-      if (getSetting(DEBUG_MODE_SETTING)) {
-        debugLog("enabled gestures")
-      }
+      debugLog("enabled gestures")
     }
     // Lifting a finger used to disable gestures until ALL fingers were up, so pinching again with a new finger while one
     // of the old ones was still down did nothing. We now restart the gestures from the remaining fingers instead: the
@@ -530,8 +522,8 @@ class CanvasTouchPointerEventsManager extends TouchPointerEventsManager {
   // right again at every step of the zoom, which is moving the whole time. So, with the buttons on, they are deselected when a zoom starts.
   releaseForZoom() {
     if (!usesRegions() || !canvas.ready) return
-    if (getSetting(TEMPLATE_BUTTONS) && canvas.regions?.controlled?.length) canvas.regions.releaseAll()
-    if (getSetting(DRAWING_BUTTONS) && canvas.drawings?.controlled?.length) canvas.drawings.releaseAll()
+    if (getSetting(TEMPLATE_BUTTONS) && canvas.regions.controlled.length) canvas.regions.releaseAll()
+    if (getSetting(DRAWING_BUTTONS) && canvas.drawings.controlled.length) canvas.drawings.releaseAll()
   }
 
   calcZoom() {
@@ -594,13 +586,12 @@ class CanvasTouchPointerEventsManager extends TouchPointerEventsManager {
     if (this._panGesture.status === this.GESTURE_STATUSES.ACTIVE) {
       // We anchor the pan to the first finger: panning to the center between the touches is disorienting and creates unwanted movement
       const gain = movementGain(getSetting(PAN_THRESHOLD_SETTING))
-      const anchor = firstTouch.anchor ?? firstTouch.current
       const panCorrection = this.calcPanCorrection(adjustedTransform, {
-        current: amplifyPoint(anchor, firstTouch.current, gain),
+        current: amplifyPoint(firstTouch.anchor, firstTouch.current, gain),
         world: firstTouch.world,
       })
 
-      const centerBefore = FoundryCanvas.screenToWorld(Screen.center)
+      const centerBefore = FoundryCanvas.screenToWorld({x: window.innerWidth / 2, y: window.innerHeight / 2})
       const worldCenter = Vectors.subtract(centerBefore, panCorrection)
 
       FoundryCanvas.pan({x: worldCenter.x, y: worldCenter.y})
@@ -633,10 +624,6 @@ class CanvasTouchPointerEventsManager extends TouchPointerEventsManager {
   gesturesEnabled() {
     return this._gesturesEnabled && !this.useNoGestures()
   }
-}
-
-CanvasTouchPointerEventsManager.init = function init(element) {
-  return new CanvasTouchPointerEventsManager(element)
 }
 
 export default CanvasTouchPointerEventsManager

@@ -54,7 +54,7 @@ export function installUiProximityFocus() {
         setLit(selectors, isNear(selectors, evt))
         for (const selector of selectors) sides.add(document.querySelector(selector))
       }
-      const pressed = evt.target?.closest?.(".faded-ui")
+      const pressed = evt.target.closest(".faded-ui")
       for (const element of document.querySelectorAll(".faded-ui")) {
         if (!sides.has(element)) element.classList.toggle(CLASS, element === pressed)
       }

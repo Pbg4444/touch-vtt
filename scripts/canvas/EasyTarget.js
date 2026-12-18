@@ -33,5 +33,5 @@ function isSelectToolActive() {
 }
 
 function isUnownedToken(mouseInteractionManager, event) {
-  return typeof mouseInteractionManager.can === "function" && !mouseInteractionManager.can("clickLeft", event)
+  return !mouseInteractionManager.can("clickLeft", event)
 }

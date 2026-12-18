@@ -1,53 +1,34 @@
-// Used to dispatch an artificial PointerEvent based on an original one, with optional customized buttons and position offset
-// Starting from v1.13 the original event is not prevented anymore, we only do this as additions where necessary to fix stuff
-
+// Dispatches a pointer event made from another one (a pointer event, or one of PIXI's events), as a mouse with the given buttons.
+// The events that the module makes are marked touchvttTrusted (unless trusted is false), so that its listeners can tell them apart.
 export function dispatchModifiedEvent(
   originalEvent,
   newEventType = originalEvent.type,
   {trusted = true, button = originalEvent.button, buttons = originalEvent.buttons} = {},
-  offset = 0,
 ) {
-  // ?? and not ||: a touch at coordinate 0 (left/top edge) is a valid position, and a PointerEvent has no touches at all
-  const touch = originalEvent.touches?.[0]
-  const mouseEventInitProperties = {
-    clientX: (originalEvent.clientX ?? touch?.clientX) + offset,
-    clientY: (originalEvent.clientY ?? touch?.clientY) + offset,
-    screenX: (originalEvent.screenX ?? touch?.screenX) + offset,
-    screenY: (originalEvent.screenY ?? touch?.screenY) + offset,
-    ctrlKey: originalEvent.ctrlKey || false,
-    altKey: originalEvent.altKey || false,
-    shiftKey: originalEvent.shiftKey || false,
-    metaKey: originalEvent.metaKey || false,
-    button: button,
-    buttons: buttons,
-    relatedTarget: originalEvent.relatedTarget || null,
-    region: originalEvent.region || null,
+  const pointerEvent = new PointerEvent(newEventType, {
+    pointerId: originalEvent.pointerId,
+    pointerType: "mouse",
+    isPrimary: true,
+    clientX: originalEvent.clientX,
+    clientY: originalEvent.clientY,
+    screenX: originalEvent.screenX,
+    screenY: originalEvent.screenY,
+    ctrlKey: originalEvent.ctrlKey,
+    altKey: originalEvent.altKey,
+    shiftKey: originalEvent.shiftKey,
+    metaKey: originalEvent.metaKey,
+    button,
+    buttons,
+    relatedTarget: originalEvent.relatedTarget ?? null,
     detail: 0,
     view: window,
     sourceCapabilities: originalEvent.sourceCapabilities,
     bubbles: true,
     cancelable: true,
     composed: true,
-  }
-
-  const pointerEventInit = {
-    pointerId: originalEvent.pointerId,
-    pointerType: "mouse",
-    isPrimary: true,
-    ...mouseEventInitProperties,
-  }
-
-  var target = originalEvent.nativeEvent ? originalEvent.nativeEvent.target : originalEvent.target
-
-  let pointerEvent
-  if (newEventType.startsWith("mouse")) {
-    pointerEvent = new MouseEvent(newEventType, mouseEventInitProperties)
-  } else {
-    pointerEvent = new PointerEvent(newEventType, pointerEventInit)
-  }
-
+  })
   pointerEvent.touchvttTrusted = trusted
-
+  const target = originalEvent.nativeEvent ? originalEvent.nativeEvent.target : originalEvent.target
   target.dispatchEvent(pointerEvent)
 }
 
@@ -59,7 +40,7 @@ export function dispatchCopy(originalEvent) {
   newEventObject.pointerType = "mouse"
   const newEvent = new originalEvent.constructor(originalEvent.type, newEventObject)
   newEvent.touchvttTrusted = true
-  var target = originalEvent.nativeEvent ? originalEvent.nativeEvent.target : originalEvent.target
+  const target = originalEvent.nativeEvent ? originalEvent.nativeEvent.target : originalEvent.target
 
   target.dispatchEvent(newEvent)
 }

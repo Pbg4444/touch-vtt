@@ -4,7 +4,6 @@ import {getSetting, DRAWING_BUTTONS} from "/scripts/settings/TouchSettings.js"
 import {isTap} from "/scripts/input/TapDetection.js"
 import {wrapMethod} from "/scripts/foundry/LibWrapper.js"
 import {placeButtons, syncScale, cycleDistance} from "/scripts/templates/PlacedTemplateHud.js"
-import {templateButtonScale} from "/scripts/interface/UiScale.js"
 import DrawingPanel from "/scripts/drawings/DrawingPanel.js"
 import PreviewClearHold from "/scripts/placeables/PreviewClearHold.js"
 import {stateFromData, updateFor, readDrawingDefaults, writeDrawingDefaults, distanceToDrawingOutline} from "/scripts/drawings/Drawings.js"
@@ -101,7 +100,7 @@ export default class DrawingHud {
   interceptsSelection() {
     return (
       !!canvas.ready &&
-      !!canvas.drawings?.active &&
+      canvas.drawings.active &&
       !!getSetting(DRAWING_BUTTONS) &&
       game.activeTool !== "text" &&
       toolAllowsSelecting("drawing")
@@ -111,8 +110,8 @@ export default class DrawingHud {
   // In the select tool a press selects (the drag that follows moves the selected drawing). With a drawing tool a press is the start of
   // a shape, so only a tap selects.
   _attachTapListeners() {
-    const view = canvas.app?.view
-    if (!view || this._tapView === view) return
+    const view = canvas.app.view
+    if (this._tapView === view) return
     this._tapView = view
     let down = null
     view.addEventListener(
@@ -149,9 +148,9 @@ export default class DrawingHud {
   _candidatesAt(world) {
     const result = []
     for (const drawing of canvas.drawings.placeables) {
-      if (drawing.destroyed || !drawing.document?.id || drawing.visible === false) continue
+      if (drawing.destroyed || !drawing.document.id || !drawing.visible) continue
       const document = drawing.document
-      if (!document.canUserModify?.(game.user, "update") && !document.canUserModify?.(game.user, "delete")) continue
+      if (!document.canUserModify(game.user, "update") && !document.canUserModify(game.user, "delete")) continue
       // A little more than the drawing itself: a line is thinner than a finger
       const pad = Math.max(Number(document.strokeWidth) / 2 || 0, 12)
       const bounds = drawing.bounds.clone().pad(pad, pad)
@@ -200,7 +199,7 @@ export default class DrawingHud {
   _ownControl(drawing) {
     this._ownSelection = true
     try {
-      controlPlaceable(drawing, "drawings")
+      controlPlaceable(drawing)
     } finally {
       this._ownSelection = false
     }
@@ -209,11 +208,11 @@ export default class DrawingHud {
   // The drawings that these buttons are for: the selected ones that the user may change
   _selected() {
     const layer = canvas.drawings
-    if (!canvas.ready || !layer?.active || !getSetting(DRAWING_BUTTONS)) return []
+    if (!canvas.ready || !layer.active || !getSetting(DRAWING_BUTTONS)) return []
     // (Only something that is dragged or edited counts: a drawing tool leaves a preview of the shape that was not drawn after a tap)
     if (layer.preview?.children?.some(child => child._original || child.previewType === "controls")) return []
     return layer.controlled.filter(
-      drawing => !drawing.destroyed && drawing.document?.id && drawing.document.canUserModify?.(game.user, "update"),
+      drawing => !drawing.destroyed && drawing.document.id && drawing.document.canUserModify(game.user, "update"),
     )
   }
 
@@ -223,7 +222,7 @@ export default class DrawingHud {
       this._hideButtons()
     } else {
       this._ensureElement()
-      const deletable = selected.some(drawing => drawing.document.canUserModify?.(game.user, "delete"))
+      const deletable = selected.some(drawing => drawing.document.canUserModify(game.user, "delete"))
       this._element.querySelector(".delete").hidden = !deletable
       this._element.hidden = false
       if (this._panel) this._syncPanel()
@@ -247,7 +246,7 @@ export default class DrawingHud {
 
   // Follows the drawings while the canvas is panned or zoomed, as long as there is something selected
   _watch() {
-    if (canvas.ready && canvas.drawings?.controlled?.length > 0) {
+    if (canvas.ready && canvas.drawings.controlled.length > 0) {
       if (this._frame == null) {
         this._frame = requestAnimationFrame(() => {
           this._frame = null
@@ -285,9 +284,8 @@ export default class DrawingHud {
     const b = FoundryCanvas.worldToScreen({x: right, y: bottom})
     const outline = [a, {x: b.x, y: a.y}, b, {x: a.x, y: b.y}]
     const origin = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2}
-    const scale = templateButtonScale()
-    const width = element.offsetWidth || 2 * 56 * scale + 12 * scale
-    const height = element.offsetHeight || 56 * scale
+    const width = element.offsetWidth
+    const height = element.offsetHeight
     const {center, edge, below} = placeButtons({
       outline,
       origin,
@@ -340,7 +338,6 @@ export default class DrawingHud {
     const panel = new DrawingPanel({
       state: stateFromData(first.document),
       onChange: (keys, state) => this.apply(updateFor(keys, state)),
-      framed: false,
     })
     this._panel = panel
     this._element.querySelector(".settings").classList.add("active")
@@ -388,9 +385,7 @@ export default class DrawingHud {
   }
 
   delete() {
-    const ids = canvas.drawings.controlled
-      .filter(drawing => drawing.document.canUserModify?.(game.user, "delete"))
-      .map(drawing => drawing.id)
+    const ids = canvas.drawings.controlled.filter(drawing => drawing.document.canUserModify(game.user, "delete")).map(drawing => drawing.id)
     if (ids.length === 0) return
     this.hide()
     canvas.scene.deleteEmbeddedDocuments("Drawing", ids)
@@ -424,13 +419,13 @@ function windowClass(id) {
 
     // The window is a window like any other: moved by its title, closed by its button
     _onClose(options) {
-      super._onClose?.(options)
-      this._onClosed?.()
+      super._onClose(options)
+      this._onClosed()
     }
 
     // Kept on the screen: once it has its height, and whenever a section is opened or closed (the window grows or shrinks)
     _onRender(context, options) {
-      super._onRender?.(context, options)
+      super._onRender(context, options)
       if (!this._toggleWired) {
         this._toggleWired = true
         // (the toggle event of a section doesn't bubble, but it can be caught on the way down)
@@ -485,12 +480,8 @@ export async function openPanelWindow({id, title, panel, anchor, onClosed}) {
  * The settings for new drawings, in the same panel: Foundry 13's "Drawing Configuration" and Foundry 14's palette have the same job.
  */
 let defaultsWindow = null
-let lastDefaultsCall = 0
 
 export async function openDrawingDefaults() {
-  // (A scene control button can call both onClick and onChange, depending on the version: that is one tap)
-  if (Date.now() - lastDefaultsCall < 400) return
-  lastDefaultsCall = Date.now()
   if (defaultsWindow) {
     defaultsWindow.close()
     return
@@ -498,7 +489,6 @@ export async function openDrawingDefaults() {
   const panel = new DrawingPanel({
     state: stateFromData(readDrawingDefaults()),
     onChange: (keys, state) => writeDrawingDefaults(updateFor(keys, state)),
-    framed: false,
   })
   defaultsWindow = await openPanelWindow({
     id: "touch-vtt-drawing-defaults",

@@ -7,28 +7,13 @@ import {openDrawingDefaults} from "/scripts/drawings/DrawingHud.js"
 const FOUNDRY_SETTINGS_TOOLS = new Set(["configure", "togglePalette"])
 
 export function installDrawingToolsControls(menuStructure) {
-  const drawings = menuStructure.drawings
-  if (drawings) {
-    for (const name of Object.keys(drawings.tools)) {
-      if (FOUNDRY_SETTINGS_TOOLS.has(name)) delete drawings.tools[name]
-    }
-  }
+  for (const name of FOUNDRY_SETTINGS_TOOLS) delete menuStructure.drawings.tools[name]
 
   addSceneControlButton(menuStructure, "drawings", {
     name: "touchDrawingDefaults",
     title: "Drawing Defaults",
     icon: "fas fa-sliders",
     button: true,
-    onClick: () => openDrawingDefaults(),
     onChange: () => openDrawingDefaults(),
-  })
-}
-
-// A safety net for the button of a Foundry that adds its palette after the controls have been collected: it is taken away from the
-// drawings controls when they are shown
-export function removeFoundryDrawingSettingsButtons() {
-  if (!canvas.ready || !canvas.drawings?.active) return // the other layers keep their palette
-  document.querySelectorAll("#scene-controls [data-tool]").forEach(button => {
-    if (FOUNDRY_SETTINGS_TOOLS.has(button.dataset.tool)) (button.closest("li") ?? button).remove()
   })
 }

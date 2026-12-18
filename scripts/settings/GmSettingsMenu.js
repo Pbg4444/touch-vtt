@@ -1,5 +1,5 @@
 import {openPaletteEditor} from "/scripts/settings/PaletteEditor.js"
-import {MODULE_NAME, MODULE_DISPLAY_NAME} from "/scripts/touch-vtt.js"
+import {MODULE_NAME, MODULE_DISPLAY_NAME} from "/scripts/ModuleConstants.js"
 import {GM_SETTINGS, ALLOW_OUT_OF_RANGE, buildRows, parseForm, withVersion} from "/scripts/settings/GmSettings.js"
 
 const template = name => `modules/${MODULE_NAME}/templates/${name}`
@@ -34,7 +34,6 @@ export function wireRange(wrapper, isAllowed = () => false) {
 
 // The same in place of Foundry's number field (or slider) of a setting in the settings window
 export function replaceRangePicker(picker, definition, isAllowed) {
-  if (!picker || !definition.range) return null
   const {min, max, step} = definition.range
   const wrapper = document.createElement("div")
   wrapper.className = "touch-vtt-range"
@@ -47,13 +46,12 @@ export function replaceRangePicker(picker, definition, isAllowed) {
   const number = Object.assign(document.createElement("input"), {
     type: "number",
     step: "any",
-    value: Number(picker.value ?? picker.getAttribute("value")),
+    value: Number(picker.value),
   })
   number.name = picker.getAttribute("name")
   number.dataset.lowest = definition.lowest ?? min
   slider.disabled = picker.disabled === true
   wrapper.append(slider, number)
-  picker.parentElement.querySelector(".range-value")?.remove() // older versions: the number beside the slider
   picker.replaceWith(wrapper)
   wireRange(wrapper, isAllowed)
   return wrapper
@@ -61,7 +59,7 @@ export function replaceRangePicker(picker, definition, isAllowed) {
 
 // When values beyond the sliders stop being allowed, the ones that are beyond them are held to the end right away
 export function recheckOnAllowChange(checkbox, root) {
-  checkbox?.addEventListener("change", () => {
+  checkbox.addEventListener("change", () => {
     root.querySelectorAll('.touch-vtt-range input[type="number"]').forEach(number => number.dispatchEvent(new Event("input")))
   })
 }
@@ -133,7 +131,7 @@ function makePanel({id, title, width, rowsTemplates, partTemplate, getRows, save
     }
 
     _onRender(context, options) {
-      super._onRender?.(context, options)
+      super._onRender(context, options)
       enhance(this.element)
     }
   }
@@ -162,20 +160,14 @@ export function createGmSettingsMenu(definitions, getEntries) {
     },
     enhance: element => {
       const allowBox = element.querySelector(`[name="value.${ALLOW_OUT_OF_RANGE}"]`)
-      element.querySelectorAll(".touch-vtt-range").forEach(wrapper => wireRange(wrapper, () => allowBox?.checked === true))
+      element.querySelectorAll(".touch-vtt-range").forEach(wrapper => wireRange(wrapper, () => allowBox.checked))
       recheckOnAllowChange(allowBox, element)
       // The 16 colors of the palettes: the editor works on what the panel holds, and the panel keeps it until it is saved
       element.querySelectorAll(".touch-vtt-palette-gm").forEach(button => {
-        const field = button.closest(".value")?.querySelector('input[type="hidden"]')
+        const field = button.closest(".value").querySelector('input[type="hidden"]')
         button.addEventListener("click", () => {
-          let colors = null
-          try {
-            colors = JSON.parse(field.value)
-          } catch {
-            // the editor starts from the colors of the player
-          }
           openPaletteEditor(button, {
-            startColors: colors,
+            startColors: JSON.parse(field.value),
             title: "Palette colors for all players",
             onChange: next => {
               field.value = JSON.stringify(next)
@@ -193,7 +185,7 @@ export function createGmSettingsMenu(definitions, getEntries) {
  * settings is hidden during a search, unless a forced setting is among the results.
  */
 export function followSearch(root, details, groups, note, forcedGroups = []) {
-  const search = root.querySelector('input[type="search"], input[name="filter"]')
+  const search = root.querySelector('input[type="search"]')
   const hidden = group => getComputedStyle(group).display === "none"
   let userOpen = details.open
   let changing = false
@@ -202,7 +194,7 @@ export function followSearch(root, details, groups, note, forcedGroups = []) {
     else userOpen = details.open
   })
   const refresh = () => {
-    const searching = search ? search.value.trim() !== "" : [...groups, ...forcedGroups].some(hidden)
+    const searching = search.value.trim() !== ""
     const found = groups.some(group => !hidden(group))
     details.hidden = searching && !found
     if (note) note.hidden = searching && !forcedGroups.some(group => !hidden(group))
@@ -213,7 +205,7 @@ export function followSearch(root, details, groups, note, forcedGroups = []) {
     }
   }
   // After Foundry has filtered
-  search?.addEventListener("input", () => requestAnimationFrame(refresh))
+  search.addEventListener("input", () => requestAnimationFrame(refresh))
   const observer = new MutationObserver(refresh)
   for (const group of new Set([...groups, ...forcedGroups]))
     observer.observe(group, {

@@ -9,7 +9,6 @@ import {
   hudLayerPaths,
   templateLayer,
   templatePlaceablePath,
-  templateControlsGroup,
   templateHook,
   templateContainsPoint,
   distanceToEdge,
@@ -32,33 +31,27 @@ import PreviewClearHold from "/scripts/placeables/PreviewClearHold.js"
 import {templateButtonScale, applyButtonScale} from "/scripts/interface/UiScale.js"
 
 const HUD_ID = "touch-placed-template-hud"
-// Sizes in px that go with the stylesheet. They are multiplied by the scale of the buttons (see syncScale)
-let MARGIN = 12 // between the template and the HUD
-const DEFAULT_COLOR = "#ff0000"
-let BUTTONS_HEIGHT = 56
-let PALETTE_WIDTH = 222 // 4 swatches of 44px, 3 gaps of 8px, padding and border
-let PALETTE_HEIGHT = 222
+// Sizes in px that go with the stylesheet, before they are multiplied by the scale of the buttons (see syncScale)
+const MARGIN_SIZE = 12 // between the template and the HUD
+const PALETTE_SIZE = 222 // 4 swatches of 44px, 3 gaps of 8px, padding and border
+let MARGIN = MARGIN_SIZE
+let PALETTE_WIDTH = PALETTE_SIZE
+let PALETTE_HEIGHT = PALETTE_SIZE
 
 const SAFE = 8 // px kept free at the edges of the screen
-const ICON_HALF = 24 // half the size of a template's control icon, when its real bounds can't be read
+const ICON_HALF = 24 // half the size of a template's control icon: the place that was tapped, and regions (no control icon), get a box of that size
 const MOVE_WAIT = 1500 // ms to wait for the update of a moved template (the buttons stay away until it has arrived)
-let BUTTON_SIZE = 56
-let BUTTON_GAP = 12
 
 export function syncScale() {
   applyButtonScale()
   const scale = templateButtonScale()
-  MARGIN = 12 * scale
-  BUTTONS_HEIGHT = BUTTON_SIZE = 56 * scale
-  BUTTON_GAP = 12 * scale
-  PALETTE_WIDTH = PALETTE_HEIGHT = 222 * scale
+  MARGIN = MARGIN_SIZE * scale
+  PALETTE_WIDTH = PALETTE_HEIGHT = PALETTE_SIZE * scale
 }
 
-// The color of a template as #rrggbb (the document holds a string in older versions and a Color in newer ones)
+// The color of a template as #rrggbb (the document holds a Color, or nothing)
 function templateColor(document) {
-  const color = rawTemplateColor(document)
-  const css = typeof color === "string" ? color : color?.css
-  return /^#[0-9a-f]{6}$/i.test(css ?? "") ? css : DEFAULT_COLOR
+  return rawTemplateColor(document)?.css ?? "#ff0000"
 }
 
 // Does an update move a template? v13 templates have a position. A region's position is in its shapes, which our own rotation changes too
@@ -85,7 +78,6 @@ const clamp = (value, min, max) => Math.min(Math.max(value, min), max)
 
 // The points of a shape (PIXI.Circle, Rectangle or Polygon), in its own coordinates
 function shapePoints(shape, steps = 48) {
-  if (!shape) return null
   if (Array.isArray(shape.points)) {
     const points = []
     for (let i = 0; i + 1 < shape.points.length; i += 2) points.push({x: shape.points[i], y: shape.points[i + 1]})
@@ -267,7 +259,7 @@ export default class PlacedTemplateHud {
     for (const hook of hudHooks("delete")) Hooks.on(hook, () => setTimeout(() => this.refresh(), 0))
     for (const hook of hudHooks("update"))
       Hooks.on(hook, (document, changes) => {
-        if (this._pendingMove?.id === document.id && isMove(document, changes ?? {})) {
+        if (this._pendingMove?.id === document.id && isMove(document, changes)) {
           this._pendingMove = null
           this._hold.updateArrived()
         }
@@ -286,8 +278,8 @@ export default class PlacedTemplateHud {
   // A press on a source button, or a tap anywhere on a template's area, selects THAT template. Foundry gives the press to whatever is on
   // top at that spot, which can be another template overlapping it, so it's refused (see init) and we choose (see selectAt).
   _attachTapListeners() {
-    const view = canvas.app?.view
-    if (!view || this._tapView === view) return
+    const view = canvas.app.view
+    if (this._tapView === view) return
     this._tapView = view
     let down = null
     view.addEventListener(
@@ -334,7 +326,7 @@ export default class PlacedTemplateHud {
       !!templateLayer() &&
       !!getSetting(TEMPLATE_BUTTONS) &&
       templateModeActive() &&
-      !this._templateManager?._touchMode &&
+      !this._templateManager._touchMode &&
       toolAllowsSelecting("template")
     )
   }
@@ -355,7 +347,7 @@ export default class PlacedTemplateHud {
   _ownControl(template) {
     this._own = true
     try {
-      if (usesRegions()) controlPlaceable(template, templateControlsGroup())
+      if (usesRegions()) controlPlaceable(template)
       else template.control({releaseOthers: true})
     } finally {
       this._own = false
@@ -366,8 +358,8 @@ export default class PlacedTemplateHud {
   _iconDistance(template, point) {
     const icon = template.controlIcon
     if (!icon?.visible) return null
-    const b = icon.getBounds?.()
-    if (!b || !(b.width > 0) || point.x < b.x || point.x > b.x + b.width || point.y < b.y || point.y > b.y + b.height) return null
+    const b = icon.getBounds()
+    if (point.x < b.x || point.x > b.x + b.width || point.y < b.y || point.y > b.y + b.height) return null
     return Math.hypot(point.x - (b.x + b.width / 2), point.y - (b.y + b.height / 2))
   }
 
@@ -377,7 +369,7 @@ export default class PlacedTemplateHud {
     const world = FoundryCanvas.screenToWorld(point)
     const found = []
     for (const template of templateLayer().placeables) {
-      if (template.destroyed || !template.document?.id || template.visible === false) continue
+      if (template.destroyed || !template.document.id || !template.visible) continue
       const permissions = this.permissions(template)
       if (!permissions.modify && !permissions.delete) continue
       const iconDistance = this._iconDistance(template, point)
@@ -420,12 +412,12 @@ export default class PlacedTemplateHud {
     const layers = canvas.ready ? hudLayers() : []
     if (layers.length === 0) return null
     if (!getSetting(TEMPLATE_BUTTONS)) return null
-    if (this._templateManager?._touchMode) return null // a pre-made template is being placed
+    if (this._templateManager._touchMode) return null // a pre-made template is being placed
     if (layers.some(layer => layer.preview?.children?.length > 0)) return null
     const controlled = layers.flatMap(layer => layer.controlled)
     if (controlled.length !== 1) return null
     const template = controlled[0]
-    if (!template || template.destroyed || !template.document?.id) return null
+    if (template.destroyed || !template.document.id) return null
     const pending = this._pendingMove
     if (pending && pending.id === template.document.id) {
       if (Date.now() - pending.time < MOVE_WAIT) return null
@@ -437,8 +429,8 @@ export default class PlacedTemplateHud {
   permissions(template) {
     const document = template.document
     return {
-      modify: !!document.canUserModify?.(game.user, "update"),
-      delete: !!document.canUserModify?.(game.user, "delete"),
+      modify: document.canUserModify(game.user, "update"),
+      delete: document.canUserModify(game.user, "delete"),
     }
   }
 
@@ -529,18 +521,11 @@ export default class PlacedTemplateHud {
       origin = toScreen(regionOrigin(template))
       outline = regionOutline(template)?.map(toScreen) ?? null
     } else {
-      const hasOrigin = Number.isFinite(document.x) && Number.isFinite(document.y)
-      origin = hasOrigin
-        ? toScreen({x: document.x, y: document.y})
-        : {
-            x: (topLeft.x + bottomRight.x) / 2,
-            y: (topLeft.y + bottomRight.y) / 2,
-          }
-      const local = shapePoints(template.shape)
-      outline = hasOrigin && local ? local.map(point => toScreen({x: document.x + point.x, y: document.y + point.y})) : null
+      origin = toScreen({x: document.x, y: document.y})
+      outline = shapePoints(template.shape)?.map(point => toScreen({x: document.x + point.x, y: document.y + point.y})) ?? null
     }
     outline ??= [topLeft, {x: bottomRight.x, y: topLeft.y}, bottomRight, {x: topLeft.x, y: bottomRight.y}]
-    const iconBounds = template.controlIcon?.getBounds?.()
+    const iconBounds = template.controlIcon?.getBounds()
     const icon =
       iconBounds && iconBounds.width > 0 && iconBounds.height > 0
         ? {
@@ -556,9 +541,9 @@ export default class PlacedTemplateHud {
             bottom: origin.y + ICON_HALF,
           }
     const pointed = isPointedTemplate(template) // these start at their source, and can point anywhere
-    const buttons = [...element.querySelectorAll(".buttons > .control-icon")].filter(button => !button.hidden).length || 2
-    const width = element.offsetWidth || buttons * BUTTON_SIZE + (buttons - 1) * BUTTON_GAP
-    const height = element.offsetHeight || BUTTONS_HEIGHT
+    // (the buttons are shown before they are placed, so they have their size)
+    const width = element.offsetWidth
+    const height = element.offsetHeight
     // By default the buttons are next to the source of the template: its source button, or in v14 the point that was tapped. With the
     // setting on they are at the edge of its area instead.
     const atEdge = !!getSetting(TEMPLATE_BUTTONS_AT_EDGE)

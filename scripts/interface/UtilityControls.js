@@ -13,7 +13,7 @@ export function installUtilityControls() {
   if (!buttons.length) return
   controls.append(...buttons)
 
-  document.getElementById("scene-controls")?.before(controls)
+  document.getElementById("scene-controls").before(controls)
 }
 
 // What a button does when it is pressed. A tap on a button leaves it hovered in the browser until something else is tapped (a hover that no
@@ -74,7 +74,7 @@ function undoButton() {
   onPress(element, () => {
     // Foundry ignores the keybindings while an input has the keyboard focus (KeyboardManager#hasFocus). A tap that is held back from the
     // browser (see onPress) doesn't move the focus away from, say, the chat input, as a click on a button would: so it is taken off by hand.
-    if (game.keyboard?.hasFocus) document.activeElement?.blur?.()
+    if (game.keyboard.hasFocus) document.activeElement.blur()
     const init = {
       key: "z",
       code: "KeyZ",

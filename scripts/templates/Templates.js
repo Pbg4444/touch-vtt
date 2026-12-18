@@ -24,10 +24,6 @@ function templateDocumentName() {
   return usesRegions() ? "Region" : "MeasuredTemplate"
 }
 
-export function templateControlsGroup() {
-  return usesRegions() ? "regions" : "templates"
-}
-
 // The hooks that tell us about the selection, change or removal of a placed template ("controlMeasuredTemplate", "controlRegion"...)
 export function templateHook(action) {
   return `${action}${templateDocumentName()}`
@@ -36,16 +32,16 @@ export function templateHook(action) {
 // Regions that are not templates (a teleporter, a trigger...) get the color and delete buttons too. In v13 they are on the Region layer next
 // to the template layer, in v14 they are the same regions as the templates, drawn with Measured Template Mode off.
 export function isRegion(placeable) {
-  return (placeable?.document ?? placeable)?.documentName === "Region"
+  return (placeable.document ?? placeable).documentName === "Region"
 }
 
 export function isNormalRegion(placeable) {
-  return isRegion(placeable) && !(usesRegions() && canvas.regions?.templateMode)
+  return isRegion(placeable) && !(usesRegions() && canvas.regions.templateMode)
 }
 
 // The layers that the buttons of placed templates and regions are for, and the hooks of their placeables
 export function hudLayers() {
-  return (usesRegions() ? [canvas.regions] : [canvas.templates, canvas.regions]).filter(Boolean)
+  return usesRegions() ? [canvas.regions] : [canvas.templates, canvas.regions]
 }
 
 export function hudHooks(action) {
@@ -60,7 +56,7 @@ export function hudLayerPaths() {
 // templates only make sense for the latter, and the only thing that tells them apart is Measured Template Mode (on by default
 // for players, a toggle in the controls of the Region layer for the GM).
 export function templateModeActive() {
-  return !usesRegions() || !!canvas.regions?.templateMode
+  return !usesRegions() || canvas.regions.templateMode
 }
 
 // The preview of a pre-made template that is being placed (a spell, an item...) as opposed to a template that is dragged out by hand: the
@@ -68,18 +64,15 @@ export function templateModeActive() {
 // that is made without the id of a document, outside of its own workflows; the clone of a dragged region is one for a moment too)
 export function isPlacementPreview(preview) {
   if (!usesRegions()) return false
-  const context = canvas.regions?._placementContext
-  return context?.preview === preview || preview?._previewType === "api"
+  return canvas.regions._placementContext?.preview === preview || preview._previewType === "api"
 }
 
 // The area of a region in world coordinates, as the points of its biggest polygon. (A region can be made of any number of shapes, with holes)
 export function regionOutline(region) {
-  const polygons = region?.document?.polygons ?? region?.polygons ?? []
   let best = null
   let bestSize = -1
-  for (const polygon of polygons) {
-    const points = polygon?.points
-    if (!points || points.length < 6) continue
+  for (const {points} of region.document.polygons) {
+    if (points.length < 6) continue
     let minX = Infinity,
       minY = Infinity,
       maxX = -Infinity,
@@ -105,18 +98,15 @@ export function regionOutline(region) {
 // The point that a region is placed at / pointed from: the origin of its first shape if it has one (circles, cones, lines...),
 // the middle of its bounds otherwise (emanations are around a token and have no origin of their own)
 export function regionOrigin(region) {
-  const shape = region?.document?.shapes?.[0]
+  const shape = region.document.shapes[0]
   if (Number.isFinite(shape?.x) && Number.isFinite(shape?.y)) return {x: shape.x, y: shape.y}
-  const bounds = region?.bounds
-  return bounds ? {x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2} : {x: 0, y: 0}
+  const bounds = region.bounds
+  return {x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2}
 }
 
-// Does a region's area contain this point of the canvas? (RegionDocument#testPoint is what Region#testPoint, deprecated since 13, calls: with the
-// bottom of the region as the elevation, and the point and elevation given in both of the ways it has been asked for)
+// Does a region's area contain this point of the canvas? (Tested at the bottom of the region, so that its elevation always fits)
 export function regionContainsPoint(region, point) {
-  const {bottom, top} = region.document.elevation
-  const elevation = bottom ?? Math.min(top ?? 0, 0)
-  return region.document.testPoint({x: point.x, y: point.y, elevation}, elevation)
+  return region.document.testPoint({x: point.x, y: point.y, elevation: region.document.elevation.bottom})
 }
 
 // Does the area of a region contain this point of the canvas (in world coordinates)? Only v14 selects templates by their area: in v13
@@ -146,11 +136,9 @@ export function distanceToSegment(point, ax, ay, bx, by) {
 // How far a point is from the outline of a region: its real edge, not the edge of the rectangle around it (a circle or a cone is
 // far from the sides of that rectangle, and a tap on its edge is a tap on that region)
 export function distanceToRegionOutline(region, point) {
-  const polygons = region?.document?.polygons ?? region?.polygons ?? []
   let best = Infinity
-  for (const polygon of polygons) {
-    const points = polygon?.points
-    if (!points || points.length < 4) continue
+  for (const {points} of region.document.polygons) {
+    if (points.length < 4) continue
     for (let i = 0; i + 1 < points.length; i += 2) {
       const j = (i + 2) % points.length
       best = Math.min(best, distanceToSegment(point, points[i], points[i + 1], points[j], points[j + 1]))
@@ -162,16 +150,15 @@ export function distanceToRegionOutline(region, point) {
 // Can a template or region be turned around? Not circles and rectangles (nor shapes that look the same after any rotation: rings...)
 export function canRotateTemplate(template) {
   if (isRegion(template)) {
-    const shapes = template?.document?.shapes ?? []
-    return shapes.some(shape => !["rectangle", "circle"].includes(shape.type) && shape.hasRotationalSymmetry !== true)
+    return template.document.shapes.some(shape => !["rectangle", "circle"].includes(shape.type) && shape.hasRotationalSymmetry !== true)
   }
-  return !["circle", "rect"].includes(template?.document?.t)
+  return !["circle", "rect"].includes(template.document.t)
 }
 
 // Cones and lines start at their origin and can point anywhere, so the buttons stay close to that origin instead of the middle of the area
 export function isPointedTemplate(template) {
-  if (isRegion(template)) return (template?.document?.shapes ?? []).some(shape => ["cone", "line"].includes(shape.type))
-  return ["cone", "ray"].includes(template?.document?.t)
+  if (isRegion(template)) return template.document.shapes.some(shape => ["cone", "line"].includes(shape.type))
+  return ["cone", "ray"].includes(template.document.t)
 }
 
 // The color of a template, as the document holds it

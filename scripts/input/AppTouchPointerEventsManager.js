@@ -25,7 +25,7 @@ class AppTouchPointerEventsManager extends TouchPointerEventsManager {
       case 3:
       case 4:
         if (this.gesturesEnabled()) {
-          this.handleMultiFingerScroll(event)
+          this.handleMultiFingerScroll()
         }
         break
       default:
@@ -62,10 +62,6 @@ class AppTouchPointerEventsManager extends TouchPointerEventsManager {
     }
     return found
   }
-}
-
-AppTouchPointerEventsManager.init = function init(element) {
-  return new AppTouchPointerEventsManager(element)
 }
 
 export default AppTouchPointerEventsManager
