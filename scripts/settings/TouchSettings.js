@@ -29,6 +29,7 @@ export const DIRECTIONAL_ARROWS_SETTING = "directionalArrows"
 export const DIRECTIONAL_ARROWS_OFF = "off"
 export const DIRECTIONAL_ARROWS_ON = "on"
 export const TOKEN_DELETE_BUTTON = "tokenDeleteButton"
+export const WAYPOINT_TAP = "waypointTap"
 
 export const TEMPLATE_BUTTONS = "templateButtons"
 export const DRAWING_BUTTONS = "drawingButtons"
@@ -152,6 +153,13 @@ function settingDefinitions() {
       default: true,
       name: "Token delete button",
       hint: "A delete button in the token HUD",
+    },
+    {
+      key: WAYPOINT_TAP,
+      type: "boolean",
+      default: false,
+      name: "Tap to add waypoints",
+      hint: "While you drag a token, a tap with another finger adds a waypoint where the token is (instead of starting a pinch)",
     },
 
     // Templates and drawings

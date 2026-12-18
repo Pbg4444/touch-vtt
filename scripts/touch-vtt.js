@@ -23,7 +23,6 @@ import {
 import {templateLayer} from "/scripts/templates/Templates.js"
 import {MeasuredTemplateManager} from "/scripts/templates/MeasuredTemplateManagement.js"
 import {callbackForSnapToGrid, installSnapSuppression, installSnapToGrid} from "/scripts/canvas/SnapToGridTool.js"
-import {installWaypointButton, installWaypointPress} from "/scripts/canvas/Waypoints.js"
 import {callbackForEasyTarget} from "/scripts/canvas/EasyTarget.js"
 import {initDirectionalArrows} from "/scripts/canvas/DirectionalArrows.js"
 import {installHoverRemoval} from "/scripts/interface/RemoveHover.js"
@@ -51,8 +50,6 @@ let canvasLongPressTimeout = null
 let canvasTouchPointerEventsManager = null
 const measuredTemplateManager = new MeasuredTemplateManager()
 let windowAppAdapter = null
-// The mouse interaction manager of the touch drag that is running, if any
-const touchDragOwner = () => canvasTouchPointerEventsManager?._touchDragOwner
 let _usingTouch = false
 
 // Registered at module load, before PIXI's own window listeners, so that it never sees what these stop
@@ -91,7 +88,6 @@ Hooks.on("getSceneControlButtons", controls => {
   if (getSetting(CORE_FUNCTIONALITY)) {
     installDrawingToolsControls(controls)
     installSnapToGrid(controls)
-    installWaypointButton(controls, touchDragOwner)
   }
 })
 
@@ -118,7 +114,6 @@ Hooks.once("init", () => {
     }
 
     initDirectionalArrows()
-    installWaypointPress(touchDragOwner)
     installSnapSuppression()
     measuredTemplateManager.initMeasuredTemplateManagement()
 
