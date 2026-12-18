@@ -1,27 +1,35 @@
+import {wrapMethod} from "/scripts/foundry/LibWrapper.js"
+
+let ownSelection = false
+
 /**
- * Selects a placeable and releases the others. With a drawing tool active Foundry doesn't allow it (Drawing#_canControl wants the select
- * or the text tool), so the select tool is on for the moment of the selection and the drawing tool right back on. (SceneControls#activate
- * is async, but it assigns the tool before its first await, which is what game.activeTool and _canControl read.) If the selection doesn't
- * survive that, the select tool stays on. Returns whether the placeable is selected.
+ * Selects a placeable and releases the others, whatever tool is on: the tool stays as it is. Foundry only lets the tools that select do it
+ * (13: Drawing#_canControl wants the select or the text tool; 14: PlaceableObject#control wants the placeable to be interactable, and
+ * _canControl a tool with `control`), so for this selection those checks are left out (see installControlPlaceable): only the right to
+ * change the placeable counts. Returns whether the placeable is selected.
  */
 export function controlPlaceable(placeable) {
-  placeable.control({releaseOthers: true})
-  if (placeable.controlled) return true
-  const tool = game.activeTool
-  if (tool === "select") return false
-  const control = ui.controls.control.name
-  ui.controls.activate({control, tool: "select"})
-  placeable.control({releaseOthers: true})
-  if (!placeable.controlled) {
-    ui.controls.activate({control, tool})
-    return false
-  }
-  ui.controls.activate({control, tool})
-  if (!placeable.controlled) {
-    ui.controls.activate({control, tool: "select"})
-    placeable.control({releaseOthers: true})
+  ownSelection = true
+  try {
+    placeable.control({releaseOthers: true, force: true}) // (force: 14 doesn't ask whether it is interactable)
+  } finally {
+    ownSelection = false
   }
   return placeable.controlled
+}
+
+// At "init", before the placeables are drawn
+export function installControlPlaceable() {
+  for (const placeable of ["Drawing", "Region"]) {
+    wrapMethod(
+      `foundry.canvas.placeables.${placeable}.prototype._canControl`,
+      function (callOriginal, user, event) {
+        if (ownSelection) return this.layer.active && !this.isPreview && this.document.canUserModify(user, "update")
+        return callOriginal(user, event)
+      },
+      "MIXED",
+    )
+  }
 }
 
 /**
