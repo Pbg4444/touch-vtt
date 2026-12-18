@@ -2,11 +2,17 @@ import AppTouchPointerEventsManager from "/scripts/input/AppTouchPointerEventsMa
 import {dispatchModifiedEvent} from "/scripts/input/FakeTouchEvent.js"
 import {getSetting, DISABLE_DRAGDROP, DOUBLE_TAP_DISTANCE} from "/scripts/settings/TouchSettings.js"
 
+// Windows, and the parts of the interface that scroll like them: the docked sidebar and the chat shown while it is collapsed (they
+// have no window frame, so no .application class)
+const WINDOWS = ".app, .application, #sidebar, #chat-notifications"
+
 // Touches in windows are the module's (scrolling them is in AppTouchPointerEventsManager). Only while the module is on (the
 // stylesheet is there either way): the items of the sidebar directories get a handle to drag them by
 const appStyle = `
 /* Also on what is inside, or Chromium still scrolls the lists of windows itself */
-.app, .app *, .application, .application * {
+${WINDOWS.split(", ")
+  .flatMap(selector => [selector, `${selector} *`])
+  .join(", ")} {
   touch-action: none;
 }
 
@@ -56,7 +62,7 @@ class WindowAppAdapter {
     const dragDrop = !getSetting(DISABLE_DRAGDROP)
     if (dragDrop) import("/scripts/input/DragDropTouch.js") // (touch drag and drop polyfill)
 
-    this.touchManager = new AppTouchPointerEventsManager(".app, .application", {dragDrop})
+    this.touchManager = new AppTouchPointerEventsManager(WINDOWS, {dragDrop})
     this.installDoubleTap()
   }
 
@@ -65,7 +71,7 @@ class WindowAppAdapter {
   installDoubleTap() {
     let lastTap = null // {x, y, time}
     let touched = false // (the last click in a window was a tap)
-    const inWindow = evt => evt.target.closest(".app, .application")
+    const inWindow = evt => evt.target.closest(WINDOWS)
     document.body.addEventListener(
       "dblclick",
       evt => {
