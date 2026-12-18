@@ -12,13 +12,14 @@ import {
   TEMPLATE_BUTTONS,
   DRAWING_BUTTONS,
   SELECT_WITH_ANY_TOOL,
+  WAYPOINT_TAP,
 } from "/scripts/settings/TouchSettings.js"
 import TouchPointerEventsManager from "/scripts/input/TouchPointerEventsManager.js"
 import {debugLog} from "/scripts/interface/Debug.js"
 import {usesRegions, regionContainsPoint} from "/scripts/templates/Templates.js"
 import {startSensitivity, movementGain, amplifyPoint, amplifyScale} from "/scripts/input/Sensitivity.js"
 import {toolAllowsSelecting} from "/scripts/placeables/SelectionRules.js"
-import {addDragWaypoint, WAYPOINT_TOOL} from "/scripts/canvas/Waypoints.js"
+import {addDragWaypoint, isTokenDrag} from "/scripts/canvas/Waypoints.js"
 
 // Is a point of the canvas on a placeable, for hovering it? A v13 template only through its source button, a v14 region through its
 // area (not its bounding box). What the tool that is on can't press isn't hovered either.
@@ -229,20 +230,21 @@ class CanvasTouchPointerEventsManager extends TouchPointerEventsManager {
     return !!touch && touch.maxDisplacement >= getSetting(DRAG_PROTECT_DISTANCE)
   }
 
-  // A new finger is ignored while a touch drag is running that has gone far enough to be deliberate (otherwise it is a pinch or a pan)
+  // A new finger is ignored while a touch drag is running that has gone far enough to be deliberate (otherwise it is a pinch or a pan).
+  // With "Tap to add waypoints" a token drag ignores them from its start: their taps are its waypoints.
   shouldIgnoreNewTouch(evt) {
     return (
       evt.pointerType === "touch" &&
       this.touchIds.length === 1 &&
       this.touches[evt.pointerId] == null &&
       this._touchDragActive &&
-      this.hasPrimaryTouchMovedFar()
+      (this.hasPrimaryTouchMovedFar() || (getSetting(WAYPOINT_TAP) && isTokenDrag(this._touchDragOwner)))
     )
   }
 
-  // Our own buttons on the canvas, and the waypoint button (it is for a finger that drags), are never locked
+  // Our own buttons on the canvas are never locked
   isTouchHud(target) {
-    return !!target?.closest?.(`#touch-measured-template-hud, #touch-placed-template-hud, [data-tool="${WAYPOINT_TOOL}"]`)
+    return !!target?.closest?.("#touch-measured-template-hud, #touch-placed-template-hud")
   }
 
   // A finger that lands on the interface while one is on the canvas. (`isPrimary` is false when the browser also knows of another
@@ -349,7 +351,7 @@ class CanvasTouchPointerEventsManager extends TouchPointerEventsManager {
       // A quick tap of another finger while a token is dragged adds a waypoint where the token is
       const down = this._ignoredDowns.get(evt.pointerId)
       const tap = down && evt.timeStamp - down.time < 500 && Math.hypot(evt.clientX - down.x, evt.clientY - down.y) < 15
-      if (evt.type === "pointerup" && tap && this._touchDragActive) addDragWaypoint(this._touchDragOwner)
+      if (evt.type === "pointerup" && tap && this._touchDragActive && getSetting(WAYPOINT_TAP)) addDragWaypoint(this._touchDragOwner)
     }
     this._ignoredDowns.delete(evt.pointerId)
     this._ignoredPointers.delete(evt.pointerId)
