@@ -294,66 +294,40 @@ export default class PlacedTemplateHud {
     return Math.hypot(point.x - (b.x + b.width / 2), point.y - (b.y + b.height / 2))
   }
 
-  // The templates that a press at a point of the screen can mean, in the order of preference:
-  //  - those whose source button is under it, the nearest button first (that is what the press means for Foundry too)
-  //  - then (v14 only) those whose area holds it, the smallest first (that is also the order of the cycling: the pick of a tap that
-  //    isn't a repeat is the one with the nearest edge, see selectAt)
-  _candidatesAt(point, {iconOnly = false} = {}) {
-    const layer = templateLayer()
+  // The templates that a press at a point of the screen can mean, the nearest first: those whose source button is under it (nearest
+  // button first), then for v14 those whose area holds it (nearest edge first)
+  _templatesAt(point, {iconOnly = false} = {}) {
     const world = FoundryCanvas.screenToWorld(point)
-    const result = []
-    for (const template of layer.placeables) {
+    const found = []
+    for (const template of templateLayer().placeables) {
       if (template.destroyed || !template.document?.id || template.visible === false) continue
       const permissions = this.permissions(template)
       if (!permissions.modify && !permissions.delete) continue
       const iconDistance = this._iconDistance(template, point)
       if (iconDistance == null && (iconOnly || !templateContainsPoint(template, world))) continue
-      const bounds = template.bounds
-      result.push({
-        template, iconDistance, size: (bounds?.width ?? 0) * (bounds?.height ?? 0),
-        edge: usesRegions() ? distanceToRegionOutline(template, world) : bounds ? distanceToEdge(bounds, world) : Infinity,
-      })
+      const edge = iconDistance ?? (usesRegions() ? distanceToRegionOutline(template, world) : distanceToEdge(template.bounds, world))
+      found.push({template, edge, source: iconDistance != null})
     }
-    result.sort((a, b) => {
-      if (a.iconDistance != null || b.iconDistance != null) {
-        return (a.iconDistance ?? Infinity) - (b.iconDistance ?? Infinity)
-      }
-      return a.size - b.size
-    })
-    return {world, candidates: result}
+    found.sort((a, b) => (b.source - a.source) || (a.edge - b.edge))
+    return {world, found}
   }
 
-  /**
-   * Selects what a press (or tap) at a point of the screen means, see _candidatesAt. Areas overlap all the time (a big spell's area with
-   * a small one inside, a token's aura...), so a tap on the same spot again, while the smallest one is selected, moves on to the next
-   * bigger one, and after the last one back to the first. "The same spot" is a small part of the double tap distance (see
-   * cycleDistance). A source button is always itself.
-   */
+  // Selects what a press (or tap) at a point of the screen means: the nearest template there, and if one of them is selected already,
+  // the next one after it (so that a tap that is on a selected template moves on through what overlaps there). A source button is always itself.
   selectAt(point, {iconOnly = false} = {}) {
     const layer = templateLayer()
     if (!this.interceptsSelection() || !layer?.active) return
     // (With a drawing tool a tap leaves a preview of the shape that wasn't drawn: that is not something that is dragged or drawn)
     const busy = layer.preview?.children?.some(child => !usesRegions() || child._previewType !== "creation")
-    if (busy) return null
-    const {candidates, world} = this._candidatesAt(point, {iconOnly})
-    if (candidates.length === 0) return
-    const controlled = layer.controlled
-    let index = 0
-    if (candidates[0].iconDistance == null) {
-      const current = controlled.length === 1 ? candidates.findIndex(c => c.template === controlled[0]) : -1
-      const nearSame = this._lastTap && Math.hypot(point.x - this._lastTap.x, point.y - this._lastTap.y) <= cycleDistance()
-      if (current >= 0 && nearSame) {
-        index = (current + 1) % candidates.length
-      } else {
-        // A tap that isn't a repeat is for the one whose edge is the nearest (the smallest, if that is a tie)
-        index = candidates.reduce((best, c, i) => c.edge < candidates[best].edge ? i : best, 0)
-      }
-    }
-    if (!iconOnly) this._lastTap = {x: point.x, y: point.y}
-    const target = candidates[index].template
+    if (busy) return
+    const {found, world} = this._templatesAt(point, {iconOnly})
+    if (found.length === 0) return
+    const current = layer.controlled.length === 1 ? found.findIndex(entry => entry.template === layer.controlled[0]) : -1
+    const chosen = found[0].source || current < 0 ? found[0] : found[(current + 1) % found.length]
+    const target = chosen.template
     // Where the template was tapped: the buttons go there (a source button is its own place, and has no tapped point)
-    this._pressed = iconOnly || candidates[index].iconDistance != null ? null : {template: target, x: world.x, y: world.y}
-    if (controlled.length === 1 && controlled[0] === target) return
+    this._pressed = iconOnly || chosen.source ? null : {template: target, x: world.x, y: world.y}
+    if (layer.controlled.length === 1 && layer.controlled[0] === target) return
     this._ownControl(target)
     // v14: Foundry has hovered the region that is on top of the press, which looks just like a selection (its opacity changes), and it
     // stays that way until the pointer moves. The one we selected is the only one that may look selected.
