@@ -63,9 +63,9 @@ class AppTouchPointerEventsManager extends TouchPointerEventsManager {
       if (event.pointerId !== scroll?.id) return
       if (scroll.started) {
         if (event.type === "pointerup") glideOn(scroll, event.timeStamp)
-        // The lift ends a scroll, it does not click what is under the finger
+        // The lift ends a scroll, it does not click what is under the finger (Chromium would; Firefox does not, so this lasts until
+        // the next finger lands, not to block its tap)
         window.addEventListener("click", blockClick, {capture: true, once: true})
-        setTimeout(() => window.removeEventListener("click", blockClick, {capture: true}), 100)
         document.removeEventListener("contextmenu", this.contextMenuCanceler, true)
       }
       scroll = null
@@ -75,6 +75,7 @@ class AppTouchPointerEventsManager extends TouchPointerEventsManager {
       "pointerdown",
       event => {
         if (!isFinger(event) || !event.isPrimary) return
+        window.removeEventListener("click", blockClick, {capture: true})
         cancelAnimationFrame(glide)
         scroll = null
         if (event.target.closest?.('[draggable="true"], input[type="range"]')) return
