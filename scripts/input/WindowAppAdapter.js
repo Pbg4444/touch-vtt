@@ -1,5 +1,6 @@
 import AppTouchPointerEventsManager from "/scripts/input/AppTouchPointerEventsManager.js"
-import {getSetting, DISABLE_DRAGDROP} from "/scripts/settings/TouchSettings.js"
+import {dispatchModifiedEvent} from "/scripts/input/FakeTouchEvent.js"
+import {getSetting, DISABLE_DRAGDROP, DOUBLE_TAP_DISTANCE} from "/scripts/settings/TouchSettings.js"
 
 // Touches in windows are the module's (scrolling them is in AppTouchPointerEventsManager). Only while the module is on (the
 // stylesheet is there either way): the items of the sidebar directories get a handle to drag them by
@@ -56,6 +57,37 @@ class WindowAppAdapter {
     if (dragDrop) import("/scripts/input/DragDropTouch.js") // (touch drag and drop polyfill)
 
     this.touchManager = new AppTouchPointerEventsManager(".app, .application", {dragDrop})
+    this.installDoubleTap()
+  }
+
+  // Two taps in a window are a double click when they are as close as the double tap distance allows (as on the canvas), not only
+  // when the browser thinks so: its own double clicks after a tap are replaced
+  installDoubleTap() {
+    let lastTap = null // {x, y, time}
+    let touched = false // (the last click in a window was a tap)
+    const inWindow = evt => evt.target.closest(".app, .application")
+    document.body.addEventListener(
+      "dblclick",
+      evt => {
+        if (!evt.isTrusted || !touched || !inWindow(evt)) return
+        evt.preventDefault()
+        evt.stopImmediatePropagation()
+      },
+      true,
+    )
+    document.body.addEventListener("click", evt => {
+      if (!inWindow(evt)) return
+      touched = ["touch", "pen"].includes(evt.pointerType)
+      if (!touched) {
+        lastTap = null
+        return
+      }
+      const tap = {x: evt.clientX, y: evt.clientY, time: evt.timeStamp}
+      const double =
+        lastTap && tap.time - lastTap.time < 500 && Math.hypot(tap.x - lastTap.x, tap.y - lastTap.y) <= getSetting(DOUBLE_TAP_DISTANCE)
+      lastTap = double ? null : tap
+      if (double) dispatchModifiedEvent(evt, "dblclick")
+    })
   }
 
   // With touch, the items of a directory are dragged by a handle (so that the list can be scrolled)
