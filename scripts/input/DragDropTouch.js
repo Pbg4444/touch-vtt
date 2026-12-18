@@ -58,6 +58,14 @@ let DragDropTouch
       enumerable: true,
       configurable: true,
     })
+    // The data as a list (Foundry's drag start reads its length)
+    Object.defineProperty(DataTransfer.prototype, "items", {
+      get: function () {
+        return Object.keys(this._data).map(type => ({kind: "string", type}))
+      },
+      enumerable: true,
+      configurable: true,
+    })
     /**
      * Removes the data associated with a given type.
      *
