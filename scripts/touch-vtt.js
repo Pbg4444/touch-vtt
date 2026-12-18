@@ -2,7 +2,6 @@ import {wrapMethod} from "/scripts/foundry/LibWrapper.js"
 
 import CanvasTouchPointerEventsManager from "/scripts/input/CanvasTouchPointerEventsManager.js"
 import WindowAppAdapter from "/scripts/input/WindowAppAdapter.js"
-import {initDebugOverlay, showDebugOverlay} from "/scripts/interface/DebugOverlay.js"
 import PlacedTemplateHud from "/scripts/templates/PlacedTemplateHud.js"
 import {dispatchModifiedEvent} from "/scripts/input/FakeTouchEvent.js"
 
@@ -54,7 +53,6 @@ let windowAppAdapter = null
 let _usingTouch = false
 
 // Registered at module load, before PIXI's own window listeners, so that it never sees what these stop
-initDebugOverlay()
 Array("pointermove", "pointerup", "pointercancel").forEach(type => {
   window.addEventListener(type, evt => canvasTouchPointerEventsManager?.swallowIgnoredPointerEvent(evt), {capture: true})
 })
@@ -239,7 +237,6 @@ Hooks.on("ready", function () {
       new PlacedTemplateHud({templateManager: measuredTemplateManager}).init()
       drawingHud.init()
       console.info(`${MODULE_DISPLAY_NAME} started successfully.`)
-      showDebugOverlay()
     } else {
       console.warn(`Failed to find canvas element. ${MODULE_DISPLAY_NAME} will not be available.`)
     }
