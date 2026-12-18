@@ -10,7 +10,7 @@ import {getSetting, UI_ALWAYS_FOCUSED} from "/scripts/settings/TouchSettings.js"
 //    up the interface that it is in.
 const RANGE = 100
 const SIDES = [
-  ["#touch-vtt-controls", "#scene-controls"], // on the left
+  ["#scene-controls"], // on the left
   ["#sidebar-tabs"], // on the right
 ]
 const CLASS = "touchvtt-focused"

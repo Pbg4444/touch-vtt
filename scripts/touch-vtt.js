@@ -92,11 +92,8 @@ Hooks.on("getSceneControlButtons", controls => {
   if (getSetting(CORE_FUNCTIONALITY)) {
     installDrawingToolsControls(controls)
     installSnapToGrid(controls)
+    installUtilityControls(controls)
   }
-})
-
-Hooks.on("renderSceneControls", () => {
-  if (getSetting(CORE_FUNCTIONALITY)) installUtilityControls()
 })
 
 let drawingHud = null

@@ -1,5 +1,4 @@
 import {MODULE_NAME} from "/scripts/ModuleConstants.js"
-import {installUtilityControls} from "/scripts/interface/UtilityControls.js"
 import {applyUiScale} from "/scripts/interface/UiScale.js"
 import {
   GM_SETTINGS,
@@ -195,8 +194,8 @@ function settingDefinitions() {
       type: "boolean",
       default: false,
       name: "Undo button",
-      hint: "A button in the top left that does what Ctrl+Z does",
-      onChange: () => installUtilityControls(),
+      hint: "A button at the bottom of the scene controls that does what Ctrl+Z does",
+      onChange: () => ui.controls.render({reset: true}),
     },
     {
       key: HIDE_SMALL_SCREEN_WARNING,
