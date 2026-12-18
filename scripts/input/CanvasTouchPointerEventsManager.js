@@ -18,6 +18,7 @@ import {debugLog} from "/scripts/interface/Debug.js"
 import {usesRegions, regionContainsPoint} from "/scripts/templates/Templates.js"
 import {startSensitivity, movementGain, amplifyPoint, amplifyScale} from "/scripts/input/Sensitivity.js"
 import {toolAllowsSelecting} from "/scripts/placeables/SelectionRules.js"
+import {addDragWaypoint, WAYPOINT_TOOL} from "/scripts/canvas/Waypoints.js"
 
 // Is a point of the canvas on a placeable, for hovering it? A v13 template only through its source button, a v14 region through its
 // area (not its bounding box). What the tool that is on can't press isn't hovered either.
@@ -46,6 +47,7 @@ class CanvasTouchPointerEventsManager extends TouchPointerEventsManager {
     // Foundry has one "mouse": a second finger it saw would drop, move or click whatever the first one holds. So:
     // - fingers that land on the canvas while a finger is dragging something are swallowed completely
     this._ignoredPointers = new Set()
+    this._ignoredDowns = new Map() // pointerId -> {x, y, time} of the press of an ignored finger (a quick tap adds a waypoint)
     // - other fingers that land on the canvas while one is on it only feed pan/zoom
     this._gestureOnlyPointers = new Set()
     // - fingers that land on the interface while one is on the canvas are locked out of it (press, move, release and click)
@@ -130,6 +132,7 @@ class CanvasTouchPointerEventsManager extends TouchPointerEventsManager {
 
             if (evt.type === "pointerdown" && this.shouldIgnoreNewTouch(evt)) {
               this._ignoredPointers.add(evt.pointerId)
+              this._ignoredDowns.set(evt.pointerId, {x: evt.clientX, y: evt.clientY, time: evt.timeStamp})
               debugLog("extra touch " + evt.pointerId + " ignored, a drag is in progress")
             }
             if (this._ignoredPointers.has(evt.pointerId)) {
@@ -237,9 +240,9 @@ class CanvasTouchPointerEventsManager extends TouchPointerEventsManager {
     )
   }
 
-  // Our own buttons on the canvas are never locked
+  // Our own buttons on the canvas, and the waypoint button (it is for a finger that drags), are never locked
   isTouchHud(target) {
-    return !!target?.closest?.("#touch-measured-template-hud, #touch-placed-template-hud")
+    return !!target?.closest?.(`#touch-measured-template-hud, #touch-placed-template-hud, [data-tool="${WAYPOINT_TOOL}"]`)
   }
 
   // A finger that lands on the interface while one is on the canvas. (`isPrimary` is false when the browser also knows of another
@@ -294,6 +297,7 @@ class CanvasTouchPointerEventsManager extends TouchPointerEventsManager {
   // Start from scratch, e.g. when the window lost focus and we can't know which fingers are still down
   resetTracking() {
     this._ignoredPointers.clear()
+    this._ignoredDowns.clear()
     this._gestureOnlyPointers.clear()
     this._foreignPointers.clear()
     this._uiPointers.clear()
@@ -342,7 +346,12 @@ class CanvasTouchPointerEventsManager extends TouchPointerEventsManager {
     if (evt.type === "pointermove") return
     if (ignored) {
       evt.preventDefault()
+      // A quick tap of another finger while a token is dragged adds a waypoint where the token is
+      const down = this._ignoredDowns.get(evt.pointerId)
+      const tap = down && evt.timeStamp - down.time < 500 && Math.hypot(evt.clientX - down.x, evt.clientY - down.y) < 15
+      if (evt.type === "pointerup" && tap && this._touchDragActive) addDragWaypoint(this._touchDragOwner)
     }
+    this._ignoredDowns.delete(evt.pointerId)
     this._ignoredPointers.delete(evt.pointerId)
     this._foreignPointers.delete(evt.pointerId)
     debugLog("extra touch " + evt.pointerId + " released, " + evt.type + " hidden from Foundry")
