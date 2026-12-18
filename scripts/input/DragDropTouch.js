@@ -206,6 +206,9 @@ let DragDropTouch
             }
           }
         }
+      } else if (e.touches?.length > 1 && !this._img) {
+        // A second finger means scrolling: drop the first finger's pending drag and context menu
+        this._reset()
       }
     }
     DragDropTouch.prototype._touchmove = function (e) {
