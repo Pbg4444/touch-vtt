@@ -26,8 +26,8 @@ class AppTouchPointerEventsManager extends TouchPointerEventsManager {
   }
 
   // A finger drags the window's content to scroll it. The browser does not: Firefox does not pan windows by touch at all, and
-  // touch-action: none keeps Chromium from it (see WindowAppAdapter). Sliders, and draggable things when touch drag and drop is on,
-  // are dragged instead.
+  // touch-action: none keeps Chromium from it (see WindowAppAdapter). Sliders are dragged instead, and when touch drag and drop is on,
+  // draggable things and the handles of directory items.
   installScroll() {
     let scroll = null // {id, x, y, started, axes: [{element, vertical, pos}], moves: [{positions, time}]}
     let glide = null
@@ -80,7 +80,7 @@ class AppTouchPointerEventsManager extends TouchPointerEventsManager {
         window.removeEventListener("click", blockClick, {capture: true})
         cancelAnimationFrame(glide)
         scroll = null
-        if (event.target.closest?.(this.dragDrop ? '[draggable="true"], input[type="range"]' : 'input[type="range"]')) return
+        if (event.target.closest?.(this.dragDrop ? '[draggable="true"], .handlebar, input[type="range"]' : 'input[type="range"]')) return
         const axes = [true, false]
           .map(vertical => ({element: this.findScrollable(event.target, vertical), vertical}))
           .filter(axis => axis.element)
