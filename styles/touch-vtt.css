@@ -112,11 +112,6 @@ body.touchvtt-ui-scaled #ui-right {
   zoom: var(--touchvtt-ui-scale, 1);
 }
 
-/* The column puts 16px between its children, and 8px is what there is between Foundry's own controls */
-#ui-left-column-1 > #touch-vtt-controls:has(*) {
-  margin-bottom: -8px;
-}
-
 /* Foundry fades parts of the interface until the pointer is in their area. A finger that lands near the scene controls or the sidebar tabs
    lights them up (UiProximityFocus) until a finger lands farther away, and "Keep the interface buttons focused" keeps all of them lit. */
 .faded-ui.touchvtt-focused {
@@ -139,36 +134,6 @@ body.touchvtt-using-touch:not(.touchvtt-ui-solid)
   background: var(--control-bg-color);
   border-color: var(--control-border-color);
   color: var(--control-icon-color);
-}
-
-#touch-vtt-controls {
-  pointer-events: all;
-  display: flex;
-  gap: calc(4px * var(--touchvtt-ui-scale, 1));
-  max-width: calc(116px * var(--touchvtt-ui-scale, 1));
-
-  #ui-left-column-1 > &:not(:has(*)) {
-    margin-top: -16px;
-  }
-
-  /* The side padding lines the buttons up with the scene controls; there is none at the bottom, the layout of the column puts the same space
-       below as between the controls */
-  #ui-left > &:has(*) {
-    padding: 0 15px;
-  }
-}
-
-/* A press by touch is handled by the buttons themselves (see UtilityControls): this is what shows it */
-#touch-vtt-controls button.touch-pressed {
-  filter: brightness(1.4);
-}
-
-#touch-vtt-controls button {
-  flex: 1 1 0;
-  min-width: 0;
-  line-height: calc(18px * var(--touchvtt-ui-scale, 1));
-  font-size: calc(var(--font-size-10) * var(--touchvtt-ui-scale, 1));
-  height: calc(20px * var(--touchvtt-ui-scale, 1));
 }
 
 /* Buttons for a template that is already placed: color palette and delete */
