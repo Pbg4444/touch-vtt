@@ -159,7 +159,7 @@ function settingDefinitions() {
       type: "boolean",
       default: false,
       name: "Tap to add waypoints",
-      hint: "While you drag a token, a tap with another finger adds a waypoint where the token is (instead of starting a pinch)",
+      hint: "While you drag a token, a tap with another finger adds a waypoint where the token is, and a double tap removes the last one (instead of starting a pinch)",
     },
 
     // Templates and drawings

@@ -8,7 +8,7 @@
 - **16-color palette** for templates and drawings, with an editor for the colors.
 - **Select with any tool** (optional): a tap selects drawings, templates and regions without switching to the select tool first.
 - **Token HUD delete button**, next to the rotation arrows.
-- **Waypoints by touch** (optional): while you drag a token, tap with another finger to drop a waypoint where the token is.
+- **Waypoints by touch** (optional): while you drag a token, tap with another finger to drop a waypoint where the token is, double tap to remove the last one.
 - **Undo button** (Ctrl+Z) for everyone, and the GM's play/pause button, now below the layers of the scene controls.
 - **One-finger scrolling** in windows, with a glide after a flick. It works in Firefox, which doesn't scroll windows by touch on its own.
 - **Double taps on the canvas** count as double clicks even if your two taps land a little apart.
