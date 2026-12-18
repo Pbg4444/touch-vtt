@@ -127,11 +127,16 @@ body.touchvtt-using-touch:not(.touchvtt-ui-solid) .faded-ui:not(.touchvtt-focuse
   opacity: var(--ui-fade-opacity);
   transition: opacity var(--ui-fade-delay) var(--ui-fade-duration);
 }
-/* A finger on a button of the scene controls: it looks hovered until the finger lifts (see ControlTaps) */
+/* A finger on a button of the scene controls: it looks hovered until the finger lifts, and its toolbar is not faded (see ControlTaps) */
 #scene-controls button.ui-control.touchvtt-pressed {
   background: var(--control-hover-bg-color);
   border-color: var(--control-hover-border-color);
   color: var(--control-hover-icon-color);
+  filter: brightness(1.4);
+}
+body.touchvtt-using-touch:not(.touchvtt-ui-solid) .faded-ui:has(.touchvtt-pressed) {
+  opacity: 1;
+  transition: none;
 }
 
 /* Buttons for a template that is already placed: color palette and delete */
