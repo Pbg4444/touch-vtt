@@ -7,8 +7,7 @@ const BUTTON_SIZE = 36
 
 // How many times as big the on-screen UI is: the stylesheet multiplies the sizes of TouchVTT's UI by it and zooms Foundry's interface
 export function uiScale() {
-  const scale = Number(getSetting(UI_SCALE_SETTING))
-  return Number.isFinite(scale) && scale > 0 ? scale : 1
+  return getSetting(UI_SCALE_SETTING)
 }
 
 // How many times as big the settings window of drawings is, compared to the stylesheet (it doesn't follow the zoom)
@@ -19,8 +18,7 @@ function panelScale() {
 // How many times as big the buttons next to templates and drawings are, compared to the stylesheet. Like the token HUD, they can follow the
 // zoom of the canvas
 export function templateButtonScale() {
-  const zoom = canvas?.stage?.scale?.x
-  return panelScale() * (getSetting(ZOOM_BUTTONS) && Number.isFinite(zoom) && zoom > 0 ? zoom : 1)
+  return panelScale() * (getSetting(ZOOM_BUTTONS) && canvas.ready ? canvas.stage.scale.x : 1)
 }
 
 function setVariable(name, value) {

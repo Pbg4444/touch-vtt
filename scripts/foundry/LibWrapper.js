@@ -1,4 +1,4 @@
-import {MODULE_NAME} from "/scripts/touch-vtt.js"
+import {MODULE_NAME} from "/scripts/ModuleConstants.js"
 
 // libWrapper is a required module (see module.json), so Foundry loads it before this one and its global is there
 

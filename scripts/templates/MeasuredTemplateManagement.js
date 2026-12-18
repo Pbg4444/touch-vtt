@@ -1,4 +1,4 @@
-import {MODULE_NAME} from "/scripts/touch-vtt.js"
+import {MODULE_NAME} from "/scripts/ModuleConstants.js"
 import FoundryCanvas from "/scripts/foundry/Canvas.js"
 import {injectMethodCondition, wrapMethod} from "/scripts/foundry/LibWrapper.js"
 import {dispatchModifiedEvent} from "/scripts/input/FakeTouchEvent.js"
@@ -12,10 +12,6 @@ import {
   regionOrigin,
   canRotateTemplate,
 } from "/scripts/templates/Templates.js"
-
-// Circles and rectangles don't need to be turned around, so they don't get the rotate button
-export {canRotateTemplate}
-
 import {applyButtonScale} from "/scripts/interface/UiScale.js"
 
 class TouchMeasuredTemplateHud extends foundry.appv1.api.Application {
@@ -34,16 +30,6 @@ class TouchMeasuredTemplateHud extends foundry.appv1.api.Application {
       id: "touch-measured-template-hud",
       template: `/modules/${MODULE_NAME}/templates/measured-template-hud.hbs`,
       popOut: false,
-      width: 200,
-      height: 100,
-      left: 150,
-      top: 80,
-      scale: 1,
-      minimizable: false,
-      resizable: false,
-      dragDrop: [],
-      tabs: [],
-      scrollY: [],
     })
   }
 
@@ -151,7 +137,7 @@ class TouchMeasuredTemplateHud extends foundry.appv1.api.Application {
 
   // The buttons are to the right of the template that is being placed
   calcOffsetX() {
-    return `${FoundryCanvas.worldToScreenLength(FoundryCanvas.gridSize) * 0.75}px`
+    return `${FoundryCanvas.worldToScreenLength(canvas.grid.size) * 0.75}px`
   }
 }
 
@@ -214,7 +200,6 @@ export class MeasuredTemplateManager {
 
   toggleMeasuredTemplateTouchManagementListeners(activate = true) {
     // While active, handleEarlyEvent() looks at the pointer events to see if they need to be replaced
-    if (activate && canvas.hud?.touchMeasuredTemplate) canvas.hud.touchMeasuredTemplate._loggedNoTouchMode = false
     this._listenersActive = activate
   }
 
@@ -241,12 +226,11 @@ export class MeasuredTemplateManager {
   // The previews are gone (placed, cancelled, dismissed...): touch placement is over, whatever the buttons did or didn't see of it.
   // Otherwise the touches stay replaced by pointermoves and nothing can be selected or tapped any more.
   onTemplatePreviewRemoved() {
-    const layer = templateLayer()
-    if (layer?.preview?.children?.length > 0) return
+    if (templateLayer().preview.children.length > 0) return
     if (this._listenersActive || this._touchMode) {
       this.toggleMeasuredTemplateTouchManagementListeners(false)
       this._touchMode = false
-      canvas.hud?.touchMeasuredTemplate?.clear()
+      canvas.hud.touchMeasuredTemplate.clear()
     }
   }
 
@@ -270,10 +254,10 @@ export class MeasuredTemplateManager {
     if (usesRegions()) {
       // v14: pre-made templates are placed with RegionLayer#placeRegion, which makes a preview of its own kind. A region that is
       // dragged out by hand, or a placed one that is moved, is a different kind of preview and gets no buttons.
-      if (canvas.regions?._placementContext?.preview === template) return true
+      if (canvas.regions._placementContext?.preview === template) return true
       if (!isPlacementPreview(template)) return false
       // (Not enough to be of that kind: a finger that is on the canvas right now is drawing this one by hand)
-      return (this._touchPointerEventsManager?.touchIds.length ?? 0) === 0
+      return this._touchPointerEventsManager.touchIds.length === 0
     }
     // Explaining the condition here for future reference:
     // A pre-made template doesn't have an id, and has a distance already set, usually larger than half a square.
@@ -281,7 +265,7 @@ export class MeasuredTemplateManager {
     // When you move an existing template, it doesn't have an id, and it has a set distance
     const gridSize = canvas.grid.distance
     // (If no finger is on the canvas, nobody is dragging this one out: it comes from an item or a spell, whatever its size)
-    const fingerOnCanvas = (this._touchPointerEventsManager?.touchIds.length ?? 1) > 0
+    const fingerOnCanvas = this._touchPointerEventsManager.touchIds.length > 0
     return !template.id && (template.document.distance > gridSize || !fingerOnCanvas)
   }
 
@@ -289,17 +273,12 @@ export class MeasuredTemplateManager {
   // from `delta` and the step from `shiftKey` (5 degrees, 15 with shift; a quarter or a sixth of a turn for a grid shape), so it is called
   // with just that: a WheelEvent has no `delta`. A rotate step above 5 in the settings is the step with shift.
   rotatePlacementPreview() {
-    const layer = canvas.regions
-    if (!layer?._placementContext || typeof layer._onMouseWheel !== "function") return
-    layer._onMouseWheel({
+    if (!canvas.regions._placementContext) return
+    canvas.regions._onMouseWheel({
       delta: 1,
       shiftKey: getSetting(TEMPLATE_ROTATE_STEP) > 5,
       preventDefault() {},
       stopPropagation() {},
     })
   }
-}
-
-MeasuredTemplateManager.init = function init() {
-  return new MeasuredTemplateManager()
 }

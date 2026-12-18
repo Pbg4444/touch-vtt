@@ -1,3 +1,5 @@
+import {MODULE_DISPLAY_NAME} from "/scripts/ModuleConstants.js"
+
 import {wrapMethod} from "/scripts/foundry/LibWrapper.js"
 
 import CanvasTouchPointerEventsManager from "/scripts/input/CanvasTouchPointerEventsManager.js"
@@ -28,16 +30,11 @@ import {callbackForEasyTarget} from "/scripts/canvas/EasyTarget.js"
 import {initDirectionalArrows} from "/scripts/canvas/DirectionalArrows.js"
 import {installHoverRemoval} from "/scripts/interface/RemoveHover.js"
 import {installUiProximityFocus} from "/scripts/interface/UiProximityFocus.js"
-import {installDrawingToolsControls, removeFoundryDrawingSettingsButtons} from "/scripts/drawings/DrawingTools.js"
+import {installDrawingToolsControls} from "/scripts/drawings/DrawingTools.js"
 import DrawingHud from "/scripts/drawings/DrawingHud.js"
 import {installUtilityControls} from "/scripts/interface/UtilityControls.js"
-export const MODULE_DISPLAY_NAME = "TouchVTT"
-export const MODULE_NAME = "touch-vtt"
 
-// The version of module.json, put in by the build (see webpack.config.js).
-// Shown in the debug overlay, to tell which build is really running (browsers like to cache scripts)
-export const BUILD_TAG = typeof BUILD_VERSION === "string" ? BUILD_VERSION : "dev"
-
+// Firefox has no TouchEvent on a device without a touch screen, and the module checks `instanceof TouchEvent`
 if (!window.TouchEvent) {
   window.TouchEvent = function () {}
   window.TouchEvent.prototype = {}
@@ -52,7 +49,7 @@ function startCanvasTimer(enabled, delay, action) {
 let canvasRightClickTimeout = null
 let canvasLongPressTimeout = null
 let canvasTouchPointerEventsManager = null
-const measuredTemplateManager = MeasuredTemplateManager.init()
+const measuredTemplateManager = new MeasuredTemplateManager()
 let windowAppAdapter = null
 let _usingTouch = false
 
@@ -74,43 +71,32 @@ Array("click", "dblclick", "mousedown", "mouseup", "mouseover", "mouseenter", "m
   window.addEventListener(type, evt => canvasTouchPointerEventsManager?.blockLockedClick(evt), {capture: true})
 })
 
-function findCanvas() {
-  return document.querySelector("canvas#board") || document.querySelector("body > canvas") || document.querySelector("canvas")
-}
-
-// A finger is much less precise than a mouse: the second click of a double-click may land this far from the first one (Foundry: 5px)
-let _defaultDoubleClickDistance = null
+// Foundry's own values, put back when the mouse is used again
+const mouseInteractionManager = foundry.canvas.interaction.MouseInteractionManager
+const DEFAULT_DOUBLE_CLICK_DISTANCE = mouseInteractionManager.DOUBLE_CLICK_DISTANCE_PX
+const DEFAULT_LONG_PRESS_DURATION = mouseInteractionManager.LONG_PRESS_DURATION_MS
 
 function setUsingTouch(usingTouch) {
-  const mouseInteractionManager = foundry.canvas.interaction.MouseInteractionManager
   _usingTouch = usingTouch
-  _defaultDoubleClickDistance ??= mouseInteractionManager.DOUBLE_CLICK_DISTANCE_PX
-  mouseInteractionManager.DOUBLE_CLICK_DISTANCE_PX = usingTouch ? getSetting(DOUBLE_TAP_DISTANCE) : _defaultDoubleClickDistance
-  if (usingTouch) {
-    mouseInteractionManager.LONG_PRESS_DURATION_MS = 99999999
-    document.body.classList.add("touchvtt-using-touch")
-
-    if (getSetting(REMOVE_HOVER_EFFECTS) || false) installHoverRemoval()
-  } else {
-    mouseInteractionManager.LONG_PRESS_DURATION_MS = 500
-    document.body.classList.remove("touchvtt-using-touch")
-  }
+  // A finger is much less precise than a mouse: the second tap of a double tap may land further from the first one
+  mouseInteractionManager.DOUBLE_CLICK_DISTANCE_PX = usingTouch ? getSetting(DOUBLE_TAP_DISTANCE) : DEFAULT_DOUBLE_CLICK_DISTANCE
+  // With touch the long press is ours (see the right click and ping timers below)
+  mouseInteractionManager.LONG_PRESS_DURATION_MS = usingTouch ? 99999999 : DEFAULT_LONG_PRESS_DURATION
+  document.body.classList.toggle("touchvtt-using-touch", usingTouch)
+  if (usingTouch && getSetting(REMOVE_HOVER_EFFECTS)) installHoverRemoval()
 }
 
 console.log(`${MODULE_DISPLAY_NAME} booting ...`)
 
 Hooks.on("getSceneControlButtons", controls => {
-  if (getSetting(CORE_FUNCTIONALITY) || false) {
+  if (getSetting(CORE_FUNCTIONALITY)) {
     installDrawingToolsControls(controls)
     installSnapToGrid(controls)
   }
 })
 
-Hooks.on("renderSceneControls", controls => {
-  if (getSetting(CORE_FUNCTIONALITY) || false) {
-    installUtilityControls()
-    removeFoundryDrawingSettingsButtons()
-  }
+Hooks.on("renderSceneControls", () => {
+  if (getSetting(CORE_FUNCTIONALITY)) installUtilityControls()
 })
 
 let drawingHud = null
@@ -118,19 +104,15 @@ let drawingHud = null
 Hooks.once("init", () => {
   registerTouchSettings()
 
-  if (getSetting(CORE_FUNCTIONALITY) || false) {
+  if (getSetting(CORE_FUNCTIONALITY)) {
     installSmallScreenWarningFilter()
     installUiProximityFocus() // (before the touch manager of the canvas, which swallows the touches that land on it)
 
-    try {
-      drawingHud = new DrawingHud()
-      drawingHud.installWrappers()
-    } catch (e) {
-      console.warn(`${MODULE_DISPLAY_NAME}: the buttons for selected drawings are unavailable`, e)
-    }
+    drawingHud = new DrawingHud()
+    drawingHud.installWrappers()
 
     if (!getSetting(DISABLE_DRAGDROP)) {
-      ;["renderDocumentDirectory", "renderDirectoryApplication", "changeSidebarTab"].forEach(hook => {
+      ;["renderDocumentDirectory", "renderCompendiumDirectory", "changeSidebarTab"].forEach(hook => {
         Hooks.on(hook, function (directory) {
           windowAppAdapter.fixDirectoryScrolling(directory, _usingTouch)
         })
@@ -152,9 +134,7 @@ Hooks.once("init", () => {
           return
         }
 
-        if (!args[0]) {
-          return originalMethod.call(this, event, ...args)
-        }
+        if (!args[0]) return originalMethod.call(this, event, ...args)
 
         // A long press on the canvas sends a right click (see below). Dragging on after it would be a right-drag, which pans the
         // canvas with one finger: panning takes two (or three), so a touch can't start it
@@ -167,7 +147,7 @@ Hooks.once("init", () => {
         }
 
         // Let the touch manager know when a touch-driven drag (token, selection box, ...) starts and ends
-        if (canvasTouchPointerEventsManager && args[0]) {
+        if (canvasTouchPointerEventsManager) {
           if (event === "dragLeftStart" && (args[0].pointerType === "touch" || args[0].nativeEvent?.touchvttTrusted)) {
             canvasTouchPointerEventsManager.setTouchDragActive(true, this)
           } else if (event === "dragLeftDrop" || event === "dragLeftCancel") {
@@ -209,7 +189,7 @@ Hooks.once("init", () => {
                   this.callbacks["longPress"](args[0], args[0].interactionData.origin)
                 }
               })
-            } else if (!["clickRight"].includes(event)) {
+            } else if (event !== "clickRight") {
               clearTimeout(canvasRightClickTimeout)
               clearTimeout(canvasLongPressTimeout)
             }
@@ -239,59 +219,46 @@ Hooks.once("init", () => {
     // the element), and it stays until something else is tapped: that is a hover effect that no stylesheet has anything to do with. With
     // "Remove hover effects" on, there are no tooltips while a finger is used. A tooltip that something asks for (with text, html or other
     // options) is left alone.
-    if (foundry.helpers?.interaction?.TooltipManager) {
-      wrapMethod(
-        "foundry.helpers.interaction.TooltipManager.prototype.activate",
-        function (originalMethod, element, options, ...rest) {
-          const requested = options && Object.keys(options).length > 0
-          if (!requested && getSetting(REMOVE_HOVER_EFFECTS) && document.body.classList.contains("touchvtt-using-touch")) return
-          return originalMethod.call(this, element, options, ...rest)
-        },
-        "MIXED",
-      )
-    }
+    wrapMethod(
+      "foundry.helpers.interaction.TooltipManager.prototype.activate",
+      function (originalMethod, element, options, ...rest) {
+        const requested = options && Object.keys(options).length > 0
+        if (!requested && getSetting(REMOVE_HOVER_EFFECTS) && _usingTouch) return
+        return originalMethod.call(this, element, options, ...rest)
+      },
+      "MIXED",
+    )
 
     // Adapter for various touch events in windows
-    windowAppAdapter = WindowAppAdapter.init()
+    windowAppAdapter = new WindowAppAdapter()
   } else {
     console.info(`${MODULE_DISPLAY_NAME} is active, but core functionality has been disabled in the settings.`)
   }
 })
 
 Hooks.on("canvasReady", function () {
-  if (getSetting(CORE_FUNCTIONALITY) || false) {
+  if (getSetting(CORE_FUNCTIONALITY)) {
     // This (together with the hud init in the ready hook) gives the user a touch-friendly UI for pre-made templates (like from an automatic "Place Measured Template" chat button, or MidiQOL)
     // In v14 templates are regions, and the previews are those of the Region layer
-    templateLayer()?.preview?.on("childAdded", measuredTemplateManager.onTemplatePreviewCreated.bind(measuredTemplateManager))
-    templateLayer()?.preview?.on("childRemoved", measuredTemplateManager.onTemplatePreviewRemoved.bind(measuredTemplateManager))
+    templateLayer().preview.on("childAdded", measuredTemplateManager.onTemplatePreviewCreated.bind(measuredTemplateManager))
+    templateLayer().preview.on("childRemoved", measuredTemplateManager.onTemplatePreviewRemoved.bind(measuredTemplateManager))
   }
 })
 
 Hooks.on("ready", function () {
-  if (getSetting(CORE_FUNCTIONALITY) || false) {
+  if (getSetting(CORE_FUNCTIONALITY)) {
     try {
-      const canvasElem = findCanvas()
+      const canvasElem = document.querySelector("canvas#board") // (none if the canvas is disabled)
       if (canvasElem) {
         // This sets up the main listener on the canvas
         // It keeps track of touches and handles pan/zoom gestures
-        canvasTouchPointerEventsManager = CanvasTouchPointerEventsManager.init(canvasElem)
+        canvasTouchPointerEventsManager = new CanvasTouchPointerEventsManager(canvasElem)
 
         // The measured template hud mentioned in the canvasReady hook
         measuredTemplateManager.initMeasuredTemplateHud(canvasTouchPointerEventsManager)
 
-        try {
-          new PlacedTemplateHud({
-            templateManager: measuredTemplateManager,
-          }).init()
-        } catch (e) {
-          console.warn(`${MODULE_DISPLAY_NAME}: the buttons for placed templates are unavailable`, e)
-        }
-
-        try {
-          drawingHud?.init()
-        } catch (e) {
-          console.warn(`${MODULE_DISPLAY_NAME}: the buttons for selected drawings are unavailable`, e)
-        }
+        new PlacedTemplateHud({templateManager: measuredTemplateManager}).init()
+        drawingHud.init()
 
         console.info(`${MODULE_DISPLAY_NAME} started successfully.`)
         showDebugOverlay()

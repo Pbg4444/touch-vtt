@@ -13,7 +13,7 @@ function readSections() {
       ...DEFAULT_SECTIONS,
       ...JSON.parse(localStorage.getItem(SECTIONS_KEY) ?? "{}"),
     }
-  } catch (e) {
+  } catch {
     return {...DEFAULT_SECTIONS}
   }
 }
@@ -21,7 +21,7 @@ function readSections() {
 function writeSections(sections) {
   try {
     localStorage.setItem(SECTIONS_KEY, JSON.stringify(sections))
-  } catch (e) {
+  } catch {
     // the browser doesn't want to remember: the sections start as usual next time
   }
 }
@@ -57,36 +57,26 @@ const swatchRow = (label, key, withNone = false) => {
 
 /**
  * The settings of a drawing, as a panel that works with a finger: sections that open and close (and are remembered by the browser),
- * sliders that come with a number, and the 16 colors of the templates. The same panel is for the selected drawings and for the defaults of new ones.
- * Whoever opens it gets onChange(changedKeys, state) while the player changes things, and onClose().
+ * sliders that come with a number, and the 16 colors of the templates. The same panel is for the selected drawings and for the defaults of
+ * new ones, as the content of a window (see openPanelWindow). Whoever opens it gets onChange(changedKeys, state) while the player changes things.
  */
 export default class DrawingPanel {
-  constructor({title, state, onChange, onClose, framed = true}) {
+  constructor({state, onChange}) {
     this.state = {...state}
-    this._framed = framed // false: it is the content of a window, which has its own title and close button
     this._onChange = onChange
-    this._onClose = onClose
     this._pending = new Set()
     this._timer = null
-    this.element = this._build(title)
+    this.element = this._build()
     this.setState(state)
   }
 
-  _build(title) {
+  _build() {
     const element = document.createElement("div")
     element.className = "touch-drawing-panel"
     const fonts = Object.entries(fontChoices())
       .map(([family, label]) => `<option value="${escape(family)}">${escape(label)}</option>`)
       .join("")
     element.innerHTML = `
-      ${
-        this._framed
-          ? `<header>
-        <span class="title">${escape(title)}</span>
-        <button type="button" class="close" title="Close"><i class="fas fa-xmark"></i></button>
-      </header>`
-          : ""
-      }
       <div class="body">
         <details data-section="line">
           <summary>Line</summary>
@@ -128,8 +118,6 @@ export default class DrawingPanel {
       })
     })
 
-    element.classList.toggle("in-window", !this._framed)
-    element.querySelector(".close")?.addEventListener("click", () => this._onClose?.())
     element.querySelectorAll(".touch-vtt-range").forEach(wrapper => wireRange(wrapper))
     element.querySelectorAll(".dp-row").forEach(row => this._wireRow(row))
     return element
@@ -238,7 +226,7 @@ export default class DrawingPanel {
     }
     // The fill is off (nothing is set), solid (a color) or a pattern (a texture): it follows from what is set
     const mode = fillMode(state)
-    const types = CONST.DRAWING_FILL_TYPES ?? {NONE: 0, SOLID: 1, PATTERN: 2}
+    const types = CONST.DRAWING_FILL_TYPES
     root.querySelector('.dp-row[data-key="fillAlpha"]').classList.toggle("off", mode === types.NONE)
     root.querySelectorAll('.dp-row[data-key="fillAlpha"] input').forEach(input => {
       input.disabled = mode === types.NONE

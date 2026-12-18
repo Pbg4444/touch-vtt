@@ -1,4 +1,4 @@
-import {MODULE_NAME} from "/scripts/touch-vtt.js"
+import {MODULE_NAME} from "/scripts/ModuleConstants.js"
 import {getSetting} from "/scripts/settings/TouchSettings.js"
 
 // The settings: the colors themselves are kept in a hidden one that the editor in the settings window changes
@@ -25,19 +25,11 @@ export const DEFAULT_PALETTE = [
   "#00ffff",
 ]
 
-const HEX_COLOR = /^#[0-9a-f]{6}$/i
-
-// The 16 colors that the palettes show: the player's own, where they have changed them
+// The 16 colors that the palettes show: the player's own, or what the GM has forced
 export function palette() {
-  let stored = null
-  try {
-    // (What the GM has forced is the list itself, what the player has is {colors: list})
-    const raw = getSetting(PALETTE_COLORS)
-    stored = Array.isArray(raw) ? raw : raw?.colors
-  } catch (e) {
-    // not registered yet
-  }
-  return DEFAULT_PALETTE.map((color, index) => (HEX_COLOR.test(stored?.[index] ?? "") ? stored[index].toLowerCase() : color))
+  // (What the GM has forced is the list itself, what the player has is {colors: list})
+  const stored = getSetting(PALETTE_COLORS)
+  return [...(Array.isArray(stored) ? stored : stored.colors)]
 }
 
 export function savePalette(colors) {
@@ -46,9 +38,5 @@ export function savePalette(colors) {
 
 // Do the color buttons open the 16 colors? If not, they open the color picker of the browser
 export function touchPalette() {
-  try {
-    return getSetting(TOUCH_COLOR_PALETTE) !== false
-  } catch (e) {
-    return true
-  }
+  return getSetting(TOUCH_COLOR_PALETTE)
 }

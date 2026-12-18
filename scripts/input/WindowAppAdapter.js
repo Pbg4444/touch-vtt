@@ -1,12 +1,11 @@
 import {dispatchModifiedEvent} from "/scripts/input/FakeTouchEvent.js"
 import {wrapMethod} from "/scripts/foundry/LibWrapper.js"
-import {MODULE_NAME} from "/scripts/touch-vtt.js"
 import Vectors from "/scripts/input/Vectors.js"
 import AppTouchPointerEventsManager from "/scripts/input/AppTouchPointerEventsManager.js"
 import {getSetting, DISABLE_DRAGDROP} from "/scripts/settings/TouchSettings.js"
 
-const STYLE_ID = `${MODULE_NAME}-draggable_apps_styles`
-
+// Only while the module is on (the stylesheet is there either way): touches in windows are ours, and the items of the sidebar
+// directories get a handle to drag them by
 const appStyle = `
 .app, .application {
   touch-action: none;
@@ -52,30 +51,27 @@ body.touchvtt-using-touch .directory-item .handlebar {
 }
 `
 
-function createStyleElement() {
-  const style = document.createElement("style")
-  style.setAttribute("id", STYLE_ID)
-  style.innerHTML = appStyle
-  document.head.append(style)
-  return style
-}
-
 class WindowAppAdapter {
   constructor() {
+    const style = document.createElement("style")
+    style.id = "touch-vtt-draggable_apps_styles"
+    style.textContent = appStyle
+    document.head.append(style)
+
     if (!getSetting(DISABLE_DRAGDROP)) {
       // Drag and Drop polyfill for touch events (https://github.com/Bernardo-Castilho/dragdroptouch)
       import("/scripts/input/DragDropTouch.js") // This is an async import
     }
 
     this.lastClickInfo = {target: null, time: 0, touch: false}
-    this.touchManager = AppTouchPointerEventsManager.init(".app, .application")
+    this.touchManager = new AppTouchPointerEventsManager(".app, .application")
 
     this.lastPointerDownCoords = null
 
     /**** Fix for small touch movements when trying to click - START */
     // This includes, for example, the pf2e combat tracker sortable
     // We intercept/cancel touch move events between pointerdown and pointerup
-    const cancelMoveEvent = (evt => {
+    const cancelMoveEvent = evt => {
       const evtCoords = {
         x: evt.clientX || evt.touches?.[0]?.clientX,
         y: evt.clientY || evt.touches?.[0]?.clientY,
@@ -86,7 +82,7 @@ class WindowAppAdapter {
         evt.stopImmediatePropagation()
         return false
       }
-    }).bind(this)
+    }
     document.addEventListener(
       "pointerdown",
       evt => {
@@ -117,9 +113,6 @@ class WindowAppAdapter {
     // Double clicks on app windows are triggered inconsistently for touch events (touching a window header triggers a dblclick)
     // The brutal approach here is to just hijack and cancel any dblclick event on an app, and create our own as best as we can
 
-    // Reminder: this would be cleaner using evt.sourceCapabilities.firesTouchEvents, but it's not supported by Firefox and Safari yet.
-    // If updated in the future, we don't need to keep track of lastClickInfo.touch anymore, and we just filter by that in both listeners.
-
     // Cancel any native dblclick event on apps
     document.body.addEventListener(
       "dblclick",
@@ -138,9 +131,7 @@ class WindowAppAdapter {
 
     // Manage click events and decide if we trigger an artificial double click
     document.body.addEventListener("click", evt => {
-      if (!!evt.target.closest(".app, .application")) {
-        this.manageTouchDblClick.call(this, evt)
-      }
+      if (evt.target.closest(".app, .application")) this.manageTouchDblClick(evt)
     })
 
     /*** Double-click management - End ***/
@@ -175,8 +166,7 @@ class WindowAppAdapter {
   }
 
   fixDirectoryScrolling(directory, usingTouch) {
-    const directoryElement = directory.element[0] ?? directory.element
-    const directoryList = directoryElement.querySelector(".directory-list")
+    const directoryList = directory.element.querySelector(".directory-list")
     if (directoryList) {
       if (!usingTouch) {
         directoryList.querySelectorAll(".directory-item .handlebar").forEach(element => {
@@ -215,11 +205,6 @@ class WindowAppAdapter {
       }
     }
   }
-}
-
-WindowAppAdapter.init = function init() {
-  createStyleElement()
-  return new WindowAppAdapter()
 }
 
 export default WindowAppAdapter

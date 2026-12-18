@@ -1,4 +1,4 @@
-import {MODULE_DISPLAY_NAME, BUILD_TAG} from "/scripts/touch-vtt.js"
+import {MODULE_DISPLAY_NAME, BUILD_TAG} from "/scripts/ModuleConstants.js"
 import {getSetting, CORE_FUNCTIONALITY, DEBUG_MODE_SETTING, DEBUG_OVERLAY_SETTING} from "/scripts/settings/TouchSettings.js"
 
 // With "Enable Debug Mode" on, the debug messages are also shown in a small overlay at the bottom of the screen (unless that
@@ -9,25 +9,13 @@ const lines = []
 let box = null
 let statusProvider = null
 
-// Only with the module on, and debug mode on
+// Only with the module on, and debug mode on. The listeners below are there from the start, before Foundry has made `game`, and an
+// error can come before the settings are registered: until "ready" nothing is logged.
 function enabled() {
-  try {
-    return !!getSetting(CORE_FUNCTIONALITY) && !!getSetting(DEBUG_MODE_SETTING)
-  } catch {
-    return false // settings are not registered yet
-  }
-}
-
-function overlayEnabled() {
-  try {
-    return !!getSetting(DEBUG_OVERLAY_SETTING)
-  } catch {
-    return false
-  }
+  return globalThis.game?.ready && getSetting(CORE_FUNCTIONALITY) && getSetting(DEBUG_MODE_SETTING)
 }
 
 function render() {
-  if (!document.body) return
   if (!box) {
     box = document.createElement("div")
     box.id = "touch-vtt-debug-overlay"
@@ -53,7 +41,7 @@ export function setDebugStatusProvider(fn) {
 export function debugLog(message) {
   if (!enabled()) return
   console.log(MODULE_DISPLAY_NAME + ": " + message)
-  if (!overlayEnabled()) return
+  if (!getSetting(DEBUG_OVERLAY_SETTING)) return
   lines.push(message)
   while (lines.length > MAX_LINES) lines.shift()
   render()

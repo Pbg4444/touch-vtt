@@ -1,70 +1,49 @@
-import {getSetting, DEBUG_MODE_SETTING} from "/scripts/settings/TouchSettings.js"
 import Touch from "/scripts/input/Touch.js"
 import {debugLog} from "/scripts/interface/DebugOverlay.js"
 
+const LISTENER_OPTIONS = {capture: true, passive: false}
+
+/**
+ * Keeps track of the fingers (and pens) on an element, or on the elements that match a selector. Subclasses react to the changes.
+ */
 class TouchPointerEventsManager {
   constructor(element) {
     this.touches = {}
+    this._gesturesEnabled = true
     const touchHandler = this.handleTouch.bind(this)
-    for (const eventType of this.getListenerEvents()) {
+    for (const eventType of ["pointerdown", "pointermove", "pointerup", "pointercancel"]) {
       if (element instanceof HTMLElement) {
-        element.addEventListener(eventType, touchHandler, this.getEventListenerOptions())
+        element.addEventListener(eventType, touchHandler, LISTENER_OPTIONS)
       } else {
         document.addEventListener(
           eventType,
           event => {
-            if (event.target.closest?.(element)) {
-              touchHandler(event)
-            }
+            if (event.target.closest?.(element)) touchHandler(event)
           },
-          this.getEventListenerOptions(),
+          LISTENER_OPTIONS,
         )
       }
     }
-
-    this._gesturesEnabled = true
   }
 
-  preHandleAll(event) {}
-
-  preHandleTouch(event) {}
-
   handleTouch(event) {
+    if (!this.isTouchPointerEvent(event) || !this.shouldHandleEvent(event)) return
     const preLength = this.touchIds.length
-
-    this.preHandleAll(event)
-
-    if (!this.isTouchPointerEvent(event)) {
-      return
+    switch (event.type) {
+      case "pointerdown":
+        this.handleTouchStart(event)
+        break
+      case "pointermove":
+        this.handleTouchMove(event)
+        break
+      case "pointerup":
+        this.handleTouchEnd(event)
+        break
+      case "pointercancel":
+        this.handleEndAll(event)
+        break
     }
-
-    this.preHandleTouch(event)
-
-    if (this.shouldHandleEvent(event)) {
-      // shouldHandleEvent excludes our fake events at this time
-      switch (event.type) {
-        case "pointerdown":
-          this.handleTouchStart(event)
-          break
-
-        case "pointermove":
-          this.handleTouchMove(event)
-          break
-
-        case "pointerup":
-          this.handleTouchEnd(event)
-          break
-
-        case "pointercancel":
-          this.handleEndAll(event)
-          break
-
-        default:
-          console.warn(`Unknown touch event type ${event.type}`)
-          break
-      }
-    }
-    if (preLength !== this.touchIds.length && getSetting(DEBUG_MODE_SETTING)) {
+    if (preLength !== this.touchIds.length) {
       debugLog("touches changed: " + preLength + " -> " + this.touchIds.length + " [" + this.touchIds + "]")
     }
   }
@@ -96,14 +75,12 @@ class TouchPointerEventsManager {
   }
 
   updateActiveTouch(event) {
-    var id = event.pointerId
+    const id = event.pointerId
     if (this.touches[id] != null) {
-      this.touches[id].update(event, event)
-    } else {
-      if (event.type === "pointerdown" && event.buttons === 1 && event.pointerType !== "pen") {
-        this.touches[id] = new Touch(event, event)
-        this.onTouchAdded(event)
-      }
+      this.touches[id].update(event)
+    } else if (event.type === "pointerdown" && event.buttons === 1 && event.pointerType !== "pen") {
+      this.touches[id] = new Touch(event)
+      this.onTouchAdded(event)
     }
   }
 
@@ -117,17 +94,7 @@ class TouchPointerEventsManager {
     this.onTouchRemoved(event)
   }
 
-  getEventListenerOptions() {
-    return {
-      capture: true,
-      passive: false,
-    }
-  }
-
-  getListenerEvents() {
-    return ["pointerdown", "pointermove", "pointerup", "pointercancel"]
-  }
-
+  // Only the events of real fingers and pens, and our own copies of them (not the ones we make for Foundry's sake)
   shouldHandleEvent(event) {
     return event.isTrusted || event.touchvttTrusted
   }
@@ -152,10 +119,6 @@ class TouchPointerEventsManager {
   gesturesEnabled() {
     return this._gesturesEnabled
   }
-}
-
-TouchPointerEventsManager.init = function init(element) {
-  return new TouchPointerEventsManager(element)
 }
 
 export default TouchPointerEventsManager
