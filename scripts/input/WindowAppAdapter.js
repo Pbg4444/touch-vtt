@@ -55,10 +55,11 @@ class WindowAppAdapter {
     style.textContent = appStyle
     document.head.append(style)
 
-    if (!getSetting(DISABLE_DRAGDROP)) import("/scripts/input/DragDropTouch.js") // (touch drag and drop polyfill)
+    const dragDrop = !getSetting(DISABLE_DRAGDROP)
+    if (dragDrop) import("/scripts/input/DragDropTouch.js") // (touch drag and drop polyfill)
 
     this.lastClickInfo = {target: null, time: 0, touch: false}
-    this.touchManager = new AppTouchPointerEventsManager(".app, .application")
+    this.touchManager = new AppTouchPointerEventsManager(".app, .application", {dragDrop})
 
     this.lastPointerDownCoords = null
 
