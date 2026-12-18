@@ -229,14 +229,6 @@ function settingDefinitions() {
       name: "Disable double clicks",
       hint: "Ignores double clicks on the canvas",
     },
-    {
-      key: DISABLE_DRAGDROP,
-      type: "boolean",
-      default: false,
-      requiresReload: true,
-      name: "Disable touch drag and drop",
-      hint: "Against items that are copied by accident",
-    },
 
     // Advanced
     {
@@ -280,6 +272,15 @@ function settingDefinitions() {
       advanced: true,
       name: "Allow values beyond the sliders",
       hint: "Number fields may go above the end of their slider (never below its start)",
+    },
+    {
+      key: DISABLE_DRAGDROP,
+      type: "boolean",
+      default: true,
+      advanced: true,
+      requiresReload: true,
+      name: "Disable touch drag and drop",
+      hint: "Against items that are copied by accident",
     },
     {
       key: CANVAS_RIGHT_CLICK,
