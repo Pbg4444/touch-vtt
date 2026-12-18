@@ -25,9 +25,7 @@ import {
 } from "/scripts/settings/TouchSettings.js"
 import {templateLayer} from "/scripts/templates/Templates.js"
 import {MeasuredTemplateManager, installMeasurementTemplateEraser} from "/scripts/templates/MeasuredTemplateManagement.js"
-import {callbackForWallTools, installWallToolsControls, initWallTools} from "/scripts/canvas/WallTools.js"
 import {callbackForSnapToGrid, installSnapSuppression, installSnapToGrid} from "/scripts/canvas/SnapToGridTool.js"
-import {installTokenEraser} from "/scripts/canvas/TokenEraserTool.js"
 import {callbackForEasyTarget} from "/scripts/canvas/EasyTarget.js"
 import {initDirectionalArrows} from "/scripts/canvas/DirectionalArrows.js"
 import {installHoverRemoval} from "/scripts/interface/RemoveHover.js"
@@ -100,10 +98,8 @@ console.log(`${MODULE_DISPLAY_NAME} booting ...`)
 Hooks.on("getSceneControlButtons", controls => {
   if (getSetting(CORE_FUNCTIONALITY) || false) {
     installMeasurementTemplateEraser(controls)
-    installWallToolsControls(controls)
     installDrawingToolsControls(controls)
     installSnapToGrid(controls)
-    installTokenEraser(controls)
   }
 })
 
@@ -141,7 +137,6 @@ Hooks.once("init", () => {
     initDirectionalArrows()
     installSnapSuppression()
     measuredTemplateManager.initMeasuredTemplateManagement()
-    initWallTools()
 
     // This wrap gives us control over every MouseInteractionManager
     const mouseInteractionManagerPath = "foundry.canvas.interaction.MouseInteractionManager"
@@ -230,15 +225,6 @@ Hooks.once("init", () => {
         }
 
         return originalMethod.call(this, event, ...args)
-      },
-      "MIXED",
-    )
-
-    // This wrap is used for wall chaining: when the chain button is active, pretend we are holding Ctrl
-    wrapMethod(
-      "game.keyboard.isModifierActive",
-      function (originalMethod, modifier) {
-        return originalMethod.call(this, modifier) || callbackForWallTools(modifier)
       },
       "MIXED",
     )
