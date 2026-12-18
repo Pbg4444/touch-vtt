@@ -196,7 +196,10 @@ class CanvasTouchPointerEventsManager extends TouchPointerEventsManager {
             }
 
             if (["pointerdown", "pointermove"].includes(evt.type)) {
-              dispatchModifiedEvent(evt, "pointermove", {button: -1, buttons: 0})
+              dispatchModifiedEvent(evt, "pointermove", {
+                button: -1,
+                buttons: 0,
+              })
             }
 
             if (evt.type !== "touchstart" && !(evt.type === "pointerleave" && evt.pointerType !== "pen")) {
@@ -424,7 +427,14 @@ class CanvasTouchPointerEventsManager extends TouchPointerEventsManager {
     this.anchorTouches()
     if (this.touchIds.length > 1) {
       // This is to cancel any drag-style action (usually a selection rectangle) when we start having multiple touches
-      const cancelEvent = new MouseEvent("contextmenu", {clientX: 0, clientY: 0, bubbles: true, cancelable: true, view: window, button: 2})
+      const cancelEvent = new MouseEvent("contextmenu", {
+        clientX: 0,
+        clientY: 0,
+        bubbles: true,
+        cancelable: true,
+        view: window,
+        button: 2,
+      })
       event.target.dispatchEvent(cancelEvent)
       canvas.mouseInteractionManager.callback("clearTimeouts")
     }

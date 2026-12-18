@@ -75,7 +75,14 @@ function undoButton() {
     // Foundry ignores the keybindings while an input has the keyboard focus (KeyboardManager#hasFocus). A tap that is held back from the
     // browser (see onPress) doesn't move the focus away from, say, the chat input, as a click on a button would: so it is taken off by hand.
     if (game.keyboard?.hasFocus) document.activeElement?.blur?.()
-    const init = {key: "z", code: "KeyZ", ctrlKey: true, bubbles: true, cancelable: true, view: window}
+    const init = {
+      key: "z",
+      code: "KeyZ",
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+      view: window,
+    }
     document.body.dispatchEvent(new KeyboardEvent("keydown", init))
     document.body.dispatchEvent(new KeyboardEvent("keyup", init))
   })

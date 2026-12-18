@@ -1,5 +1,5 @@
 import {openPaletteEditor} from "/scripts/settings/PaletteEditor.js"
-import {MODULE_NAME, MODULE_DISPLAY_NAME} from "/scripts/ModuleConstants.js"
+import {MODULE_NAME, MODULE_DISPLAY_NAME} from "/scripts/touch-vtt.js"
 import {GM_SETTINGS, ALLOW_OUT_OF_RANGE, buildRows, parseForm, withVersion} from "/scripts/settings/GmSettings.js"
 
 const template = name => `modules/${MODULE_NAME}/templates/${name}`
@@ -38,7 +38,12 @@ export function replaceRangePicker(picker, definition, isAllowed) {
   const {min, max, step} = definition.range
   const wrapper = document.createElement("div")
   wrapper.className = "touch-vtt-range"
-  const slider = Object.assign(document.createElement("input"), {type: "range", min, max, step})
+  const slider = Object.assign(document.createElement("input"), {
+    type: "range",
+    min,
+    max,
+    step,
+  })
   const number = Object.assign(document.createElement("input"), {
     type: "number",
     step: "any",
@@ -75,7 +80,10 @@ export function createAdvancedSection(title) {
 async function askToReload(everyone) {
   const title = game.i18n.localize("SETTINGS.ReloadPromptTitle")
   const content = `<p>${game.i18n.localize("SETTINGS.ReloadPromptBody")}</p>`
-  const reload = await foundry.applications.api.DialogV2.confirm({window: {title}, content})
+  const reload = await foundry.applications.api.DialogV2.confirm({
+    window: {title},
+    content,
+  })
   if (!reload) return
   if (everyone && game.user.isGM) game.socket.emit("reload")
   foundry.utils.debouncedReload()
@@ -96,7 +104,11 @@ function makePanel({id, title, width, rowsTemplates, partTemplate, getRows, save
       id,
       tag: "form",
       classes: ["touch-vtt-gm-settings"],
-      window: {title, icon: "fa-solid fa-sliders", contentClasses: ["standard-form"]},
+      window: {
+        title,
+        icon: "fa-solid fa-sliders",
+        contentClasses: ["standard-form"],
+      },
       position: {width},
       form: {
         closeOnSubmit: true,
@@ -105,7 +117,10 @@ function makePanel({id, title, width, rowsTemplates, partTemplate, getRows, save
     }
 
     static PARTS = {
-      settings: {template: template(partTemplate), scrollable: [".gm-settings"]},
+      settings: {
+        template: template(partTemplate),
+        scrollable: [".gm-settings"],
+      },
       footer: {template: "templates/generic/form-footer.hbs"},
     }
 
@@ -136,7 +151,10 @@ export function createGmSettingsMenu(definitions, getEntries) {
     partTemplate: "gm-settings.hbs",
     getRows: () => {
       const rows = buildRows(definitions, getEntries())
-      return {rows: rows.filter(row => !row.isAdvanced), advancedRows: rows.filter(row => row.isAdvanced)}
+      return {
+        rows: rows.filter(row => !row.isAdvanced),
+        advancedRows: rows.filter(row => row.isAdvanced),
+      }
     },
     save: async data => {
       await game.settings.set(MODULE_NAME, GM_SETTINGS, withVersion(parseForm(definitions, data)))
@@ -198,6 +216,9 @@ export function followSearch(root, details, groups, note, forcedGroups = []) {
   search?.addEventListener("input", () => requestAnimationFrame(refresh))
   const observer = new MutationObserver(refresh)
   for (const group of new Set([...groups, ...forcedGroups]))
-    observer.observe(group, {attributes: true, attributeFilter: ["class", "hidden", "style"]})
+    observer.observe(group, {
+      attributes: true,
+      attributeFilter: ["class", "hidden", "style"],
+    })
   refresh()
 }

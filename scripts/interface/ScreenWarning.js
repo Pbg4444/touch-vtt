@@ -11,7 +11,8 @@ export function installSmallScreenWarningFilter() {
       "foundry.applications.ui.Notifications.prototype.notify",
       function (callOriginal, message, type, options, ...rest) {
         const small = window.innerWidth < MIN_WIDTH || window.innerHeight < MIN_HEIGHT
-        if (type === "error" && options?.permanent && small && getSetting(CORE_FUNCTIONALITY) && getSetting(HIDE_SMALL_SCREEN_WARNING)) return 0
+        if (type === "error" && options?.permanent && small && getSetting(CORE_FUNCTIONALITY) && getSetting(HIDE_SMALL_SCREEN_WARNING))
+          return 0
         return callOriginal(message, type, options, ...rest)
       },
       "MIXED",

@@ -15,7 +15,10 @@ export const movementGain = sensitivity => Math.max(sensitivity, NORMAL_SENSITIV
 // Where a finger counts as being, when it has moved from anchor to point and the movement counts gain times
 export function amplifyPoint(anchor, point, gain) {
   if (gain === 1) return point
-  return {x: anchor.x + (point.x - anchor.x) * gain, y: anchor.y + (point.y - anchor.y) * gain}
+  return {
+    x: anchor.x + (point.x - anchor.x) * gain,
+    y: anchor.y + (point.y - anchor.y) * gain,
+  }
 }
 
 // The scale of the canvas when the fingers have moved it from startScale to scale and the movement counts gain times

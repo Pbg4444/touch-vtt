@@ -1,6 +1,6 @@
 import {dispatchModifiedEvent} from "/scripts/input/FakeTouchEvent.js"
 import {wrapMethod} from "/scripts/foundry/LibWrapper.js"
-import {MODULE_NAME} from "/scripts/ModuleConstants.js"
+import {MODULE_NAME} from "/scripts/touch-vtt.js"
 import Vectors from "/scripts/input/Vectors.js"
 import AppTouchPointerEventsManager from "/scripts/input/AppTouchPointerEventsManager.js"
 import {getSetting, DISABLE_DRAGDROP} from "/scripts/settings/TouchSettings.js"
@@ -76,7 +76,10 @@ class WindowAppAdapter {
     // This includes, for example, the pf2e combat tracker sortable
     // We intercept/cancel touch move events between pointerdown and pointerup
     const cancelMoveEvent = (evt => {
-      const evtCoords = {x: evt.clientX || evt.touches?.[0]?.clientX, y: evt.clientY || evt.touches?.[0]?.clientY}
+      const evtCoords = {
+        x: evt.clientX || evt.touches?.[0]?.clientX,
+        y: evt.clientY || evt.touches?.[0]?.clientY,
+      }
       if (Vectors.distance(evtCoords, this.lastPointerDownCoords) < 10) {
         evt.preventDefault()
         evt.stopPropagation()
@@ -164,7 +167,11 @@ class WindowAppAdapter {
       dispatchModifiedEvent(clickEvent, "dblclick")
       this.lastClickInfo = {target: null, time: 0, touch: isTouch}
     }
-    this.lastClickInfo = {target: clickEvent.target, time: Date.now(), touch: isTouch}
+    this.lastClickInfo = {
+      target: clickEvent.target,
+      time: Date.now(),
+      touch: isTouch,
+    }
   }
 
   fixDirectoryScrolling(directory, usingTouch) {

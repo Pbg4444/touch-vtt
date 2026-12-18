@@ -1,15 +1,17 @@
-import {MODULE_NAME} from "/scripts/ModuleConstants.js"
+import {MODULE_NAME} from "/scripts/touch-vtt.js"
 import FoundryCanvas from "/scripts/foundry/Canvas.js"
 import {injectMethodCondition, wrapMethod} from "/scripts/foundry/LibWrapper.js"
 import {dispatchModifiedEvent} from "/scripts/input/FakeTouchEvent.js"
 import {getSetting, TEMPLATE_ROTATE_STEP} from "/scripts/settings/TouchSettings.js"
-import {addSceneControlButton} from "/scripts/foundry/SceneControls.js"
 import {
-  usesRegions, templateLayer, templateLayerPath, templatePlaceablePath, templateControlsGroup,
-  isPlacementPreview, regionOrigin, canRotateTemplate,
+  usesRegions,
+  templateLayer,
+  templateLayerPath,
+  templatePlaceablePath,
+  isPlacementPreview,
+  regionOrigin,
+  canRotateTemplate,
 } from "/scripts/templates/Templates.js"
-
-export const TOOL_NAME_ERASE = "erase"
 
 // Circles and rectangles don't need to be turned around, so they don't get the rotate button
 export {canRotateTemplate}
@@ -17,7 +19,7 @@ export {canRotateTemplate}
 import {applyButtonScale} from "/scripts/interface/UiScale.js"
 
 class TouchMeasuredTemplateHud extends foundry.appv1.api.Application {
-  constructor({ touchPointerEventsManager, templateManager }) {
+  constructor({touchPointerEventsManager, templateManager}) {
     super()
 
     this._touchPointerEventsManager = touchPointerEventsManager
@@ -62,31 +64,60 @@ class TouchMeasuredTemplateHud extends foundry.appv1.api.Application {
       if (usesRegions()) {
         this._templateManager.rotatePlacementPreview()
       } else {
-        this._currentTemplate.document.updateSource({direction: this._currentTemplate.document.direction + getSetting(TEMPLATE_ROTATE_STEP)})
+        this._currentTemplate.document.updateSource({
+          direction: this._currentTemplate.document.direction + getSetting(TEMPLATE_ROTATE_STEP),
+        })
         this._currentTemplate.refresh()
       }
     })
-    
+
     html.find(".confirm").on("pointerdown", () => {
       this._templateManager.toggleMeasuredTemplateTouchManagementListeners(false)
       this._templateManager._touchMode = false
       // We send mousedown/mouseup events to be as close as possible to the expected behavior
-      canvas.app.view.dispatchEvent(new PointerEvent("pointerdown", {pointerType: "mouse", isPrimary: true, clientX: this._screenPosition.left, clientY: this._screenPosition.top, button: 0, buttons: 1}))
-      canvas.app.view.dispatchEvent(new PointerEvent("pointerup", {pointerType: "mouse", isPrimary: true, clientX: this._screenPosition.left, clientY: this._screenPosition.top, button: 0, buttons: 1}))
+      canvas.app.view.dispatchEvent(
+        new PointerEvent("pointerdown", {
+          pointerType: "mouse",
+          isPrimary: true,
+          clientX: this._screenPosition.left,
+          clientY: this._screenPosition.top,
+          button: 0,
+          buttons: 1,
+        }),
+      )
+      canvas.app.view.dispatchEvent(
+        new PointerEvent("pointerup", {
+          pointerType: "mouse",
+          isPrimary: true,
+          clientX: this._screenPosition.left,
+          clientY: this._screenPosition.top,
+          button: 0,
+          buttons: 1,
+        }),
+      )
       canvas.hud.touchMeasuredTemplate.clear()
     })
 
     html.find(".cancel").on("pointerdown", () => {
       this._templateManager.toggleMeasuredTemplateTouchManagementListeners(false)
       this._templateManager._touchMode = false
-      canvas.app.view.dispatchEvent(new MouseEvent("contextmenu", {clientX: 0, clientY: 0, bubbles: true, cancelable: true, view: window, button: 2}))
+      canvas.app.view.dispatchEvent(
+        new MouseEvent("contextmenu", {
+          clientX: 0,
+          clientY: 0,
+          bubbles: true,
+          cancelable: true,
+          view: window,
+          button: 2,
+        }),
+      )
       canvas.hud.touchMeasuredTemplate.clear()
     })
   }
 
   async show(template) {
     this._currentTemplate = template
-    applyButtonScale()   // (the buttons follow the zoom, if that is on)
+    applyButtonScale() // (the buttons follow the zoom, if that is on)
     const worldPosition = usesRegions() ? regionOrigin(template) : {x: template.document.x, y: template.document.y}
     if (this._templateManager._touchMode) {
       this._worldPosition = worldPosition
@@ -115,7 +146,7 @@ class TouchMeasuredTemplateHud extends foundry.appv1.api.Application {
   }
 
   setScreenPosition({top, left}) {
-    this._screenPosition = { top, left }
+    this._screenPosition = {top, left}
   }
 
   // The buttons are to the right of the template that is being placed
@@ -125,7 +156,6 @@ class TouchMeasuredTemplateHud extends foundry.appv1.api.Application {
 }
 
 export class MeasuredTemplateManager {
-
   constructor() {
     this._touchMode = false
   }
@@ -133,10 +163,13 @@ export class MeasuredTemplateManager {
   initMeasuredTemplateHud(touchPointerEventsManager) {
     this._touchPointerEventsManager = touchPointerEventsManager
     if (canvas.hud.touchMeasuredTemplate == null) {
-      canvas.hud.touchMeasuredTemplate = new TouchMeasuredTemplateHud({ touchPointerEventsManager, templateManager: this })
+      canvas.hud.touchMeasuredTemplate = new TouchMeasuredTemplateHud({
+        touchPointerEventsManager,
+        templateManager: this,
+      })
 
       // v13: the position of the template changes while it's moved around. v14: the preview region is redrawn
-      wrapMethod(`${templatePlaceablePath()}.prototype._applyRenderFlags`, function(originalMethod, flags) {
+      wrapMethod(`${templatePlaceablePath()}.prototype._applyRenderFlags`, function (originalMethod, flags) {
         if (usesRegions()) {
           const result = originalMethod.call(this, flags)
           if (this.isPreview && isPlacementPreview(this)) canvas.hud.touchMeasuredTemplate.show(this)
@@ -153,7 +186,10 @@ export class MeasuredTemplateManager {
   touchEventReplacer(evt) {
     // An event gets here if the listeners have been activated; we replace them all with pointermove until the template is confirmed
     if (evt.isTrusted || evt.touchvttTrusted) {
-      if (evt instanceof TouchEvent || evt instanceof PointerEvent && (["touch", "pen"].includes(evt.pointerType) || evt.touchvttTrusted)) {
+      if (
+        evt instanceof TouchEvent ||
+        (evt instanceof PointerEvent && (["touch", "pen"].includes(evt.pointerType) || evt.touchvttTrusted))
+      ) {
         this._touchMode = true
       } else {
         this._touchMode = false
@@ -164,7 +200,11 @@ export class MeasuredTemplateManager {
       evt.preventDefault()
       evt.stopImmediatePropagation()
       if (evt instanceof PointerEvent) {
-        dispatchModifiedEvent(evt, "pointermove", {trusted: false, button: -1, buttons: 0})
+        dispatchModifiedEvent(evt, "pointermove", {
+          trusted: false,
+          button: -1,
+          buttons: 0,
+        })
       }
       return false
     } else {
@@ -183,7 +223,8 @@ export class MeasuredTemplateManager {
   handleEarlyEvent(evt) {
     if (!this._listenersActive) return
     // The original touches are turned into touchVTT's own events first (CanvasTouchPointerEventsManager), and those are what we replace
-    const touchOriginal = evt.isTrusted && (evt instanceof TouchEvent || evt instanceof PointerEvent && ["touch", "pen"].includes(evt.pointerType))
+    const touchOriginal =
+      evt.isTrusted && (evt instanceof TouchEvent || (evt instanceof PointerEvent && ["touch", "pen"].includes(evt.pointerType)))
     if (touchOriginal) return
     this.touchEventReplacer(evt)
   }
@@ -218,21 +259,11 @@ export class MeasuredTemplateManager {
   }
 
   initMeasuredTemplateManagement() {
-    const isEraserActive = () => game.activeTool === TOOL_NAME_ERASE
-    const shouldIgnoreEvent = () => !isEraserActive() && !this._touchMode 
-
+    const shouldIgnoreEvent = () => !this._touchMode
     injectMethodCondition(`${templateLayerPath()}.prototype._onDragLeftStart`, shouldIgnoreEvent)
     injectMethodCondition(`${templateLayerPath()}.prototype._onDragLeftMove`, shouldIgnoreEvent)
     injectMethodCondition(`${templateLayerPath()}.prototype._onDragLeftDrop`, shouldIgnoreEvent)
     injectMethodCondition(`${templateLayerPath()}.prototype._onDragLeftCancel`, shouldIgnoreEvent)
-
-    wrapMethod(`${templatePlaceablePath()}.prototype._onClickLeft`, function(callOriginal, ...args) {
-      if (isEraserActive()) {
-        this.document.delete()
-      } else {
-        callOriginal(...args)
-      }
-    }, "MIXED")
   }
 
   isPremade(template) {
@@ -260,21 +291,15 @@ export class MeasuredTemplateManager {
   rotatePlacementPreview() {
     const layer = canvas.regions
     if (!layer?._placementContext || typeof layer._onMouseWheel !== "function") return
-    layer._onMouseWheel({delta: 1, shiftKey: getSetting(TEMPLATE_ROTATE_STEP) > 5, preventDefault() {}, stopPropagation() {}})
+    layer._onMouseWheel({
+      delta: 1,
+      shiftKey: getSetting(TEMPLATE_ROTATE_STEP) > 5,
+      preventDefault() {},
+      stopPropagation() {},
+    })
   }
-
 }
 
 MeasuredTemplateManager.init = function init() {
   return new MeasuredTemplateManager()
-}
-
-export function installMeasurementTemplateEraser(menuStructure) {
-  // v13: next to the template tools. v14: templates are regions, so it's in the controls of the Region layer
-  addSceneControlButton(menuStructure, templateControlsGroup(), {
-    name: TOOL_NAME_ERASE,
-    title: usesRegions() ? "Erase Region" : "Erase",
-    icon: "fas fa-eraser",
-    visible: true,
-  })
 }

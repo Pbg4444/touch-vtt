@@ -1,4 +1,4 @@
-import {MODULE_DISPLAY_NAME, BUILD_TAG} from "/scripts/ModuleConstants.js"
+import {MODULE_DISPLAY_NAME, BUILD_TAG} from "/scripts/touch-vtt.js"
 import {getSetting, CORE_FUNCTIONALITY, DEBUG_MODE_SETTING, DEBUG_OVERLAY_SETTING} from "/scripts/settings/TouchSettings.js"
 
 // With "Enable Debug Mode" on, the debug messages are also shown in a small overlay at the bottom of the screen (unless that

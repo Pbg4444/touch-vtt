@@ -118,7 +118,15 @@ export default class DrawingHud {
     view.addEventListener(
       "pointerdown",
       evt => {
-        down = evt.button === 0 ? {id: evt.pointerId, x: evt.clientX, y: evt.clientY, time: Date.now()} : null
+        down =
+          evt.button === 0
+            ? {
+                id: evt.pointerId,
+                x: evt.clientX,
+                y: evt.clientY,
+                time: Date.now(),
+              }
+            : null
         if (down) this.selectAt(FoundryCanvas.clientToCanvas(evt.clientX, evt.clientY), {press: true})
       },
       true,
@@ -148,7 +156,11 @@ export default class DrawingHud {
       const pad = Math.max(Number(document.strokeWidth) / 2 || 0, 12)
       const bounds = drawing.bounds.clone().pad(pad, pad)
       if (bounds.contains(world.x, world.y))
-        result.push({drawing, size: bounds.width * bounds.height, edge: distanceToDrawingOutline(drawing, world)})
+        result.push({
+          drawing,
+          size: bounds.width * bounds.height,
+          edge: distanceToDrawingOutline(drawing, world),
+        })
     }
     return result.sort((a, b) => a.size - b.size) // (also the order of the cycling)
   }
@@ -362,7 +374,10 @@ export default class DrawingHud {
 
   // The same change for all the selected drawings, in one update
   async apply(update) {
-    const updates = this._selected().map(drawing => ({_id: drawing.id, ...update}))
+    const updates = this._selected().map(drawing => ({
+      _id: drawing.id,
+      ...update,
+    }))
     if (updates.length === 0 || Object.keys(update).length === 0) return
     this._own++
     try {
@@ -454,7 +469,14 @@ function positionNextTo(button, width) {
 export async function openPanelWindow({id, title, panel, anchor, onClosed}) {
   const width = Math.min(440, window.innerWidth - 16)
   const PanelWindow = windowClass(id)
-  const panelWindow = new PanelWindow({window: {title}, position: {...positionNextTo(anchor, width), width}}, panel, onClosed)
+  const panelWindow = new PanelWindow(
+    {
+      window: {title},
+      position: {...positionNextTo(anchor, width), width},
+    },
+    panel,
+    onClosed,
+  )
   await panelWindow.render({force: true})
   return panelWindow
 }

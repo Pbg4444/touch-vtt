@@ -1,4 +1,4 @@
-import {MODULE_NAME} from "/scripts/ModuleConstants.js"
+import {MODULE_NAME} from "/scripts/touch-vtt.js"
 import {installUtilityControls} from "/scripts/interface/UtilityControls.js"
 import {applyUiScale} from "/scripts/interface/UiScale.js"
 import {
@@ -153,7 +153,10 @@ function settingDefinitions() {
       default: DIRECTIONAL_ARROWS_ON,
       name: "Rotation arrows",
       hint: "Arrow buttons in the token HUD that rotate the token",
-      choices: {[DIRECTIONAL_ARROWS_ON]: "On", [DIRECTIONAL_ARROWS_OFF]: "Off"},
+      choices: {
+        [DIRECTIONAL_ARROWS_ON]: "On",
+        [DIRECTIONAL_ARROWS_OFF]: "Off",
+      },
     },
     {
       key: TOKEN_DELETE_BUTTON,
@@ -448,7 +451,9 @@ export function registerTouchSettings() {
     scope: "client",
     config: false,
     type: Object,
-    default: {colors: gmEntries[PALETTE_COLORS] ? gmEntries[PALETTE_COLORS].value : DEFAULT_PALETTE},
+    default: {
+      colors: gmEntries[PALETTE_COLORS] ? gmEntries[PALETTE_COLORS].value : DEFAULT_PALETTE,
+    },
   })
 
   // The GM's panel
@@ -483,7 +488,9 @@ export function registerTouchSettings() {
       // The editor of the colors of the palette, right below the setting for the palette
       const paletteToggle = inputOf({key: TOUCH_COLOR_PALETTE})?.closest(".form-group")
       if (paletteToggle) {
-        const paletteGroup = createPaletteGroup({forced: isForced(PALETTE_COLORS)})
+        const paletteGroup = createPaletteGroup({
+          forced: isForced(PALETTE_COLORS),
+        })
         paletteToggle.after(paletteGroup)
         groups.push(paletteGroup)
         paletteForcedGroup = isForced(PALETTE_COLORS) ? paletteGroup : null

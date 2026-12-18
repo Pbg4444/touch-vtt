@@ -17,7 +17,10 @@ export const ALLOW_OUT_OF_RANGE = "allowOutOfRange"
 
 // Stored along with the entries: it tells that the old per-setting overrides have been taken over (or never existed)
 const GM_SETTINGS_VERSION = 1
-export const withVersion = entries => ({...entries, _version: GM_SETTINGS_VERSION})
+export const withVersion = entries => ({
+  ...entries,
+  _version: GM_SETTINGS_VERSION,
+})
 export const needsMigration = stored => !stored || typeof stored !== "object" || stored._version === undefined
 
 // A choice that is only on or off is shown as a tick box
@@ -44,7 +47,10 @@ function coerceValue(definition, raw, allowOutOfRange = false) {
       if (!Number.isFinite(number)) return {valid: false}
       // The number field may go below the start of the slider, down to definition.lowest (the slider stays at its start)
       const {min = -Infinity, max = Infinity} = definition.range ?? {}
-      return {valid: true, value: Math.min(Math.max(number, definition.lowest ?? min), allowOutOfRange ? Infinity : max)}
+      return {
+        valid: true,
+        value: Math.min(Math.max(number, definition.lowest ?? min), allowOutOfRange ? Infinity : max),
+      }
     }
     case "colors": {
       let colors = raw

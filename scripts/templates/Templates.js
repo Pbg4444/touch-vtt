@@ -80,10 +80,15 @@ export function regionOutline(region) {
   for (const polygon of polygons) {
     const points = polygon?.points
     if (!points || points.length < 6) continue
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+    let minX = Infinity,
+      minY = Infinity,
+      maxX = -Infinity,
+      maxY = -Infinity
     for (let i = 0; i + 1 < points.length; i += 2) {
-      minX = Math.min(minX, points[i]); maxX = Math.max(maxX, points[i])
-      minY = Math.min(minY, points[i + 1]); maxY = Math.max(maxY, points[i + 1])
+      minX = Math.min(minX, points[i])
+      maxX = Math.max(maxX, points[i])
+      minY = Math.min(minY, points[i + 1])
+      maxY = Math.max(maxY, points[i + 1])
     }
     const size = (maxX - minX) * (maxY - minY)
     if (size > bestSize) {
@@ -190,5 +195,7 @@ export function rotatePlacedTemplate(document, step) {
     })
     return document.update({shapes})
   }
-  return document.update({direction: ((document.direction + step) % 360 + 360) % 360})
+  return document.update({
+    direction: (((document.direction + step) % 360) + 360) % 360,
+  })
 }

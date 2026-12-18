@@ -9,7 +9,10 @@ const CHANGE_WAIT = 180 // ms: a slider that is being dragged is applied now and
 // What a browser remembers of which sections are open
 function readSections() {
   try {
-    return {...DEFAULT_SECTIONS, ...JSON.parse(localStorage.getItem(SECTIONS_KEY) ?? "{}")}
+    return {
+      ...DEFAULT_SECTIONS,
+      ...JSON.parse(localStorage.getItem(SECTIONS_KEY) ?? "{}"),
+    }
   } catch (e) {
     return {...DEFAULT_SECTIONS}
   }

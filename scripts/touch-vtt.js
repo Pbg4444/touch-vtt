@@ -1,5 +1,3 @@
-import {MODULE_DISPLAY_NAME} from "/scripts/ModuleConstants.js"
-
 import {wrapMethod} from "/scripts/foundry/LibWrapper.js"
 
 import CanvasTouchPointerEventsManager from "/scripts/input/CanvasTouchPointerEventsManager.js"
@@ -24,7 +22,7 @@ import {
   DISABLE_DRAGDROP,
 } from "/scripts/settings/TouchSettings.js"
 import {templateLayer} from "/scripts/templates/Templates.js"
-import {MeasuredTemplateManager, installMeasurementTemplateEraser} from "/scripts/templates/MeasuredTemplateManagement.js"
+import {MeasuredTemplateManager} from "/scripts/templates/MeasuredTemplateManagement.js"
 import {callbackForSnapToGrid, installSnapSuppression, installSnapToGrid} from "/scripts/canvas/SnapToGridTool.js"
 import {callbackForEasyTarget} from "/scripts/canvas/EasyTarget.js"
 import {initDirectionalArrows} from "/scripts/canvas/DirectionalArrows.js"
@@ -33,6 +31,12 @@ import {installUiProximityFocus} from "/scripts/interface/UiProximityFocus.js"
 import {installDrawingToolsControls, removeFoundryDrawingSettingsButtons} from "/scripts/drawings/DrawingTools.js"
 import DrawingHud from "/scripts/drawings/DrawingHud.js"
 import {installUtilityControls} from "/scripts/interface/UtilityControls.js"
+export const MODULE_DISPLAY_NAME = "TouchVTT"
+export const MODULE_NAME = "touch-vtt"
+
+// The version of module.json, put in by the build (see webpack.config.js).
+// Shown in the debug overlay, to tell which build is really running (browsers like to cache scripts)
+export const BUILD_TAG = typeof BUILD_VERSION === "string" ? BUILD_VERSION : "dev"
 
 if (!window.TouchEvent) {
   window.TouchEvent = function () {}
@@ -97,7 +101,6 @@ console.log(`${MODULE_DISPLAY_NAME} booting ...`)
 
 Hooks.on("getSceneControlButtons", controls => {
   if (getSetting(CORE_FUNCTIONALITY) || false) {
-    installMeasurementTemplateEraser(controls)
     installDrawingToolsControls(controls)
     installSnapToGrid(controls)
   }
@@ -194,7 +197,10 @@ Hooks.once("init", () => {
               clearTimeout(canvasLongPressTimeout)
               canvasRightClickTimeout = startCanvasTimer(getSetting(CANVAS_RIGHT_CLICK), getSetting(CANVAS_RIGHT_CLICK_TIMEOUT), () => {
                 if (canvasTouchPointerEventsManager.touchIds.length < 2) {
-                  dispatchModifiedEvent(args[0], "pointerdown", {button: 2, buttons: 2})
+                  dispatchModifiedEvent(args[0], "pointerdown", {
+                    button: 2,
+                    buttons: 2,
+                  })
                 }
               })
               canvasLongPressTimeout = startCanvasTimer(getSetting(CANVAS_PING), getSetting(CANVAS_LONG_PRESS_TIMEOUT), () => {
@@ -274,7 +280,9 @@ Hooks.on("ready", function () {
         measuredTemplateManager.initMeasuredTemplateHud(canvasTouchPointerEventsManager)
 
         try {
-          new PlacedTemplateHud({templateManager: measuredTemplateManager}).init()
+          new PlacedTemplateHud({
+            templateManager: measuredTemplateManager,
+          }).init()
         } catch (e) {
           console.warn(`${MODULE_DISPLAY_NAME}: the buttons for placed templates are unavailable`, e)
         }

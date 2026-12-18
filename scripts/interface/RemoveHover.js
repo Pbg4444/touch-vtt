@@ -73,7 +73,10 @@ function cleanNode(node) {
   elements.push(...(node.querySelectorAll?.("style, link[rel~='stylesheet']") ?? []))
   for (const element of elements) {
     if (element.sheet) cleanSheet(element.sheet)
-    else element.addEventListener("load", () => cleanSheet(element.sheet), {once: true})
+    else
+      element.addEventListener("load", () => cleanSheet(element.sheet), {
+        once: true,
+      })
   }
 }
 
@@ -85,5 +88,8 @@ export function installHoverRemoval() {
   observer = new MutationObserver(mutations => {
     for (const mutation of mutations) mutation.addedNodes.forEach(cleanNode)
   })
-  observer.observe(document.documentElement, {childList: true, subtree: true})
+  observer.observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+  })
 }
