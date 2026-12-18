@@ -49,7 +49,6 @@ export const UI_SCALE_SETTING = "uiScale"
 export const REMOVE_HOVER_EFFECTS = "removeHover"
 export const DISABLE_DBLCLICK = "disableDblclick"
 export const DISABLE_DRAGDROP = "disableDragDrop"
-export const TWO_FINGER_SCROLL = "twoFingerScroll"
 
 // Advanced
 export const CANVAS_RIGHT_CLICK = "canvasRightClick"
@@ -282,15 +281,6 @@ function settingDefinitions() {
       requiresReload: true,
       name: "Disable touch drag and drop",
       hint: "Against items that are copied by accident",
-    },
-    {
-      key: TWO_FINGER_SCROLL,
-      type: "boolean",
-      default: false,
-      advanced: true,
-      requiresReload: true,
-      name: "Scroll windows with two fingers",
-      hint: "Instead of one: one finger then drags, selects and taps only",
     },
     {
       key: CANVAS_RIGHT_CLICK,

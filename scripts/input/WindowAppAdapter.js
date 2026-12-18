@@ -2,7 +2,7 @@ import {dispatchModifiedEvent} from "/scripts/input/FakeTouchEvent.js"
 import {wrapMethod} from "/scripts/foundry/LibWrapper.js"
 import Vectors from "/scripts/input/Vectors.js"
 import AppTouchPointerEventsManager from "/scripts/input/AppTouchPointerEventsManager.js"
-import {getSetting, DISABLE_DRAGDROP, TWO_FINGER_SCROLL} from "/scripts/settings/TouchSettings.js"
+import {getSetting, DISABLE_DRAGDROP} from "/scripts/settings/TouchSettings.js"
 
 // Touches in windows are the module's (scrolling them is in AppTouchPointerEventsManager). Only while the module is on (the
 // stylesheet is there either way): the items of the sidebar directories get a handle to drag them by
@@ -59,10 +59,7 @@ class WindowAppAdapter {
     if (dragDrop) import("/scripts/input/DragDropTouch.js") // (touch drag and drop polyfill)
 
     this.lastClickInfo = {target: null, time: 0, touch: false}
-    this.touchManager = new AppTouchPointerEventsManager(".app, .application", {
-      dragDrop,
-      twoFingers: getSetting(TWO_FINGER_SCROLL),
-    })
+    this.touchManager = new AppTouchPointerEventsManager(".app, .application", {dragDrop})
 
     this.lastPointerDownCoords = null
 
