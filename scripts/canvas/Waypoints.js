@@ -12,12 +12,16 @@ let lastTap = null // {owner, x, y, time, added}
 // `owner` is the mouse interaction manager of a touch drag
 export const isTokenDrag = owner => owner?.object instanceof foundry.canvas.placeables.Token
 
+// What Foundry knows of the drag of this token: its destination is where its preview is (snapped like the drag)
+const dragContext = (token, owner) =>
+  Object.values(owner.interactionData.contexts ?? {}).find(context => context.token?.document === token.document)
+
 const waypointCount = owner => Object.values(owner.interactionData.contexts ?? {})[0]?.waypoints.length ?? 0
 
 // A tap of another finger at a point of the screen
 export function tapWaypoint(owner, x, y, time) {
   const token = owner?.object
-  if (!isTokenDrag(owner) || !token.ruler || !owner.interactionData.origin || !owner.interactionData.destination) {
+  if (!isTokenDrag(owner) || !token.ruler || !dragContext(token, owner)?.destination) {
     debugLog("no waypoint: not a token drag with a ruler")
     return
   }
@@ -37,12 +41,10 @@ export function tapWaypoint(owner, x, y, time) {
   lastTap = {owner, x, y, time, added: waypointCount(owner) > before}
 }
 
+// Right where the token's preview is: the finger itself may be over the next square already. (Snapping it again leaves it where it is,
+// and Foundry drops a waypoint that is the same as the last one)
 function addWaypoint(token, owner) {
-  // Where the token's center is now: where it started, moved as far as the finger has (snapped like the drag, see SnapToGridTool).
-  // (Foundry drops a waypoint that is the same as the last one)
-  const {origin, destination} = owner.interactionData
-  const start = token._getDragOrigin()
-  token._addDragWaypoint({x: start.x + destination.x - origin.x, y: start.y + destination.y - origin.y}, {snap: true})
+  token._addDragWaypoint(token.document.getCenterPoint(dragContext(token, owner).destination), {snap: true})
   debugLog("waypoint added")
 }
 
