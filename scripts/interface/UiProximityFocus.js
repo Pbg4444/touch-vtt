@@ -1,14 +1,8 @@
 import {getSetting, UI_ALWAYS_FOCUSED} from "/scripts/settings/TouchSettings.js"
 
-// Foundry fades parts of its interface (.faded-ui) until the pointer is in their area, and there is no pointer on a touch screen. So
-// a finger that lands in one of these areas lights it up, and it stays lit until a finger lands somewhere else, or until no finger has
-// touched the screen for FADE_AFTER_MS (see the styles: with an
-// area not lit, the hover that the browser keeps on what was tapped has no effect either). "Keep the interface buttons focused" lights them
-// up all the time instead.
-//  - The areas on the sides, with their small buttons, light up when a finger lands within RANGE px of them.
-//  - Every other faded part (the scene navigation, the top of the interface, a calendar that a module has put there) lights up only when the
-//    press is on it, and not around it. Only the innermost faded part that the press is on: a press on the scene navigation doesn't light
-//    up the interface that it is in.
+// Foundry fades parts of its interface (.faded-ui) until the pointer is over them. With a finger, the area it lands on lights up until a
+// finger lands elsewhere or none has touched for FADE_AFTER_MS. The side areas light up from RANGE px away, the rest (the innermost faded
+// part) only when pressed. "Keep the interface buttons focused" keeps them all lit.
 const RANGE = 100
 const SIDES = [
   ["#scene-controls"], // on the left
@@ -23,7 +17,7 @@ function unlightAll() {
   for (const element of document.querySelectorAll(`.${CLASS}`)) element.classList.remove(CLASS)
 }
 
-// Counted from the last finger that lifted (a finger held down keeps the interface lit)
+// From the last finger that lifted
 function restartFadeTimer() {
   clearTimeout(fadeTimer)
   fadeTimer = setTimeout(unlightAll, FADE_AFTER_MS)

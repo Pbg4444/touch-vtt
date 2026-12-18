@@ -1,15 +1,13 @@
 import {getSetting, CORE_FUNCTIONALITY, DEBUG_MODE_SETTING, DEBUG_OVERLAY_SETTING} from "/scripts/settings/TouchSettings.js"
 
-// With "Enable Debug Mode" on, the debug messages are also shown in a small overlay at the bottom of the screen (unless that
-// is switched off), because there is no developer console on a phone or tablet. The overlay never receives touches.
+// Debug mode also shows the log at the bottom of the screen (a tablet has no console). The overlay never receives touches.
 
 const MAX_LINES = 14
 const lines = []
 let box = null
 let statusProvider = null
 
-// Only with the module on, and debug mode on. The listeners below are there from the start, before Foundry has made `game`, and an
-// error can come before the settings are registered: until "ready" nothing is logged.
+// (The listeners are there before `game` and the settings: nothing is logged until "ready")
 function enabled() {
   return globalThis.game?.ready && getSetting(CORE_FUNCTIONALITY) && getSetting(DEBUG_MODE_SETTING)
 }
@@ -24,12 +22,7 @@ function render() {
       "color:#7CFC8A;background:rgba(0,0,0,.72);white-space:pre-wrap;word-break:break-all"
     document.body.append(box)
   }
-  let status = ""
-  try {
-    status = statusProvider ? statusProvider() : ""
-  } catch (e) {
-    status = "(status failed: " + e.message + ")"
-  }
+  const status = statusProvider?.() ?? ""
   box.textContent = MODULE_DISPLAY_NAME + " " + BUILD_VERSION + (status ? "\n" + status : "") + "\n" + lines.join("\n")
 }
 
@@ -48,43 +41,20 @@ export function debugLog(message) {
 
 // Registered at module load: logs every finger going down / up / being cancelled (before anything can stop the event), and any error
 export function initDebugOverlay() {
-  const describe = t => {
-    if (!t || !t.tagName) return "?"
-    return t.tagName.toLowerCase() + (t.id ? "#" + t.id : "")
-  }
+  const describe = t => (t.tagName?.toLowerCase() ?? "?") + (t.id ? "#" + t.id : "")
   ;["pointerdown", "pointerup", "pointercancel"].forEach(type => {
     window.addEventListener(
       type,
       evt => {
         if (!enabled() || !evt.isTrusted || evt.pointerType !== "touch") return
-        debugLog(
-          type.replace("pointer", "") +
-            " #" +
-            evt.pointerId +
-            (evt.isPrimary ? " (primary)" : "") +
-            " on " +
-            describe(evt.target) +
-            " at " +
-            Math.round(evt.clientX) +
-            "," +
-            Math.round(evt.clientY),
-        )
+        const where = `${describe(evt.target)} at ${Math.round(evt.clientX)},${Math.round(evt.clientY)}`
+        debugLog(`${type.replace("pointer", "")} #${evt.pointerId}${evt.isPrimary ? " (primary)" : ""} on ${where}`)
       },
       {capture: true, passive: true},
     )
   })
   window.addEventListener("error", evt => {
-    if (enabled())
-      debugLog(
-        "ERROR " +
-          evt.message +
-          " @ " +
-          String(evt.filename || "")
-            .split("/")
-            .pop() +
-          ":" +
-          evt.lineno,
-      )
+    if (enabled()) debugLog(`ERROR ${evt.message} @ ${String(evt.filename).split("/").pop()}:${evt.lineno}`)
   })
   window.addEventListener("unhandledrejection", evt => {
     if (enabled()) debugLog("ERROR (promise) " + (evt.reason?.message ?? evt.reason))

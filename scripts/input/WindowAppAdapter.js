@@ -58,19 +58,14 @@ class WindowAppAdapter {
     style.textContent = appStyle
     document.head.append(style)
 
-    if (!getSetting(DISABLE_DRAGDROP)) {
-      // Drag and Drop polyfill for touch events (https://github.com/Bernardo-Castilho/dragdroptouch)
-      import("/scripts/input/DragDropTouch.js") // This is an async import
-    }
+    if (!getSetting(DISABLE_DRAGDROP)) import("/scripts/input/DragDropTouch.js") // (touch drag and drop polyfill)
 
     this.lastClickInfo = {target: null, time: 0, touch: false}
     this.touchManager = new AppTouchPointerEventsManager(".app, .application")
 
     this.lastPointerDownCoords = null
 
-    /**** Fix for small touch movements when trying to click - START */
-    // This includes, for example, the pf2e combat tracker sortable
-    // We intercept/cancel touch move events between pointerdown and pointerup
+    // A finger that moves a little on the combat tracker is a click, not a drag of its sortable list (pf2e)
     const cancelMoveEvent = evt => {
       const evtCoords = {
         x: evt.clientX || evt.touches?.[0]?.clientX,
@@ -107,19 +102,13 @@ class WindowAppAdapter {
       },
       true,
     )
-    /**** Fix for small touch movements when trying to click - END */
-
-    /*** Double-click management - Start ***/
-    // Double clicks on app windows are triggered inconsistently for touch events (touching a window header triggers a dblclick)
-    // The brutal approach here is to just hijack and cancel any dblclick event on an app, and create our own as best as we can
-
-    // Cancel any native dblclick event on apps
+    // The browser's double clicks on windows are unreliable with touch (a tap on a header can be one): after a touch click they are
+    // replaced by our own (see manageTouchDblClick)
     document.body.addEventListener(
       "dblclick",
       evt => {
         const isInApp = !!evt.target.closest(".app, .application")
         if (evt.isTrusted && isInApp && this.lastClickInfo.touch) {
-          // we only cancel native dblclick if the last click we received was touch-based
           evt.preventDefault()
           evt.stopImmediatePropagation()
           evt.stopPropagation()
@@ -129,14 +118,11 @@ class WindowAppAdapter {
       true,
     )
 
-    // Manage click events and decide if we trigger an artificial double click
     document.body.addEventListener("click", evt => {
       if (evt.target.closest(".app, .application")) this.manageTouchDblClick(evt)
     })
 
-    /*** Double-click management - End ***/
-
-    // Avoid error on Drag and Drop polyfill
+    // The polyfill's dataTransfer has no items
     const DragDropPath = "foundry.applications.ux.DragDrop.implementation"
     wrapMethod(
       `${DragDropPath}.prototype._handleDragStart`,
@@ -165,45 +151,33 @@ class WindowAppAdapter {
     }
   }
 
+  // With touch, the items of a directory are dragged by a handle (so that the list can be scrolled)
   fixDirectoryScrolling(directory, usingTouch) {
     const directoryList = directory.element.querySelector(".directory-list")
-    if (directoryList) {
-      if (!usingTouch) {
-        directoryList.querySelectorAll(".directory-item .handlebar").forEach(element => {
-          element.remove()
-        })
-        directoryList.querySelectorAll(`li[draggable="false"].directory-item`).forEach(element => {
-          element.draggable = true
-        })
-      } else {
-        directoryList.querySelectorAll(`li[draggable="true"].directory-item`).forEach(element => {
-          element.draggable = false
-          const handlebar = document.createElement("i")
-          handlebar.className = "handlebar fas fa-grip-vertical"
-          handlebar.addEventListener(
-            "pointerdown",
-            e => {
-              element.draggable = true
-            },
-            true,
-          )
-          handlebar.addEventListener(
-            "pointerup",
-            e => {
-              if (["touch", "pen"].includes(e.pointerType)) {
-                element.draggable = false
-              }
-            },
-            true,
-          )
-          if (element.classList.contains("folder") || element.classList.contains("folder-like")) {
-            element.getElementsByTagName("header")[0].prepend(handlebar)
-          } else {
-            element.prepend(handlebar)
-          }
-        })
-      }
+    if (!directoryList) return
+    if (!usingTouch) {
+      directoryList.querySelectorAll(".directory-item .handlebar").forEach(element => element.remove())
+      directoryList.querySelectorAll(`li[draggable="false"].directory-item`).forEach(element => (element.draggable = true))
+      return
     }
+    directoryList.querySelectorAll(`li[draggable="true"].directory-item`).forEach(element => {
+      element.draggable = false
+      const handlebar = document.createElement("i")
+      handlebar.className = "handlebar fas fa-grip-vertical"
+      handlebar.addEventListener("pointerdown", () => (element.draggable = true), true)
+      handlebar.addEventListener(
+        "pointerup",
+        e => {
+          if (["touch", "pen"].includes(e.pointerType)) element.draggable = false
+        },
+        true,
+      )
+      if (element.classList.contains("folder") || element.classList.contains("folder-like")) {
+        element.getElementsByTagName("header")[0].prepend(handlebar)
+      } else {
+        element.prepend(handlebar)
+      }
+    })
   }
 }
 

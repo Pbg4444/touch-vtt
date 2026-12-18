@@ -1,7 +1,7 @@
 import FoundryCanvas from "/scripts/foundry/Canvas.js"
 import {controlPlaceable, clearHover} from "/scripts/placeables/Placeables.js"
 import {getSetting, DRAWING_BUTTONS} from "/scripts/settings/TouchSettings.js"
-import {isTap} from "/scripts/input/TapDetection.js"
+import {listenForTaps} from "/scripts/input/TapDetection.js"
 import {wrapMethod} from "/scripts/foundry/LibWrapper.js"
 import {placeButtons, syncScale, cycleDistance} from "/scripts/templates/PlacedTemplateHud.js"
 import DrawingPanel from "/scripts/drawings/DrawingPanel.js"
@@ -11,10 +11,7 @@ import {toolAllowsSelecting} from "/scripts/placeables/SelectionRules.js"
 
 const HUD_ID = "touch-drawing-hud"
 
-/**
- * Buttons for the drawings that are selected (Foundry selects them as usual): settings and delete next to them. The settings are a panel
- * with the line, the fill and the text of the drawings, and a change applies to all the selected drawings.
- */
+// Settings and delete buttons next to the selected drawings. A change in the settings applies to all of them.
 export default class DrawingHud {
   constructor() {
     this._element = null
@@ -30,18 +27,18 @@ export default class DrawingHud {
     Hooks.on("controlDrawing", refresh)
     Hooks.on("deleteDrawing", () => setTimeout(refresh, 0))
     Hooks.on("updateDrawing", document => {
-      // What changed from elsewhere (another player, an undo) shows in the open panel. Our own changes are already there.
+      // A change from elsewhere (another player, an undo) shows in the open panel
       if (this._own === 0 && this._panel && this._selected().some(drawing => drawing.document === document)) this._syncPanel()
     })
     Hooks.on("canvasTearDown", () => {
       this._hold.cancel()
       this.hide()
     })
-    // Whatever way a drawing got hovered, with the buttons on it doesn't look it (the wrapper of _onHoverIn is for the usual way)
+    // With the buttons on a drawing doesn't look hovered, whatever way it got hovered
     Hooks.on("refreshDrawing", drawing => {
       if (drawing.hover && !drawing.controlled && this.interceptsSelection()) clearHover(drawing)
     })
-    // A dragged drawing is gone from the screen (or back at its old place) until the update has come back: the preview stays till then
+    // See PreviewClearHold
     Hooks.on("preUpdateDrawing", (document, changes) => {
       if ("x" in changes || "y" in changes) this._hold.moveSent()
     })
@@ -53,14 +50,10 @@ export default class DrawingHud {
     if (canvas.ready) this._attachTapListeners()
   }
 
-  /**
-   * The wrappers are made at "init": Foundry hands a placeable's methods to its mouse manager when the placeable is drawn, and the
-   * drawings of the first scene are drawn before "ready" (a later wrapper would miss them, and the first hover would get through).
-   */
+  // At "init": the drawings of the first scene are drawn before "ready", and their mouse managers keep the methods they got then
   installWrappers() {
     const hud = this
-    // While the buttons are on, drawings are selected by us only (see selectAt): one at a time, by a tap, never because they were just
-    // drawn. Whatever Foundry tries to select (the drawing under a press, a selection box, select all, a new drawing...) is refused.
+    // While the buttons are on, drawings are selected by us only (see selectAt): Foundry's selections are refused
     wrapMethod(
       "foundry.canvas.placeables.Drawing.prototype.control",
       function (callOriginal, ...args) {
@@ -69,8 +62,7 @@ export default class DrawingHud {
       },
       "MIXED",
     )
-    // A hovered drawing gets a grey outline that looks like half a selection: with the buttons on it isn't shown. (Only the hover of the
-    // drawing is taken off: the state of Foundry's mouse manager is its own, so the drawing can still be pressed and dragged.)
+    // A hovered drawing's outline looks like half a selection. (Only its look: it can still be pressed and dragged.)
     wrapMethod(
       "foundry.canvas.placeables.Drawing.prototype._onHoverIn",
       function (callOriginal, ...args) {
@@ -94,9 +86,8 @@ export default class DrawingHud {
     )
   }
 
-  // Are drawings selected by us? Whenever the buttons are on, and the tool is one that selects (see toolAllowsSelecting: with a drawing tool
-  // a press is the start of a shape, and what Foundry selects then, the drawing that has just been drawn, is its own business). The text tool
-  // is left alone too: Foundry selects the text it has just made to be typed in.
+  // Are drawings selected by us? Whenever the buttons are on and the tool selects. (Not with the text tool: Foundry selects the text it
+  // has just made to be typed in.)
   interceptsSelection() {
     return (
       !!canvas.ready &&
@@ -107,44 +98,18 @@ export default class DrawingHud {
     )
   }
 
-  // In the select tool a press selects (the drag that follows moves the selected drawing). With a drawing tool a press is the start of
-  // a shape, so only a tap selects.
+  // In the select tool a press selects (for the drag that follows), with a drawing tool only a tap
   _attachTapListeners() {
     const view = canvas.app.view
     if (this._tapView === view) return
     this._tapView = view
-    let down = null
-    view.addEventListener(
-      "pointerdown",
-      evt => {
-        down =
-          evt.button === 0
-            ? {
-                id: evt.pointerId,
-                x: evt.clientX,
-                y: evt.clientY,
-                time: Date.now(),
-              }
-            : null
-        if (down) this.selectAt(FoundryCanvas.clientToCanvas(evt.clientX, evt.clientY), {press: true})
-      },
-      true,
-    )
-    view.addEventListener(
-      "pointerup",
-      evt => {
-        const start = down
-        down = null
-        if (!start || evt.button !== 0 || evt.pointerId !== start.id) return
-        if (!isTap(start, evt)) return
-        const point = FoundryCanvas.clientToCanvas(evt.clientX, evt.clientY)
-        setTimeout(() => this.selectAt(point), 0)
-      },
-      true,
-    )
+    listenForTaps(view, {
+      onPress: evt => this.selectAt(FoundryCanvas.clientToCanvas(evt.clientX, evt.clientY), {press: true}),
+      onTap: point => this.selectAt(point),
+    })
   }
 
-  // The drawings that a press at a point of the canvas can mean, the smallest first: a small drawing inside a big one can't be reached any other way
+  // The drawings at a point of the canvas, the smallest first (the order of the cycling)
   _candidatesAt(world) {
     const result = []
     for (const drawing of canvas.drawings.placeables) {
@@ -161,14 +126,11 @@ export default class DrawingHud {
           edge: distanceToDrawingOutline(drawing, world),
         })
     }
-    return result.sort((a, b) => a.size - b.size) // (also the order of the cycling)
+    return result.sort((a, b) => a.size - b.size)
   }
 
-  /**
-   * Selects what a press or a tap at a point of the screen means. Drawings overlap, so a tap on the same spot again, while one is selected,
-   * moves on to the next bigger one, and after the last one back to the first ("the same spot" is a small part of the double tap distance).
-   * A tap on another spot selects the drawing whose edge is the nearest, and a tap where there is none selects nothing.
-   */
+  // Selects the drawing whose edge is nearest a point of the screen. Another tap on the same spot moves on to the next bigger one, a tap
+  // on nothing lets go.
   selectAt(point, {press = false} = {}) {
     const layer = canvas.drawings
     if (!this.interceptsSelection()) return
@@ -176,12 +138,10 @@ export default class DrawingHud {
     const candidates = this._candidatesAt(FoundryCanvas.screenToWorld(point))
     const controlled = layer.controlled
     if (candidates.length === 0) {
-      // A tap on nothing lets go of the selection (in the select tool Foundry does that itself)
       if (!press && controlled.length > 0) layer.releaseAll()
       return
     }
     const current = controlled.length === 1 ? candidates.findIndex(c => c.drawing === controlled[0]) : -1
-    // The pick of a press or a tap that isn't a repeat: the drawing whose edge is the nearest (the smallest, if that is a tie)
     let index = candidates.reduce((best, c, i) => (c.edge < candidates[best].edge ? i : best), 0)
     if (press) {
       if (current >= 0) return // pressing the selected drawing is for dragging it
@@ -195,7 +155,6 @@ export default class DrawingHud {
     this._ownControl(target)
   }
 
-  // Selects a drawing ourselves, and only that one
   _ownControl(drawing) {
     this._ownSelection = true
     try {
@@ -209,7 +168,7 @@ export default class DrawingHud {
   _selected() {
     const layer = canvas.drawings
     if (!canvas.ready || !layer.active || !getSetting(DRAWING_BUTTONS)) return []
-    // (Only something that is dragged or edited counts: a drawing tool leaves a preview of the shape that was not drawn after a tap)
+    // (Not while one is dragged or edited. A drawing tool leaves a preview after a tap: that doesn't count)
     if (layer.preview?.children?.some(child => child._original || child.previewType === "controls")) return []
     return layer.controlled.filter(
       drawing => !drawing.destroyed && drawing.document.id && drawing.document.canUserModify(game.user, "update"),
@@ -324,13 +283,12 @@ export default class DrawingHud {
     this._element = element
   }
 
-  // The values that the panel shows for the selection: those of the first selected drawing
+  // The panel shows the values of the first selected drawing
   _syncPanel() {
     const first = this._selected()[0]
     if (first) this._panel?.setState(stateFromData(first.document))
   }
 
-  // The settings open in a window of Foundry's, next to the button that was tapped
   async _openPanel() {
     const first = this._selected()[0]
     if (!first || this._panel) return
@@ -347,7 +305,6 @@ export default class DrawingHud {
       panel,
       anchor: this._element.querySelector(".settings"),
       onClosed: () => {
-        // (the window was closed by its own button, or by us)
         panel.destroy()
         if (this._panel === panel) this._panel = null
         this._window = null
@@ -359,8 +316,7 @@ export default class DrawingHud {
   }
 
   _closePanel() {
-    // The window is only closed, like its own close button does: its content stays until it has been closed (onClosed removes it),
-    // or Foundry's closing animation would play on an empty window
+    // (The content goes in onClosed: Foundry's closing animation would play on an empty window)
     const window = this._window
     this._window = null
     this._panel?.flush()
@@ -392,7 +348,7 @@ export default class DrawingHud {
   }
 }
 
-// The class of a window is made when it is needed: the base class is Foundry's
+// Made when needed: Foundry's classes aren't there when the module loads
 function windowClass(id) {
   const {ApplicationV2} = foundry.applications.api
   return class DrawingPanelWindow extends ApplicationV2 {
@@ -417,26 +373,24 @@ function windowClass(id) {
       content.replaceChildren(result)
     }
 
-    // The window is a window like any other: moved by its title, closed by its button
     _onClose(options) {
       super._onClose(options)
       this._onClosed()
     }
 
-    // Kept on the screen: once it has its height, and whenever a section is opened or closed (the window grows or shrinks)
+    // Kept on the screen when it is shown, and whenever a section is opened or closed
     _onRender(context, options) {
       super._onRender(context, options)
       if (!this._toggleWired) {
         this._toggleWired = true
-        // (the toggle event of a section doesn't bubble, but it can be caught on the way down)
+        // (toggle doesn't bubble, but it can be captured)
         this.element.addEventListener("toggle", () => requestAnimationFrame(() => this.keepOnScreen()), true)
       }
       this.keepOnScreen()
     }
 
     keepOnScreen() {
-      // (The position that Foundry holds, and the size of the element without any transform: the bounding rectangle is not right
-      // before the window has been placed, or while it is animating)
+      // (Not the bounding rectangle: it is wrong before the window has been placed, and while it animates)
       const {top, left} = this.position
       const width = this.element?.offsetWidth
       const height = this.element?.offsetHeight
@@ -448,8 +402,7 @@ function windowClass(id) {
   }
 }
 
-// Opens next to the button that was pressed: on its right (the controls are on the left of the screen), or on its left if there is no room.
-// (A button of the buttons next to a drawing can be anywhere: the window never covers it, and is kept on the screen.)
+// Next to the button that was pressed: on its right, or on its left if there is no room
 function positionNextTo(button, width) {
   const rect = button?.getBoundingClientRect()
   if (!rect || rect.width === 0) return {left: Math.max(8, (window.innerWidth - width) / 2), top: 80}
@@ -457,10 +410,7 @@ function positionNextTo(button, width) {
   return {left, top: Math.max(8, rect.top)}
 }
 
-/**
- * Shows a DrawingPanel in a window of Foundry's, next to an element. onClosed() is called when the window has been closed.
- * Returns the window.
- */
+// Shows a DrawingPanel in a window next to an element. onClosed() is called when the window has been closed.
 export async function openPanelWindow({id, title, panel, anchor, onClosed}) {
   const width = Math.min(440, window.innerWidth - 16)
   const PanelWindow = windowClass(id)
@@ -476,9 +426,7 @@ export async function openPanelWindow({id, title, panel, anchor, onClosed}) {
   return panelWindow
 }
 
-/**
- * The settings for new drawings, in the same panel: Foundry 13's "Drawing Configuration" and Foundry 14's palette have the same job.
- */
+// The settings for new drawings, in the same panel (in place of 13's "Drawing Configuration" and 14's palette)
 let defaultsWindow = null
 
 // Its button is only there with the drawings: on another layer the window goes too

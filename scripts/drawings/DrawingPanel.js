@@ -6,25 +6,9 @@ const SECTIONS_KEY = "touch-vtt.drawingSections"
 const DEFAULT_SECTIONS = {line: true, fill: false, text: false} // only the line is open until the player opens more
 const CHANGE_WAIT = 180 // ms: a slider that is being dragged is applied now and then, not on every pixel
 
-// What a browser remembers of which sections are open
-function readSections() {
-  try {
-    return {
-      ...DEFAULT_SECTIONS,
-      ...JSON.parse(localStorage.getItem(SECTIONS_KEY) ?? "{}"),
-    }
-  } catch {
-    return {...DEFAULT_SECTIONS}
-  }
-}
-
-function writeSections(sections) {
-  try {
-    localStorage.setItem(SECTIONS_KEY, JSON.stringify(sections))
-  } catch {
-    // the browser doesn't want to remember: the sections start as usual next time
-  }
-}
+// Which sections are open, as the browser remembers
+const readSections = () => ({...DEFAULT_SECTIONS, ...JSON.parse(localStorage.getItem(SECTIONS_KEY) ?? "{}")})
+const writeSections = sections => localStorage.setItem(SECTIONS_KEY, JSON.stringify(sections))
 
 const escape = text => foundry.utils.escapeHTML(String(text))
 
@@ -55,11 +39,8 @@ const swatchRow = (label, key, withNone = false) => {
   </div>`
 }
 
-/**
- * The settings of a drawing, as a panel that works with a finger: sections that open and close (and are remembered by the browser),
- * sliders that come with a number, and the 16 colors of the templates. The same panel is for the selected drawings and for the defaults of
- * new ones, as the content of a window (see openPanelWindow). Whoever opens it gets onChange(changedKeys, state) while the player changes things.
- */
+// The settings of drawings, for a finger: for the selected drawings and for the defaults of new ones (the content of a window, see
+// openPanelWindow). onChange(changedKeys, state) is called as the player changes things.
 export default class DrawingPanel {
   constructor({state, onChange}) {
     this.state = {...state}
@@ -107,7 +88,6 @@ export default class DrawingPanel {
         </details>
       </div>`
 
-    // Sections: open or closed as the browser remembers
     const sections = readSections()
     element.querySelectorAll("details[data-section]").forEach(details => {
       details.open = !!sections[details.dataset.section]
@@ -176,8 +156,7 @@ export default class DrawingPanel {
     }
   }
 
-  // A change by the player: shown at once, applied in a moment. (What is typed is left as it is typed: the row isn't shown again.
-  // A color that is tapped is shown, so that its outline is where the tap was.)
+  // A change by the player: shown at once (not the row that is typed in), applied in a moment
   _set(key, value, {typing = false} = {}) {
     this.state[key] = value
     this._pending.add(key)
@@ -195,9 +174,7 @@ export default class DrawingPanel {
     this._onChange?.(keys, {...this.state})
   }
 
-  /**
-   * Shows these values. The setting that the player is changing right now (except) is left as it is typed.
-   */
+  // Shows these values, except in the row `except` (being typed in)
   setState(state, {except = null} = {}) {
     this.state = {...state}
     const root = this.element
@@ -224,7 +201,6 @@ export default class DrawingPanel {
       if (key === "text") row.querySelector("input").value = state.text
       if (key === "fontFamily") row.querySelector("select").value = state.fontFamily
     }
-    // The fill is off (nothing is set), solid (a color) or a pattern (a texture): it follows from what is set
     const mode = fillMode(state)
     const types = CONST.DRAWING_FILL_TYPES
     root.querySelector('.dp-row[data-key="fillAlpha"]').classList.toggle("off", mode === types.NONE)

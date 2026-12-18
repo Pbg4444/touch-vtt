@@ -1,22 +1,15 @@
-<div
-    id="{{id}}" style="top: {{top}}px; left: {{left}}px; transform: translate({{offsetX}}, calc(-100% - 20px))"
-    class="touch-measured-template-hud-{{position}}"
->
-    <div class="buttons placeable-hud">
-        {{#if showCancel}}
-        <div class="control-icon cancel">
-            <i class="fas fa-xmark"></i>
-        </div>
-        {{/if}}
-        {{#if showRotate}}
-        <div class="control-icon rotate">
-            <i class="fas fa-rotate-right"></i>
-        </div>
-        {{/if}}
-        {{#if showConfirm}}
-        <div class="control-icon confirm">
-            <i class="fas fa-check"></i>
-        </div>
-        {{/if}}
+<div id="{{id}}" style="top: {{top}}px; left: {{left}}px; transform: translate({{offsetX}}, calc(-100% - 20px))">
+  <div class="buttons placeable-hud">
+    <div class="control-icon cancel">
+      <i class="fas fa-xmark"></i>
     </div>
+    {{#if showRotate}}
+      <div class="control-icon rotate">
+        <i class="fas fa-rotate-right"></i>
+      </div>
+    {{/if}}
+    <div class="control-icon confirm">
+      <i class="fas fa-check"></i>
+    </div>
+  </div>
 </div>
