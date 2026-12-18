@@ -1,53 +1,15 @@
-// "Remove hover effects": deletes the :hover selectors of every stylesheet, also in @layer/@media blocks, nested rules and @import, and of
-// the sheets that come later
+// "Remove hover effects": the :hover of every stylesheet (also in @import, @layer, @media and nested rules, and of the sheets that come
+// later) becomes :not(*), which never matches. The rest of a selector list keeps working.
 
 const cleaned = new WeakSet()
 let observer = null
 
-// A list of selectors split at its commas, but not the commas inside :is(...), [...] or "..."
-function splitSelectors(text) {
-  const parts = []
-  let depth = 0
-  let quote = null
-  let start = 0
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i]
-    if (quote) {
-      if (char === "\\") i++
-      else if (char === quote) quote = null
-    } else if (char === '"' || char === "'") quote = char
-    else if (char === "(" || char === "[") depth++
-    else if (char === ")" || char === "]") depth--
-    else if (char === "," && depth === 0) {
-      parts.push(text.slice(start, i).trim())
-      start = i + 1
-    }
-  }
-  parts.push(text.slice(start).trim())
-  return parts.filter(Boolean)
-}
-
-// `container` is a sheet, or a rule that has rules in it
-function strip(container) {
-  const rules = container.cssRules
-  if (!rules) return
-  for (let i = rules.length - 1; i >= 0; i--) {
-    const rule = rules[i]
-    if (rule.styleSheet) {
-      // @import: the rules are in a sheet of their own (Foundry's own styles are made of such imports)
-      cleanSheet(rule.styleSheet)
-    } else if (rule.selectorText !== undefined) {
-      const selectors = splitSelectors(rule.selectorText)
-      const kept = selectors.filter(selector => !selector.includes(":hover"))
-      if (kept.length === 0) {
-        container.deleteRule(i)
-        continue
-      }
-      if (kept.length < selectors.length) rule.selectorText = kept.join(", ")
-      if (rule.cssRules.length) strip(rule) // nested rules
-    } else if (rule.cssRules?.length) {
-      strip(rule) // @layer, @media, @supports, @container...
-    }
+function unhover(container) {
+  for (const rule of container.cssRules ?? []) {
+    if (rule.styleSheet)
+      cleanSheet(rule.styleSheet) // @import (Foundry's own styles are made of them)
+    else if (rule.selectorText?.includes(":hover")) rule.selectorText = rule.selectorText.replaceAll(":hover", ":not(*)")
+    if (rule.cssRules) unhover(rule)
   }
 }
 
@@ -55,7 +17,7 @@ function cleanSheet(sheet) {
   if (!sheet || cleaned.has(sheet)) return
   cleaned.add(sheet)
   try {
-    strip(sheet)
+    unhover(sheet)
   } catch {
     // the rules of a sheet from another site can't be read
   }
@@ -63,27 +25,17 @@ function cleanSheet(sheet) {
 
 function cleanNode(node) {
   if (node.nodeType !== Node.ELEMENT_NODE) return
-  const elements = node.matches("style, link[rel~='stylesheet']") ? [node] : []
-  elements.push(...node.querySelectorAll("style, link[rel~='stylesheet']"))
-  for (const element of elements) {
+  for (const element of [node, ...node.querySelectorAll("style, link")]) {
+    if (!element.matches("style, link[rel~='stylesheet']")) continue
     if (element.sheet) cleanSheet(element.sheet)
-    else
-      element.addEventListener("load", () => cleanSheet(element.sheet), {
-        once: true,
-      })
+    else element.addEventListener("load", () => cleanSheet(element.sheet), {once: true})
   }
 }
 
 // Called whenever a finger is used, does its work once
 export function installHoverRemoval() {
   if (observer) return
-  for (const sheet of document.styleSheets) cleanSheet(sheet)
-  for (const sheet of document.adoptedStyleSheets) cleanSheet(sheet)
-  observer = new MutationObserver(mutations => {
-    for (const mutation of mutations) mutation.addedNodes.forEach(cleanNode)
-  })
-  observer.observe(document.documentElement, {
-    childList: true,
-    subtree: true,
-  })
+  for (const sheet of [...document.styleSheets, ...document.adoptedStyleSheets]) cleanSheet(sheet)
+  observer = new MutationObserver(mutations => mutations.forEach(mutation => mutation.addedNodes.forEach(cleanNode)))
+  observer.observe(document.documentElement, {childList: true, subtree: true})
 }
