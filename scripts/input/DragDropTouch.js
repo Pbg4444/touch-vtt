@@ -447,15 +447,10 @@ let DragDropTouch
       }
       return false
     }
-    // gets an element's closest draggable ancestor
-    // <img> and <a> elements are draggable by default
+    // gets an element's closest draggable ancestor: one marked draggable="true", as Foundry only lets those be dragged (images and links
+    // are draggable by default, and the drag of one in an item would be cancelled)
     DragDropTouch.prototype._closestDraggable = function (e) {
-      for (; e; e = e.parentElement) {
-        if (/*e.hasAttribute('draggable') &&*/ e.draggable) {
-          return e
-        }
-      }
-      return null
+      return e.closest?.('[draggable="true"]') ?? null
     }
     return DragDropTouch
   })()
