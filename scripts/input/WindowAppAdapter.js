@@ -4,15 +4,10 @@ import Vectors from "/scripts/input/Vectors.js"
 import AppTouchPointerEventsManager from "/scripts/input/AppTouchPointerEventsManager.js"
 import {getSetting, DISABLE_DRAGDROP} from "/scripts/settings/TouchSettings.js"
 
-// Only while the module is on (the stylesheet is there either way): the items of the sidebar directories get a handle to drag them by
+// Touches in windows are the module's (two-finger scrolling is in AppTouchPointerEventsManager). Only while the module is on (the
+// stylesheet is there either way): the items of the sidebar directories get a handle to drag them by
 const appStyle = `
-/* The browser scrolls windows itself, also with two fingers (which needs pinch allowed); windows are moved and resized by the module */
 .app, .application {
-  touch-action: manipulation;
-}
-
-.app .window-header, .application .window-header, .app .window-title, .application .window-title,
-.window-resize-handle, .window-resizable-handle {
   touch-action: none;
 }
 
