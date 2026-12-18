@@ -15,8 +15,8 @@ function tapTimeLimit() {
   return limits.length > 0 ? Math.min(...limits) : Infinity
 }
 
-// `start` is {x, y, time} of the press, `end` the event of the release
-function isTap(start, end) {
+// `start` is {x, y, time} of the press (time from Date.now()), `end` the event of the release
+export function isTap(start, end) {
   // (Foundry starts a drag when the pointer has moved this far on the screen: anything less is a click)
   const tapDistance = foundry.canvas.interaction.MouseInteractionManager.DEFAULT_DRAG_RESISTANCE_PX
   return Math.hypot(end.clientX - start.x, end.clientY - start.y) <= tapDistance && Date.now() - start.time < tapTimeLimit()
