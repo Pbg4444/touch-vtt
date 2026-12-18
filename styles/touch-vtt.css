@@ -127,12 +127,11 @@ body.touchvtt-using-touch:not(.touchvtt-ui-solid) .faded-ui:not(.touchvtt-focuse
   opacity: var(--ui-fade-opacity);
   transition: opacity var(--ui-fade-delay) var(--ui-fade-duration);
 }
-/* ...and a button looks hovered only while the finger is on it (:active): it is back to normal as soon as the finger lifts. (A selected one
-   keeps its look: its border and background are what show that it is selected) */
-body.touchvtt-using-touch :is(button, a, li, div).ui-control:not(:active, .active, [aria-pressed="true"], [aria-selected="true"]):hover {
-  background: var(--control-bg-color);
-  border-color: var(--control-border-color);
-  color: var(--control-icon-color);
+/* A finger on a button of the scene controls: it looks hovered until the finger lifts (see ControlTaps) */
+#scene-controls button.ui-control.touchvtt-pressed {
+  background: var(--control-hover-bg-color);
+  border-color: var(--control-hover-border-color);
+  color: var(--control-hover-icon-color);
 }
 
 /* Buttons for a template that is already placed: color palette and delete */
