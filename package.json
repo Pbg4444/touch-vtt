@@ -8,7 +8,10 @@
     "clean": "node automation/clean.js",
     "dev": "npm run version:sync && npm run clean && webpack --config automation/webpack.config.js --mode development --watch --devtool inline-cheap-module-source-map",
     "release": "npm run version:sync && npm run clean && webpack --config automation/webpack.config.js --mode production",
-    "package": "npm run release && node automation/package.js"
+    "package": "npm run release && node automation/package.js",
+    "lint": "eslint .",
+    "format": "prettier --write \"scripts/**/*.js\" \"automation/**/*.js\" \"styles/**/*.css\"",
+    "format:check": "prettier --check \"scripts/**/*.js\" \"automation/**/*.js\" \"styles/**/*.css\""
   },
   "repository": {
     "type": "git",
@@ -33,13 +36,15 @@
   ],
   "license": "GPL-3.0",
   "bugs": {
-    "url": "https://github.com/Pbg4444/touch-vtt-enhanced/issues"
+    "url": "https://github.com/Pbg4444/touch-vtt/issues"
   },
-  "homepage": "https://github.com/Pbg4444/touch-vtt-enhanced",
+  "homepage": "https://github.com/Pbg4444/touch-vtt",
   "devDependencies": {
     "adm-zip": "^0.6.1",
     "css-loader": "^6.11.0",
+    "eslint": "^9.39.5",
     "mini-css-extract-plugin": "^2.10.2",
+    "prettier": "^3.10.3",
     "webpack": "^5.113.0",
     "webpack-cli": "^5.1.4"
   }

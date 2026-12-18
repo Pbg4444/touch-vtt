@@ -1,0 +1,65 @@
+import {addSceneControlButton} from "/scripts/foundry/SceneControls.js"
+import {wrapMethod} from "/scripts/foundry/LibWrapper.js"
+
+let isActive = true
+
+// A token is being dragged with a finger while snapping is off (from the start of the drag until a moment after the drop)
+let dragging = false
+let draggingTimer = null
+
+export function installSnapToGrid(menuStructure) {
+  addSceneControlButton(menuStructure, "tokens", {
+    name: "snap",
+    title: "Snap Tokens to Grid",
+    icon: "fas fa-border-all",
+    toggle: true,
+    active: isActive,
+    onChange: (event, active) => {
+      isActive = active
+    },
+  })
+}
+
+const snapIsOff = () => dragging && !isActive
+
+// Foundry decides about snapping from `event.shiftKey` alone (never from the native event or the keyboard), so while snapping is off every
+// drag event says that shift is held. That covers the drags of everything but tokens: their drop snaps unless shift is held.
+function forceShift(event) {
+  if (event && typeof event === "object") event.shiftKey = true
+}
+
+// While a token is dragged, Foundry's Token works out the destination of every move in _updateDragDestination (and of every waypoint in
+// _addDragWaypoint) from the single place _getDragWaypointPosition, with snap taken from the shift key of the event. Those are told not to snap,
+// whatever the event says, so a move can't be snapped by a pointer event that has not been through callbackForSnapToGrid.
+export function installSnapSuppression() {
+  const token = "foundry.canvas.placeables.Token.prototype"
+  const wrapSnapOption = (method, index) => {
+    try {
+      wrapMethod(`${token}.${method}`, function (wrapped, ...args) {
+        if (snapIsOff()) args[index] = {...args[index], snap: false}
+        return wrapped.apply(this, args)
+      })
+    } catch (e) {
+      console.warn(`TouchVTT: ${method} of the tokens can't be told not to snap`, e)
+    }
+  }
+  wrapSnapOption("_updateDragDestination", 1) // (point, {snap})
+  wrapSnapOption("_addDragWaypoint", 1) // (point, {snap})
+  wrapSnapOption("_getDragWaypointPosition", 2) // (current, changes, {snap})
+}
+
+export function callbackForSnapToGrid(event, events) {
+  if (!event.startsWith("dragLeft") || isActive) return
+  if (event === "dragLeftStart" && canvas.tokens?.active) {
+    clearTimeout(draggingTimer)
+    dragging = true
+  }
+  events.forEach(forceShift)
+  if (event === "dragLeftDrop" || event === "dragLeftCancel") {
+    // The drop is worked out after this callback has returned: snapping stays off for a moment
+    clearTimeout(draggingTimer)
+    draggingTimer = setTimeout(() => {
+      dragging = false
+    }, 500)
+  }
+}

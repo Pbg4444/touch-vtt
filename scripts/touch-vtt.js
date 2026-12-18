@@ -1,31 +1,43 @@
-import {MODULE_DISPLAY_NAME} from "./config/ModuleConstants.js"
+import {MODULE_DISPLAY_NAME} from "/scripts/ModuleConstants.js"
 
-import {wrapMethod} from "./utils/Injection"
+import {wrapMethod} from "/scripts/foundry/LibWrapper.js"
 
-import CanvasTouchPointerEventsManager from "./logic/CanvasTouchPointerEventsManager.js"
-import WindowAppAdapter from "./logic/WindowAppAdapter.js"
-import {initDebugOverlay, showDebugOverlay} from "./logic/DebugOverlay.js"
-import PlacedTemplateHud from "./tools/PlacedTemplateHud.js"
-import {dispatchModifiedEvent} from "./logic/FakeTouchEvent.js"
+import CanvasTouchPointerEventsManager from "/scripts/input/CanvasTouchPointerEventsManager.js"
+import WindowAppAdapter from "/scripts/input/WindowAppAdapter.js"
+import {initDebugOverlay, showDebugOverlay} from "/scripts/interface/DebugOverlay.js"
+import PlacedTemplateHud from "/scripts/templates/PlacedTemplateHud.js"
+import {dispatchModifiedEvent} from "/scripts/input/FakeTouchEvent.js"
 
-import "../styles/touch-vtt.css"
-import {installSmallScreenWarningFilter} from "./tools/ScreenWarning.js"
-import {registerTouchSettings, getSetting, CORE_FUNCTIONALITY, DEBUG_MODE_SETTING, REMOVE_HOVER_EFFECTS, CANVAS_LONG_PRESS_TIMEOUT, CANVAS_PING, DOUBLE_TAP_DISTANCE, CANVAS_RIGHT_CLICK, CANVAS_RIGHT_CLICK_TIMEOUT, DISABLE_DBLCLICK, DISABLE_DRAGDROP} from "./config/TouchSettings.js"
-import {templateLayer} from "./foundryvtt/FoundryTemplates.js"
-import {MeasuredTemplateManager, installMeasurementTemplateEraser} from "./tools/MeasuredTemplateManagement.js"
-import {callbackForWallTools, installWallToolsControls, initWallTools} from "./tools/WallTools.js"
-import {callbackForSnapToGrid, installSnapSuppression, installSnapToGrid} from "./tools/SnapToGridTool.js"
-import {installTokenEraser} from "./tools/TokenEraserTool.js"
-import {callbackForEasyTarget} from "./logic/EasyTarget"
-import {initDirectionalArrows} from "./logic/DirectionalArrows"
-import {installHoverRemoval} from "./utils/RemoveHover.js"
-import {installUiProximityFocus} from "./tools/UiProximityFocus.js"
-import {installDrawingToolsControls, removeFoundryDrawingSettingsButtons} from "./tools/DrawingTools"
-import DrawingHud from "./tools/DrawingHud.js"
-import {installUtilityControls} from "./tools/UtilityControls"
+import "/styles/touch-vtt.css"
+import {installSmallScreenWarningFilter} from "/scripts/interface/ScreenWarning.js"
+import {
+  registerTouchSettings,
+  getSetting,
+  CORE_FUNCTIONALITY,
+  REMOVE_HOVER_EFFECTS,
+  CANVAS_LONG_PRESS_TIMEOUT,
+  CANVAS_PING,
+  DOUBLE_TAP_DISTANCE,
+  CANVAS_RIGHT_CLICK,
+  CANVAS_RIGHT_CLICK_TIMEOUT,
+  DISABLE_DBLCLICK,
+  DISABLE_DRAGDROP,
+} from "/scripts/settings/TouchSettings.js"
+import {templateLayer} from "/scripts/templates/Templates.js"
+import {MeasuredTemplateManager, installMeasurementTemplateEraser} from "/scripts/templates/MeasuredTemplateManagement.js"
+import {callbackForWallTools, installWallToolsControls, initWallTools} from "/scripts/canvas/WallTools.js"
+import {callbackForSnapToGrid, installSnapSuppression, installSnapToGrid} from "/scripts/canvas/SnapToGridTool.js"
+import {installTokenEraser} from "/scripts/canvas/TokenEraserTool.js"
+import {callbackForEasyTarget} from "/scripts/canvas/EasyTarget.js"
+import {initDirectionalArrows} from "/scripts/canvas/DirectionalArrows.js"
+import {installHoverRemoval} from "/scripts/interface/RemoveHover.js"
+import {installUiProximityFocus} from "/scripts/interface/UiProximityFocus.js"
+import {installDrawingToolsControls, removeFoundryDrawingSettingsButtons} from "/scripts/drawings/DrawingTools.js"
+import DrawingHud from "/scripts/drawings/DrawingHud.js"
+import {installUtilityControls} from "/scripts/interface/UtilityControls.js"
 
 if (!window.TouchEvent) {
-  window.TouchEvent = function() {}
+  window.TouchEvent = function () {}
   window.TouchEvent.prototype = {}
 }
 
@@ -61,9 +73,7 @@ Array("click", "dblclick", "mousedown", "mouseup", "mouseover", "mouseenter", "m
 })
 
 function findCanvas() {
-  return document.querySelector("canvas#board") ||
-    document.querySelector("body > canvas") ||
-    document.querySelector("canvas")
+  return document.querySelector("canvas#board") || document.querySelector("body > canvas") || document.querySelector("canvas")
 }
 
 // A finger is much less precise than a mouse: the second click of a double-click may land this far from the first one (Foundry: 5px)
@@ -77,9 +87,8 @@ function setUsingTouch(usingTouch) {
   if (usingTouch) {
     mouseInteractionManager.LONG_PRESS_DURATION_MS = 99999999
     document.body.classList.add("touchvtt-using-touch")
-    
-    if (getSetting(REMOVE_HOVER_EFFECTS) || false) installHoverRemoval()
 
+    if (getSetting(REMOVE_HOVER_EFFECTS) || false) installHoverRemoval()
   } else {
     mouseInteractionManager.LONG_PRESS_DURATION_MS = 500
     document.body.classList.remove("touchvtt-using-touch")
@@ -88,7 +97,7 @@ function setUsingTouch(usingTouch) {
 
 console.log(`${MODULE_DISPLAY_NAME} booting ...`)
 
-Hooks.on("getSceneControlButtons", (controls) => {
+Hooks.on("getSceneControlButtons", controls => {
   if (getSetting(CORE_FUNCTIONALITY) || false) {
     installMeasurementTemplateEraser(controls)
     installWallToolsControls(controls)
@@ -98,7 +107,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
   }
 })
 
-Hooks.on("renderSceneControls", (controls) => {
+Hooks.on("renderSceneControls", controls => {
   if (getSetting(CORE_FUNCTIONALITY) || false) {
     installUtilityControls()
     removeFoundryDrawingSettingsButtons()
@@ -112,7 +121,7 @@ Hooks.once("init", () => {
 
   if (getSetting(CORE_FUNCTIONALITY) || false) {
     installSmallScreenWarningFilter()
-    installUiProximityFocus()   // (before the touch manager of the canvas, which swallows the touches that land on it)
+    installUiProximityFocus() // (before the touch manager of the canvas, which swallows the touches that land on it)
 
     try {
       drawingHud = new DrawingHud()
@@ -122,8 +131,8 @@ Hooks.once("init", () => {
     }
 
     if (!getSetting(DISABLE_DRAGDROP)) {
-      ["renderDocumentDirectory", "renderDirectoryApplication", "changeSidebarTab"].forEach(hook => {
-        Hooks.on(hook, function(directory) {
+      ;["renderDocumentDirectory", "renderDirectoryApplication", "changeSidebarTab"].forEach(hook => {
+        Hooks.on(hook, function (directory) {
           windowAppAdapter.fixDirectoryScrolling(directory, _usingTouch)
         })
       })
@@ -136,128 +145,128 @@ Hooks.once("init", () => {
 
     // This wrap gives us control over every MouseInteractionManager
     const mouseInteractionManagerPath = "foundry.canvas.interaction.MouseInteractionManager"
-    wrapMethod(`${mouseInteractionManagerPath}.prototype.callback`, function (originalMethod, event, ...args) {
-      if (event == "clearTimeouts") {
-        clearTimeout(canvasRightClickTimeout)
-        clearTimeout(canvasLongPressTimeout)
-        return
-      }
-      
-      if (!args[0]) {
-        return originalMethod.call(this, event, ...args)
-      }
-
-      // A long press on the canvas sends a right click (see below). Dragging on after it would be a right-drag, which pans the
-      // canvas with one finger: panning takes two (or three), so a touch can't start it
-      if (event === "dragRightStart" && this === canvas.mouseInteractionManager && (args[0].pointerType === "touch" || args[0].nativeEvent?.touchvttTrusted)) {
-        return false
-      }
-
-      // Let the touch manager know when a touch-driven drag (token, selection box, ...) starts and ends
-      if (canvasTouchPointerEventsManager && args[0]) {
-        if (event === "dragLeftStart" && (args[0].pointerType === "touch" || args[0].nativeEvent?.touchvttTrusted)) {
-          canvasTouchPointerEventsManager.setTouchDragActive(true, this)
-        } else if (event === "dragLeftDrop" || event === "dragLeftCancel") {
-          canvasTouchPointerEventsManager.setTouchDragActive(false, this)
+    wrapMethod(
+      `${mouseInteractionManagerPath}.prototype.callback`,
+      function (originalMethod, event, ...args) {
+        if (event === "clearTimeouts") {
+          clearTimeout(canvasRightClickTimeout)
+          clearTimeout(canvasLongPressTimeout)
+          return
         }
-      }
 
-      if (getSetting(DEBUG_MODE_SETTING)) {
-        console.log(
-          "TouchVTT: MIM:", this.object.constructor.name, event,
-          "; PIXI event:", args[0].constructor.name, args[0].pointerType, args[0].type, "target=" + args[0].target.constructor.name,
-          "; native event:", args[0].nativeEvent?.constructor.name, args[0].nativeEvent?.pointerType, args[0].nativeEvent?.type, args[0].nativeEvent?.touchvttTrusted, "defaultPrevented=" + args[0].nativeEvent?.defaultPrevented,
-        )
-      }
-      
-      if (["touch", "pen"].includes(args[0].pointerType) || args[0].nativeEvent?.touchvttTrusted) {
-      
-        if (args[0].pointerType === "touch" || args[0].nativeEvent.touchvttTrusted) {
+        if (!args[0]) {
+          return originalMethod.call(this, event, ...args)
+        }
 
-          if (event === "dragLeftMove") {
-            // Prevent movement when using a different pointer id than the initiating one
-            // Avoids issues with the ruler waypoints (and probably others too)
-            args[0].interactionData.pointerId ??= args[0].pointerId
-            if (args[0].pointerId !== args[0].interactionData.pointerId) {
+        // A long press on the canvas sends a right click (see below). Dragging on after it would be a right-drag, which pans the
+        // canvas with one finger: panning takes two (or three), so a touch can't start it
+        if (
+          event === "dragRightStart" &&
+          this === canvas.mouseInteractionManager &&
+          (args[0].pointerType === "touch" || args[0].nativeEvent?.touchvttTrusted)
+        ) {
+          return false
+        }
+
+        // Let the touch manager know when a touch-driven drag (token, selection box, ...) starts and ends
+        if (canvasTouchPointerEventsManager && args[0]) {
+          if (event === "dragLeftStart" && (args[0].pointerType === "touch" || args[0].nativeEvent?.touchvttTrusted)) {
+            canvasTouchPointerEventsManager.setTouchDragActive(true, this)
+          } else if (event === "dragLeftDrop" || event === "dragLeftCancel") {
+            canvasTouchPointerEventsManager.setTouchDragActive(false, this)
+          }
+        }
+
+        if (["touch", "pen"].includes(args[0].pointerType) || args[0].nativeEvent?.touchvttTrusted) {
+          if (args[0].pointerType === "touch" || args[0].nativeEvent.touchvttTrusted) {
+            if (event === "dragLeftMove") {
+              // Prevent movement when using a different pointer id than the initiating one
+              // Avoids issues with the ruler waypoints (and probably others too)
+              args[0].interactionData.pointerId ??= args[0].pointerId
+              if (args[0].pointerId !== args[0].interactionData.pointerId) {
+                return
+              }
+            }
+
+            if (event === "clickLeft2" && getSetting(DISABLE_DBLCLICK)) {
               return
             }
+
+            // The right-click timeout is to send a right click on long press (doesn't happen by default on the canvas)
+            // The long press timeout is to send a long press event, mostly used for pinging
+            if (event === "clickLeft") {
+              clearTimeout(canvasRightClickTimeout)
+              clearTimeout(canvasLongPressTimeout)
+              canvasRightClickTimeout = startCanvasTimer(getSetting(CANVAS_RIGHT_CLICK), getSetting(CANVAS_RIGHT_CLICK_TIMEOUT), () => {
+                if (canvasTouchPointerEventsManager.touchIds.length < 2) {
+                  dispatchModifiedEvent(args[0], "pointerdown", {button: 2, buttons: 2})
+                }
+              })
+              canvasLongPressTimeout = startCanvasTimer(getSetting(CANVAS_PING), getSetting(CANVAS_LONG_PRESS_TIMEOUT), () => {
+                if (canvasTouchPointerEventsManager.touchIds.length < 2) {
+                  canvas.currentMouseManager = this
+                  this.callbacks["longPress"](args[0], args[0].interactionData.origin)
+                }
+              })
+            } else if (!["clickRight"].includes(event)) {
+              clearTimeout(canvasRightClickTimeout)
+              clearTimeout(canvasLongPressTimeout)
+            }
+
+            callbackForSnapToGrid(event, args)
           }
 
-          if (event === "clickLeft2" && getSetting(DISABLE_DBLCLICK)) {
-            return
+          callbackForEasyTarget(event, args)
+
+          // For some reason we receive an empty origin for a touch/pen longPress, but we can get it from the event itself
+          if (event === "longPress" && !args[1]) {
+            args[1] = args[0].interactionData.origin
           }
-      
-          // The right-click timeout is to send a right click on long press (doesn't happen by default on the canvas)
-          // The long press timeout is to send a long press event, mostly used for pinging
-          if (event === "clickLeft") {
-            clearTimeout(canvasRightClickTimeout)
-            clearTimeout(canvasLongPressTimeout)
-            canvasRightClickTimeout = startCanvasTimer(getSetting(CANVAS_RIGHT_CLICK), getSetting(CANVAS_RIGHT_CLICK_TIMEOUT), () => {
-              if (canvasTouchPointerEventsManager.touchIds.length < 2) {
-                dispatchModifiedEvent(args[0], "pointerdown", {button: 2, buttons: 2})
-              }
-            })
-            canvasLongPressTimeout = startCanvasTimer(getSetting(CANVAS_PING), getSetting(CANVAS_LONG_PRESS_TIMEOUT), () => {
-              if (canvasTouchPointerEventsManager.touchIds.length < 2) {
-                canvas.currentMouseManager = this
-                this.callbacks["longPress"](args[0], args[0].interactionData.origin)
-              }
-            })
-          } else if (!["clickRight"].includes(event)) {
-            clearTimeout(canvasRightClickTimeout)
-            clearTimeout(canvasLongPressTimeout)
+
+          // Fix for v13 ruler throwing an error on dragLeftCancel when contexts is not there
+          if (event === "dragLeftCancel" && !args[0].interactionData?.contexts) {
+            foundry.utils.setProperty(args[0], "interactionData.contexts", {})
           }
-          
-          callbackForSnapToGrid(event, args)
-
-      
-        }
-      
-        callbackForEasyTarget(event, args)
-      
-        // For some reason we receive an empty origin for a touch/pen longPress, but we can get it from the event itself
-        if (event === "longPress" && !args[1]) {
-          args[1] = args[0].interactionData.origin
         }
 
-        // Fix for v13 ruler throwing an error on dragLeftCancel when contexts is not there
-        if (event === "dragLeftCancel" && !args[0].interactionData?.contexts) {
-          foundry.utils.setProperty(args[0], "interactionData.contexts", {})
-        }
-        
-      }
-      
-      return originalMethod.call(this, event, ...args)
-
-    }, "MIXED")
+        return originalMethod.call(this, event, ...args)
+      },
+      "MIXED",
+    )
 
     // This wrap is used for wall chaining: when the chain button is active, pretend we are holding Ctrl
-    wrapMethod("game.keyboard.isModifierActive", function(originalMethod, modifier) {
-      return originalMethod.call(this, modifier) || callbackForWallTools(modifier)
-    }, "MIXED")
+    wrapMethod(
+      "game.keyboard.isModifierActive",
+      function (originalMethod, modifier) {
+        return originalMethod.call(this, modifier) || callbackForWallTools(modifier)
+      },
+      "MIXED",
+    )
 
     // A tap on a button makes Foundry show its tooltip (the pointerenter that a tap causes starts TooltipManager#activate, called with just
     // the element), and it stays until something else is tapped: that is a hover effect that no stylesheet has anything to do with. With
     // "Remove hover effects" on, there are no tooltips while a finger is used. A tooltip that something asks for (with text, html or other
     // options) is left alone.
     if (foundry.helpers?.interaction?.TooltipManager) {
-      wrapMethod("foundry.helpers.interaction.TooltipManager.prototype.activate", function(originalMethod, element, options, ...rest) {
-        const requested = options && Object.keys(options).length > 0
-        if (!requested && getSetting(REMOVE_HOVER_EFFECTS) && document.body.classList.contains("touchvtt-using-touch")) return
-        return originalMethod.call(this, element, options, ...rest)
-      }, "MIXED")
+      wrapMethod(
+        "foundry.helpers.interaction.TooltipManager.prototype.activate",
+        function (originalMethod, element, options, ...rest) {
+          const requested = options && Object.keys(options).length > 0
+          if (!requested && getSetting(REMOVE_HOVER_EFFECTS) && document.body.classList.contains("touchvtt-using-touch")) return
+          return originalMethod.call(this, element, options, ...rest)
+        },
+        "MIXED",
+      )
     }
 
     // Adapter for various touch events in windows
     windowAppAdapter = WindowAppAdapter.init()
-
   } else {
     console.info(`${MODULE_DISPLAY_NAME} is active, but core functionality has been disabled in the settings.`)
   }
-
 })
 
-Hooks.on("canvasReady", function() {
+Hooks.on("canvasReady", function () {
   if (getSetting(CORE_FUNCTIONALITY) || false) {
     // This (together with the hud init in the ready hook) gives the user a touch-friendly UI for pre-made templates (like from an automatic "Place Measured Template" chat button, or MidiQOL)
     // In v14 templates are regions, and the previews are those of the Region layer
@@ -296,31 +305,21 @@ Hooks.on("ready", function () {
         console.warn(`Failed to find canvas element. ${MODULE_DISPLAY_NAME} will not be available.`)
       }
 
-      ["pointerdown", "pointerup"].forEach(e => {
-        document.body.addEventListener(e, evt => {
-          if (evt.isTrusted && evt.pointerType === "mouse") {
-            setUsingTouch(false)
-          } else if(["touch", "pen"].includes(evt.pointerType) || evt.touchvttTrusted) {
-            setUsingTouch(true)
-          }
-        }, true)
+      ;["pointerdown", "pointerup"].forEach(e => {
+        document.body.addEventListener(
+          e,
+          evt => {
+            if (evt.isTrusted && evt.pointerType === "mouse") {
+              setUsingTouch(false)
+            } else if (["touch", "pen"].includes(evt.pointerType) || evt.touchvttTrusted) {
+              setUsingTouch(true)
+            }
+          },
+          true,
+        )
       })
-
     } catch (e) {
       console.error(`Failed to initialize ${MODULE_DISPLAY_NAME}: `, e)
     }
   }
-
-  if (getSetting(DEBUG_MODE_SETTING)) {
-    [
-      "pointerdown", "pointerup", "pointermove", "pointercancel", "pointerenter", "pointerleave", "pointerover", "pointerout",
-      "touchstart", "touchmove", "touchend",
-      "mousedown", "mouseup", "mousemove", "mouseenter", "mouseleave", "mouseover", "mouseout"
-    ].forEach(e => {
-      document.body.addEventListener(e, evt => {
-        console.log(MODULE_DISPLAY_NAME + ": " + evt.target.tagName, evt.type, evt.pointerType, evt.pointerId, "trusted:" + evt.isTrusted + "," + evt.touchvttTrusted, "buttons:" + evt.button + "," + evt.buttons, evt.clientX, evt.clientY)
-      }, true)
-    })
-  }
-
 })

@@ -49,9 +49,33 @@ npm ci          # install packages once
 npm run dev     # builds into dist/ and rebuilds whenever a file changes
 npm run release # builds into dist/ for a release
 npm run package # release, and dist/touch-vtt.zip of it
+
+npm run lint    # ESLint
+npm run format  # Prettier (format:check only checks)
 ```
 
 To build into the modules folder of Foundry instead, set `TOUCHVTT_OUT` to its `touch-vtt` folder (for example `TOUCHVTT_OUT=/path/to/Data/modules/touch-vtt npm run dev`). `dist` is the module as Foundry needs it, so a symlink works too.
+
+### Code layout
+
+`scripts/touch-vtt.js` is the entry point: it registers the hooks and wires everything together. The rest is sorted by what it is about:
+
+| Folder        | What is in it                                                                                      |
+| ------------- | -------------------------------------------------------------------------------------------------- |
+| `settings/`   | the module settings, the GM's defaults for them, the color palette and its editor                  |
+| `foundry/`    | thin helpers around Foundry (libWrapper, the canvas, scene controls, users, modules)               |
+| `input/`      | touch handling: pointer events, gestures, taps, window dragging, drag and drop                     |
+| `canvas/`     | features of the canvas and the token HUD: snap, eraser, wall chaining, targeting, rotation arrows  |
+| `drawings/`   | the buttons next to selected drawings, their settings window, the defaults for new ones            |
+| `templates/`  | the buttons next to selected templates and regions, and the ones for a template being placed       |
+| `placeables/` | what the drawing and template buttons share: selection rules, the hold on a drag preview           |
+| `interface/`  | the interface of Foundry: scale, fading, hover, top left buttons, warnings, the debug overlay      |
+
+### Code style
+
+- Prettier formats the code (no semicolons, double quotes, 2 spaces, 140 columns) and ESLint checks it: run `npm run format` and `npm run lint` before a commit.
+- Imports are always from the root of the project and with the extension: `import {getSetting} from "/scripts/settings/TouchSettings.js"`. Never relative.
+- Files are named after what they export: a class or a main function in `PascalCase.js`. Comments are `//` lines in plain sentences that say why, not what.
 
 ## About
 
