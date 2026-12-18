@@ -449,36 +449,6 @@ details.touch-vtt-advanced > summary,
   padding: 6px 0;
 }
 
-/* The color button opens the color picker of the browser when the touch friendly palette is off: its input is over the button */
-#touch-placed-template-hud .control-icon.color {
-  position: relative;
-}
-#touch-placed-template-hud .control-icon.color .native-color {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: none;
-  opacity: 0;
-  cursor: pointer;
-}
-.touch-drawing-panel .dp-swatches.native {
-  display: flex;
-  align-items: center;
-  gap: calc(8px * var(--touchvtt-panel-scale, 1));
-}
-.touch-drawing-panel .dp-swatches.native input[type="color"] {
-  flex: 1;
-  min-width: 0;
-  height: calc(36px * var(--touchvtt-panel-scale, 1));
-  padding: 2px;
-}
-.touch-drawing-panel .dp-swatches.native .swatch {
-  flex: none;
-  width: calc(36px * var(--touchvtt-panel-scale, 1));
-}
-
 /* The editor of the colors of the palette (opened from the settings window): 4 by 4, a pencil on a color that can be changed */
 .touch-palette-editor {
   display: grid;
