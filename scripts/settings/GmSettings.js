@@ -5,14 +5,6 @@ export const GM_SETTINGS = "gmSettings"
 
 export const ALLOW_OUT_OF_RANGE = "allowOutOfRange"
 
-// Stored with the entries: the old per-setting overrides have been taken over
-const GM_SETTINGS_VERSION = 1
-export const withVersion = entries => ({
-  ...entries,
-  _version: GM_SETTINGS_VERSION,
-})
-export const needsMigration = stored => !stored || typeof stored !== "object" || stored._version === undefined
-
 // A choice that is only on or off is shown as a tick box
 function isToggle(definition) {
   return (
@@ -23,7 +15,7 @@ function isToggle(definition) {
   )
 }
 
-// A form's or an old setting's value as a valid value of the definition: {valid, value}
+// A form's or a stored value as a valid value of the definition: {valid, value}
 function coerceValue(definition, raw, allowOutOfRange = false) {
   switch (definition.type) {
     case "boolean": {
@@ -129,19 +121,6 @@ export function parseForm(definitions, data) {
     const force = [true, "true", "on"].includes(data?.force?.[definition.key])
     if (force || JSON.stringify(values[definition.key]) !== JSON.stringify(definition.default))
       entries[definition.key] = {value: values[definition.key], force}
-  }
-  return entries
-}
-
-// Older versions kept a world setting "<key>_override" per setting, holding the forced value or "override_off".
-// readOld(key) gives what was stored for one of them (undefined if nothing was).
-export function migrateOverrides(definitions, readOld) {
-  const entries = {}
-  for (const definition of definitions) {
-    const old = readOld(definition.key + "_override")
-    if (old === undefined || old === null || old === "override_off") continue
-    const {valid, value} = coerceValue(definition, old)
-    if (valid) entries[definition.key] = {value, force: true}
   }
   return entries
 }

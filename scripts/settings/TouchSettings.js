@@ -1,12 +1,5 @@
 import {applyUiScale} from "/scripts/interface/UiScale.js"
-import {
-  GM_SETTINGS,
-  ALLOW_OUT_OF_RANGE,
-  sanitizeEntries,
-  migrateOverrides,
-  needsMigration,
-  withVersion,
-} from "/scripts/settings/GmSettings.js"
+import {GM_SETTINGS, ALLOW_OUT_OF_RANGE, sanitizeEntries} from "/scripts/settings/GmSettings.js"
 import {PALETTE_COLORS, TOUCH_COLOR_PALETTE, DEFAULT_PALETTE} from "/scripts/settings/PaletteColors.js"
 import {createPaletteGroup} from "/scripts/settings/PaletteEditor.js"
 import {
@@ -348,26 +341,8 @@ function settingDefinitions() {
   ]
 }
 
-// Older versions kept the forced value of each setting in a world setting of its own
-function readOldOverride(key) {
-  const stored = game.settings.storage.get("world").getSetting(`${MODULE_NAME}.${key}`)?.value
-  if (typeof stored !== "string") return stored
-  try {
-    return JSON.parse(stored)
-  } catch {
-    return stored
-  }
-}
-
-// Returns true if what the GM has chosen comes from the old overrides, which still have to be taken over
 function loadGmEntries(definitions) {
-  const stored = game.settings.get(MODULE_NAME, GM_SETTINGS)
-  if (needsMigration(stored)) {
-    gmEntries = migrateOverrides(definitions, readOldOverride)
-    return Object.keys(gmEntries).length > 0
-  }
-  gmEntries = sanitizeEntries(definitions, stored)
-  return false
+  gmEntries = sanitizeEntries(definitions, game.settings.get(MODULE_NAME, GM_SETTINGS))
 }
 
 // The palette colors are only in the GM's panel (players have an editor button, see PaletteEditor)
@@ -398,12 +373,7 @@ export function registerTouchSettings() {
     default: {},
     onChange: () => loadGmEntries(gmDefinitions),
   })
-  const migrated = loadGmEntries(gmDefinitions)
-  if (migrated) {
-    Hooks.once("ready", () => {
-      if (game.user.isGM) game.settings.set(MODULE_NAME, GM_SETTINGS, withVersion(gmEntries))
-    })
-  }
+  loadGmEntries(gmDefinitions)
 
   for (const definition of definitions) {
     const options = {

@@ -1,5 +1,5 @@
 import {openPaletteEditor} from "/scripts/settings/PaletteEditor.js"
-import {GM_SETTINGS, ALLOW_OUT_OF_RANGE, buildRows, parseForm, withVersion} from "/scripts/settings/GmSettings.js"
+import {GM_SETTINGS, ALLOW_OUT_OF_RANGE, buildRows, parseForm} from "/scripts/settings/GmSettings.js"
 
 const template = name => `modules/${MODULE_NAME}/templates/${name}`
 
@@ -141,7 +141,7 @@ export function createGmSettingsMenu(definitions, getEntries) {
       }
     },
     save: async data => {
-      await game.settings.set(MODULE_NAME, GM_SETTINGS, withVersion(parseForm(definitions, data)))
+      await game.settings.set(MODULE_NAME, GM_SETTINGS, parseForm(definitions, data))
       await askToReload(true)
     },
     enhance: element => {
