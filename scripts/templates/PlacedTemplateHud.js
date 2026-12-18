@@ -80,7 +80,9 @@ export function placeButtons({box, anchorX, width, height}) {
   const center = clamp(anchorX, width / 2 + MARGIN, window.innerWidth - width / 2 - MARGIN)
   const aboveEdge = box.top - MARGIN
   const belowEdge = box.bottom + MARGIN
-  const below = aboveEdge - height < SAFE && (belowEdge + height <= viewHeight - SAFE || viewHeight - belowEdge > aboveEdge)
+  const fitsAbove = aboveEdge - height >= SAFE
+  const fitsBelow = belowEdge + height <= viewHeight - SAFE
+  const below = !fitsAbove && (fitsBelow || viewHeight - belowEdge > aboveEdge) // (if neither fits: where there is more room)
   const edge = below ? clamp(belowEdge, SAFE, viewHeight - SAFE - height) : clamp(aboveEdge, SAFE + height, viewHeight - SAFE)
   return {center, edge, below}
 }
