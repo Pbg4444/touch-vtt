@@ -121,16 +121,15 @@ body.touchvtt-ui-scaled #ui-right {
 body.touchvtt-ui-solid .faded-ui {
   opacity: 1;
 }
-/* With a finger the browser keeps what was tapped hovered until something else of the interface is tapped. An area that is not lit
-   doesn't show that: it is faded, and its buttons look as they do without the pointer. */
+/* With a finger the browser keeps what was tapped hovered until something else of the interface is tapped. An area that is not lit is
+   faded all the same. */
 body.touchvtt-using-touch:not(.touchvtt-ui-solid) .faded-ui:not(.touchvtt-focused) {
   opacity: var(--ui-fade-opacity);
   transition: opacity var(--ui-fade-delay) var(--ui-fade-duration);
 }
-/* (the selected one is left as it is: its border and background are what show that it is selected) */
-body.touchvtt-using-touch:not(.touchvtt-ui-solid)
-  .faded-ui:not(.touchvtt-focused)
-  :is(button, a, li).ui-control:not(.active, [aria-pressed="true"], [aria-selected="true"]):hover {
+/* ...and a button looks hovered only while the finger is on it (:active): it is back to normal as soon as the finger lifts. (A selected one
+   keeps its look: its border and background are what show that it is selected) */
+body.touchvtt-using-touch :is(button, a, li, div).ui-control:not(:active, .active, [aria-pressed="true"], [aria-selected="true"]):hover {
   background: var(--control-bg-color);
   border-color: var(--control-border-color);
   color: var(--control-icon-color);
