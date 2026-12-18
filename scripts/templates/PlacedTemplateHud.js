@@ -23,7 +23,13 @@ import {
   regionOrigin,
 } from "/scripts/templates/Templates.js"
 import {toolAllowsSelecting} from "/scripts/placeables/SelectionRules.js"
-import {getSetting, TEMPLATE_BUTTONS, TEMPLATE_BUTTONS_AT_EDGE, TEMPLATE_ROTATE_STEP} from "/scripts/settings/TouchSettings.js"
+import {
+  getSetting,
+  TEMPLATE_BUTTONS,
+  TEMPLATE_BUTTONS_AT_EDGE,
+  TEMPLATE_ROTATE_STEP,
+  SELECT_WITH_ANY_TOOL,
+} from "/scripts/settings/TouchSettings.js"
 import {isTap} from "/scripts/input/TapDetection.js"
 import {palette, touchPalette} from "/scripts/settings/PaletteColors.js"
 import {wrapMethod} from "/scripts/foundry/LibWrapper.js"
@@ -322,12 +328,24 @@ export default class PlacedTemplateHud {
   // regions, which Foundry doesn't let press them either) needs the selection
   interceptsSelection() {
     return (
-      !!canvas.ready &&
-      !!templateLayer() &&
-      !!getSetting(TEMPLATE_BUTTONS) &&
+      canvas.ready &&
+      getSetting(TEMPLATE_BUTTONS) &&
       templateModeActive() &&
       !this._templateManager._touchMode &&
       toolAllowsSelecting("template")
+    )
+  }
+
+  // v14 outside of Measured Template Mode: Foundry selects the regions itself, but only with the select tool (a region is interactable
+  // only with a tool that has `interaction`). With "Select canvas objects in drawing modes" on, a tap with another tool selects one too.
+  _selectsRegionWithTool() {
+    return (
+      canvas.ready &&
+      usesRegions() &&
+      !templateModeActive() &&
+      getSetting(TEMPLATE_BUTTONS) &&
+      getSetting(SELECT_WITH_ANY_TOOL) &&
+      game.activeTool !== "select"
     )
   }
 
@@ -384,8 +402,9 @@ export default class PlacedTemplateHud {
   // Selects what a press (or tap) at a point of the screen means: the nearest template there, and if one of them is selected already,
   // the next one after it (so that a tap that is on a selected template moves on through what overlaps there). A source button is always itself.
   selectAt(point, {iconOnly = false} = {}) {
+    if (!this.interceptsSelection() && !this._selectsRegionWithTool()) return
     const layer = templateLayer()
-    if (!this.interceptsSelection() || !layer?.active) return
+    if (!layer.active) return
     // (With a drawing tool a tap leaves a preview of the shape that wasn't drawn: that is not something that is dragged or drawn)
     const busy = layer.preview?.children?.some(child => !usesRegions() || child._previewType !== "creation")
     if (busy) return
