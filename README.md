@@ -48,7 +48,7 @@ npm ci          # install packages once
 
 npm run dev     # builds into dist/ and rebuilds whenever a file changes
 npm run release # builds into dist/ for a release
-npm run package # release, and dist/touch-vtt.zip of it
+npm run package # release, zipped: leaves only dist/module.json and dist/touch-vtt.zip (what a release publishes)
 
 npm run lint    # ESLint
 npm run format  # Prettier (format:check only checks)
