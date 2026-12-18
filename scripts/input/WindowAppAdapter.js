@@ -1,5 +1,4 @@
 import {dispatchModifiedEvent} from "/scripts/input/FakeTouchEvent.js"
-import {wrapMethod} from "/scripts/foundry/LibWrapper.js"
 import Vectors from "/scripts/input/Vectors.js"
 import AppTouchPointerEventsManager from "/scripts/input/AppTouchPointerEventsManager.js"
 import {getSetting, DISABLE_DRAGDROP} from "/scripts/settings/TouchSettings.js"
@@ -119,21 +118,6 @@ class WindowAppAdapter {
     document.body.addEventListener("click", evt => {
       if (evt.target.closest(".app, .application")) this.manageTouchDblClick(evt)
     })
-
-    // The polyfill's dataTransfer has no items
-    const DragDropPath = "foundry.applications.ux.DragDrop.implementation"
-    wrapMethod(
-      `${DragDropPath}.prototype._handleDragStart`,
-      function (originalMethod, event) {
-        if (event.dataTransfer.items) {
-          return originalMethod.call(this, event)
-        } else {
-          this.callback(event, "dragstart")
-          if (Object.keys(event.dataTransfer._data).length) event.stopPropagation()
-        }
-      },
-      "MIXED",
-    )
   }
 
   manageTouchDblClick(clickEvent) {
