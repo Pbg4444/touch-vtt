@@ -23,7 +23,7 @@ import {
 import {toolAllowsSelecting} from "/scripts/placeables/SelectionRules.js"
 import {getSetting, TEMPLATE_BUTTONS, TEMPLATE_ROTATE_STEP, SELECT_WITH_ANY_TOOL} from "/scripts/settings/TouchSettings.js"
 import {listenForTaps} from "/scripts/input/TapDetection.js"
-import {palette, touchPalette} from "/scripts/settings/PaletteColors.js"
+import {palette} from "/scripts/settings/PaletteColors.js"
 import {wrapMethod} from "/scripts/foundry/LibWrapper.js"
 import PreviewClearHold from "/scripts/placeables/PreviewClearHold.js"
 import {templateButtonScale, applyButtonScale} from "/scripts/interface/UiScale.js"
@@ -449,34 +449,17 @@ export default class PlacedTemplateHud {
     this._buildPalette()
     const current = templateColor(this._template.document).toLowerCase()
     this._element.querySelectorAll(".swatch").forEach(swatch => swatch.classList.toggle("selected", swatch.dataset.color === current))
-    const picker = this._element.querySelector(".native-color")
-    if (picker) picker.value = current
   }
 
-  // The 16 colors of the player, or the color picker of the browser (an input over the color button)
+  // The 16 colors of the player (built again when they change)
   _buildPalette() {
     const colors = palette()
-    const native = !touchPalette()
-    const signature = colors.join() + native
-    if (signature === this._paletteSignature) return
-    this._paletteSignature = signature
-    this._nativePalette = native
-    const element = this._element
-    const popup = element.querySelector(".palette")
+    if (colors.join() === this._paletteSignature) return
+    this._paletteSignature = colors.join()
+    const popup = this._element.querySelector(".palette")
     popup.hidden = true
-    popup.innerHTML = native
-      ? ""
-      : colors.map(color => `<div class="swatch" data-color="${color}" style="background:${color}"></div>`).join("")
-    const button = element.querySelector(".color")
-    button.classList.remove("active")
-    button.querySelector(".native-color")?.remove()
-    if (native) {
-      const picker = document.createElement("input")
-      picker.type = "color"
-      picker.className = "native-color"
-      picker.addEventListener("change", () => this.setColor(picker.value))
-      button.append(picker)
-    }
+    popup.innerHTML = colors.map(color => `<div class="swatch" data-color="${color}" style="background:${color}"></div>`).join("")
+    this._element.querySelector(".color").classList.remove("active")
     popup.querySelectorAll(".swatch").forEach(swatch =>
       swatch.addEventListener("pointerdown", evt => {
         evt.preventDefault()
@@ -512,7 +495,6 @@ export default class PlacedTemplateHud {
       this.rotate()
     })
     element.querySelector(".color").addEventListener("pointerdown", evt => {
-      if (this._nativePalette) return // the color picker of the browser is what is tapped
       evt.preventDefault()
       this._showPalette(element.querySelector(".palette").hidden)
     })

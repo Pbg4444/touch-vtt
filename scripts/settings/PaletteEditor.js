@@ -12,7 +12,7 @@ export function createPaletteGroup({forced = false} = {}) {
     <div class="form-fields">
       <button type="button" class="touch-vtt-palette-button" title="Change the colors"><i class="fas fa-palette"></i> <span>Configure</span></button>
     </div>
-    <p class="hint">The 16 colors of the touch friendly color palette (the buttons of templates and drawings). Tap one to change it.</p>`
+    <p class="hint">The 16 colors of the color buttons of templates and drawings. Tap one to change it.</p>`
   const button = group.querySelector("button")
   button.disabled = forced
   button.addEventListener("click", event => openPaletteEditor(event.currentTarget))

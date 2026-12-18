@@ -1,6 +1,6 @@
 import {applyUiScale} from "/scripts/interface/UiScale.js"
 import {GM_SETTINGS, ALLOW_OUT_OF_RANGE, sanitizeEntries} from "/scripts/settings/GmSettings.js"
-import {PALETTE_COLORS, TOUCH_COLOR_PALETTE, DEFAULT_PALETTE} from "/scripts/settings/PaletteColors.js"
+import {PALETTE_COLORS, DEFAULT_PALETTE} from "/scripts/settings/PaletteColors.js"
 import {createPaletteGroup} from "/scripts/settings/PaletteEditor.js"
 import {
   createGmSettingsMenu,
@@ -241,14 +241,6 @@ function settingDefinitions() {
       hint: "A tap selects drawings, templates and regions while a drawing tool is active, not only in the select mode (Foundry only does that in the select mode)",
     },
     {
-      key: TOUCH_COLOR_PALETTE,
-      type: "boolean",
-      default: true,
-      advanced: true,
-      name: "Touch friendly color palette",
-      hint: "The color buttons of templates and drawings show 16 big colors. Off: the color picker of the browser",
-    },
-    {
       key: ALLOW_OUT_OF_RANGE,
       type: "boolean",
       default: false,
@@ -352,14 +344,12 @@ const paletteDefinition = {
   default: DEFAULT_PALETTE,
   advanced: true,
   name: "Palette colors",
-  hint: "The 16 colors of the touch friendly color palette",
+  hint: "The 16 colors of the color buttons of templates and drawings",
 }
 
 export function registerTouchSettings() {
   const definitions = settingDefinitions()
-  const gmDefinitions = definitions
-    .filter(definition => !definition.clientOnly)
-    .flatMap(definition => (definition.key === TOUCH_COLOR_PALETTE ? [definition, paletteDefinition] : [definition]))
+  const gmDefinitions = [...definitions.filter(definition => !definition.clientOnly), paletteDefinition]
   for (const definition of definitions) {
     if (definition.type !== "number") continue
     sliderEnds[definition.key] = definition.range.max
@@ -421,7 +411,7 @@ export function registerTouchSettings() {
     groups[0].parentElement.append(advanced)
     advanced.append(...groups)
     const paletteGroup = createPaletteGroup({forced: isForced(PALETTE_COLORS)})
-    inputOf({key: TOUCH_COLOR_PALETTE}).closest(".form-group").after(paletteGroup)
+    advanced.append(paletteGroup)
     groups.push(paletteGroup)
 
     const allowBox = settingsElem.querySelector(`[name="${MODULE_NAME}.${ALLOW_OUT_OF_RANGE}"]`)

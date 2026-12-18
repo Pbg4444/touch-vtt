@@ -2,7 +2,6 @@ import {getSetting} from "/scripts/settings/TouchSettings.js"
 
 // The settings: the colors themselves are kept in a hidden one that the editor in the settings window changes
 export const PALETTE_COLORS = "paletteColors"
-export const TOUCH_COLOR_PALETTE = "touchColorPalette"
 
 // The 16 basic colors
 export const DEFAULT_PALETTE = [
@@ -33,9 +32,4 @@ export function palette() {
 
 export function savePalette(colors) {
   return game.settings.set(MODULE_NAME, PALETTE_COLORS, {colors})
-}
-
-// Do the color buttons open the 16 colors? If not, they open the color picker of the browser
-export function touchPalette() {
-  return getSetting(TOUCH_COLOR_PALETTE)
 }
