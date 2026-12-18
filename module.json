@@ -19,7 +19,7 @@
   "version": "3.0.0",
   "compatibility": {
     "minimum": "13",
-    "verified": "13.351"
+    "verified": "14"
   },
   "scripts": [
     "scripts/touch-vtt.js"
