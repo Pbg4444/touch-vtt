@@ -1,8 +1,8 @@
 # TouchVTT
 
-Adds touch screen support to FoundryVTT. If want to use Foundry on tablet, a PC or a TV equipped with a touch monitor or an IR frame, this module is for you!
+Adds touch screen support to FoundryVTT. If you want to use Foundry on a tablet, a PC or a TV equipped with a touch monitor or an IR frame, this module is for you!
 
-Compatible with Foundry 13 and 14. Version 12 and older are not officially supported, but the core logic should still work.
+Compatible with Foundry 13 and 14.
 
 ## Features
 
@@ -23,9 +23,9 @@ Compatible with Foundry 13 and 14. Version 12 and older are not officially suppo
 - Colors come from a palette of 16 frequent colors, which you can edit.
 
 ### Interface
-- Move windows, scroll their content with two fingers,, and drag and drop with touch.
+- Move windows, scroll their content with one finger, and double tap them as you would double click. Drag and drop by touch can be turned on in the advanced settings.
 - A play/pause button for the GM, and an undo button (Ctrl+Z), below the layers of the scene controls.
-- Foundry's small screen warning can be hidden, and the interface can be scaled for a big screen (experimental).
+- Hover effects that stay on after a tap can be turned off, Foundry's small screen warning can be hidden, and the interface can be scaled for a big screen (experimental).
 
 ## Settings
 
@@ -41,7 +41,7 @@ https://github.com/Pbg4444/touch-vtt/releases/latest/download/module.json
 
 ## Development
 
-Node 18 or newer. The version of the module is the one in `module.json`; `package.json` follows it.
+Node 18.18 or newer. The version of the module is the one in `module.json`; `package.json` follows it.
 
 ```
 npm ci          # install packages once
