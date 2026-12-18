@@ -1,7 +1,8 @@
 import {getSetting, UI_ALWAYS_FOCUSED} from "/scripts/settings/TouchSettings.js"
 
 // Foundry fades parts of its interface (.faded-ui) until the pointer is in their area, and there is no pointer on a touch screen. So
-// a finger that lands in one of these areas lights it up, and it stays lit until a finger lands somewhere else (see the styles: with an
+// a finger that lands in one of these areas lights it up, and it stays lit until a finger lands somewhere else, or until no finger has
+// touched the screen for FADE_AFTER_MS (see the styles: with an
 // area not lit, the hover that the browser keeps on what was tapped has no effect either). "Keep the interface buttons focused" lights them
 // up all the time instead.
 //  - The areas on the sides, with their small buttons, light up when a finger lands within RANGE px of them.
@@ -14,6 +15,19 @@ const SIDES = [
   ["#sidebar-tabs"], // on the right
 ]
 const CLASS = "touchvtt-focused"
+const FADE_AFTER_MS = 4000
+
+let fadeTimer = null
+
+function unlightAll() {
+  for (const element of document.querySelectorAll(`.${CLASS}`)) element.classList.remove(CLASS)
+}
+
+// Counted from the last finger that lifted (a finger held down keeps the interface lit)
+function restartFadeTimer() {
+  clearTimeout(fadeTimer)
+  fadeTimer = setTimeout(unlightAll, FADE_AFTER_MS)
+}
 
 function areaBox(selectors) {
   const rects = selectors
@@ -49,6 +63,7 @@ export function installUiProximityFocus() {
     "pointerdown",
     evt => {
       if (evt.pointerType !== "touch" || getSetting(UI_ALWAYS_FOCUSED)) return
+      clearTimeout(fadeTimer)
       const sides = new Set()
       for (const selectors of SIDES) {
         setLit(selectors, isNear(selectors, evt))
@@ -61,4 +76,13 @@ export function installUiProximityFocus() {
     },
     {capture: true, passive: true},
   )
+  for (const type of ["pointerup", "pointercancel"]) {
+    window.addEventListener(
+      type,
+      evt => {
+        if (evt.pointerType === "touch" && !getSetting(UI_ALWAYS_FOCUSED)) restartFadeTimer()
+      },
+      {capture: true, passive: true},
+    )
+  }
 }
