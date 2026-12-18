@@ -59,34 +59,6 @@ export function isPlacementPreview(preview) {
   return canvas.regions._placementContext?.preview === preview || preview._previewType === "api"
 }
 
-// The points of a region's biggest polygon, in world coordinates
-export function regionOutline(region) {
-  let best = null
-  let bestSize = -1
-  for (const {points} of region.document.polygons) {
-    if (points.length < 6) continue
-    let minX = Infinity,
-      minY = Infinity,
-      maxX = -Infinity,
-      maxY = -Infinity
-    for (let i = 0; i + 1 < points.length; i += 2) {
-      minX = Math.min(minX, points[i])
-      maxX = Math.max(maxX, points[i])
-      minY = Math.min(minY, points[i + 1])
-      maxY = Math.max(maxY, points[i + 1])
-    }
-    const size = (maxX - minX) * (maxY - minY)
-    if (size > bestSize) {
-      bestSize = size
-      best = points
-    }
-  }
-  if (!best) return null
-  const result = []
-  for (let i = 0; i + 1 < best.length; i += 2) result.push({x: best[i], y: best[i + 1]})
-  return result
-}
-
 // The origin of a region's first shape, or the middle of its bounds (emanations have no origin)
 export function regionOrigin(region) {
   const shape = region.document.shapes[0]
@@ -141,11 +113,6 @@ export function canRotateTemplate(template) {
     return template.document.shapes.some(shape => !["rectangle", "circle"].includes(shape.type) && shape.hasRotationalSymmetry !== true)
   }
   return !["circle", "rect"].includes(template.document.t)
-}
-
-export function isPointedTemplate(template) {
-  if (isRegion(template)) return template.document.shapes.some(shape => ["cone", "line"].includes(shape.type))
-  return ["cone", "ray"].includes(template.document.t)
 }
 
 export function rawTemplateColor(document) {

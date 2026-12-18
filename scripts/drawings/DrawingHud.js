@@ -241,20 +241,11 @@ export default class DrawingHud {
     }
     const a = FoundryCanvas.worldToScreen({x: left, y: top})
     const b = FoundryCanvas.worldToScreen({x: right, y: bottom})
-    const outline = [a, {x: b.x, y: a.y}, b, {x: a.x, y: b.y}]
-    const origin = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2}
-    const width = element.offsetWidth
-    const height = element.offsetHeight
     const {center, edge, below} = placeButtons({
-      outline,
-      origin,
-      icon: {left: 0, right: 0, top: 0, bottom: 0},
-      width,
-      height,
-      anchorX: origin.x,
-      viewWidth: window.innerWidth,
-      viewHeight: window.innerHeight,
-      preferNearest: false,
+      box: {left: a.x, right: b.x, top: a.y, bottom: b.y},
+      anchorX: (a.x + b.x) / 2,
+      width: element.offsetWidth,
+      height: element.offsetHeight,
     })
     element.style.left = `${Math.round(center)}px`
     element.style.top = `${Math.round(edge)}px`

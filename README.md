@@ -58,6 +58,6 @@ To build into the modules folder of Foundry instead, set `TOUCHVTT_OUT` to its `
 
 ## About
 
-TouchVTT was created by Oromis ([Oromis/touch-vtt](https://github.com/Oromis/touch-vtt)) and continued by Aioros ([Aioros/touch-vtt](https://github.com/Aioros/touch-vtt)). This repository carries it on from version 3.0. Neither of them is active on this module any more: please do not contact them about it, and report problems in the [issues](https://github.com/Pbg4444/touch-vtt/issues) here instead.
+TouchVTT was created by [Oromis](https://github.com/Oromis/touch-vtt) and continued by [Aioros](https://github.com/Aioros/touch-vtt). This repository carries it on from version 3.0. Neither of them is affiliated with this fork, so please do not contact them about it, and report problems in the [issues](https://github.com/Pbg4444/touch-vtt/issues) here instead.
 
 **Disclaimer:** the changes since version 3.0 were written with the help of Claude and tested by hand in Foundry. They may contain mistakes. The module is provided as is, without warranty, under the GPL-3.0 license.

@@ -15,21 +15,13 @@ import {
   distanceToRegionOutline,
   templateModeActive,
   canRotateTemplate,
-  isPointedTemplate,
   rawTemplateColor,
   templateColorUpdate,
   rotatePlacedTemplate,
-  regionOutline,
   regionOrigin,
 } from "/scripts/templates/Templates.js"
 import {toolAllowsSelecting} from "/scripts/placeables/SelectionRules.js"
-import {
-  getSetting,
-  TEMPLATE_BUTTONS,
-  TEMPLATE_BUTTONS_AT_EDGE,
-  TEMPLATE_ROTATE_STEP,
-  SELECT_WITH_ANY_TOOL,
-} from "/scripts/settings/TouchSettings.js"
+import {getSetting, TEMPLATE_BUTTONS, TEMPLATE_ROTATE_STEP, SELECT_WITH_ANY_TOOL} from "/scripts/settings/TouchSettings.js"
 import {listenForTaps} from "/scripts/input/TapDetection.js"
 import {palette, touchPalette} from "/scripts/settings/PaletteColors.js"
 import {wrapMethod} from "/scripts/foundry/LibWrapper.js"
@@ -80,86 +72,15 @@ const PRESS_WAIT = 1000
 
 const clamp = (value, min, max) => Math.min(Math.max(value, min), max)
 
-// The points of a shape (PIXI.Circle, Rectangle or Polygon), in its own coordinates
-function shapePoints(shape, steps = 48) {
-  if (Array.isArray(shape.points)) {
-    const points = []
-    for (let i = 0; i + 1 < shape.points.length; i += 2) points.push({x: shape.points[i], y: shape.points[i + 1]})
-    return points.length > 2 ? points : null
-  }
-  if (typeof shape.radius === "number") {
-    const {x = 0, y = 0, radius} = shape
-    return Array.from({length: steps}, (_, i) => ({
-      x: x + radius * Math.cos((2 * Math.PI * i) / steps),
-      y: y + radius * Math.sin((2 * Math.PI * i) / steps),
-    }))
-  }
-  if (typeof shape.width === "number" && typeof shape.height === "number") {
-    const {x = 0, y = 0, width, height} = shape
-    return [
-      {x, y},
-      {x: x + width, y},
-      {x: x + width, y: y + height},
-      {x, y: y + height},
-    ]
-  }
-  return null
-}
-
-// The highest and lowest point of a polygon over a horizontal span (null if the polygon isn't there at all)
-function verticalExtent(polygon, left, right) {
-  let top = Infinity
-  let bottom = -Infinity
-  const samples = 9
-  for (let i = 0; i < samples; i++) {
-    const x = left + ((right - left) * i) / (samples - 1)
-    for (let k = 0; k < polygon.length; k++) {
-      const a = polygon[k]
-      const b = polygon[(k + 1) % polygon.length]
-      if ((a.x <= x && x < b.x) || (b.x <= x && x < a.x) || (i === samples - 1 && a.x === x && b.x === x)) {
-        const y = b.x === a.x ? a.y : a.y + ((x - a.x) * (b.y - a.y)) / (b.x - a.x)
-        top = Math.min(top, y)
-        bottom = Math.max(bottom, y)
-        if (b.x === a.x) {
-          top = Math.min(top, b.y)
-          bottom = Math.max(bottom, b.y)
-        }
-      }
-    }
-  }
-  return top <= bottom ? {top, bottom} : null
-}
-
-/**
- * Where the buttons go: next to the template without covering it, or its source button. Above it or below it, depending on what is
- * closest to the source (cones and lines can be long and point anywhere, so their bounding box can be far from where you tapped),
- * and always on the screen. The shape's real outline is used, not its bounding box.
- *  - outline: the template's outline in screen coordinates, origin: its source, icon: the source button's rectangle
- *  - anchorX: where the buttons are centered horizontally
- * Returns the horizontal center, the vertical edge that is next to the template, and whether the buttons are below the template.
- */
-export function placeButtons({outline, origin, icon, anchorX, width, height, viewWidth, viewHeight, preferNearest}) {
-  const center = clamp(anchorX, width / 2 + MARGIN, viewWidth - width / 2 - MARGIN)
-  const span = [center - width / 2, center + width / 2]
-  let extent = outline ? verticalExtent(outline, span[0], span[1]) : null
-  if (icon.left < span[1] && icon.right > span[0]) {
-    extent = {top: Math.min(extent?.top ?? Infinity, icon.top), bottom: Math.max(extent?.bottom ?? -Infinity, icon.bottom)}
-  }
-  if (!extent) extent = {top: origin.y, bottom: origin.y}
-  const aboveEdge = extent.top - MARGIN
-  const belowEdge = extent.bottom + MARGIN
-  const fitsAbove = aboveEdge - height >= SAFE
-  const fitsBelow = belowEdge + height <= viewHeight - SAFE
-  let below
-  if (fitsAbove && fitsBelow) {
-    below = preferNearest && Math.abs(belowEdge + height / 2 - origin.y) < Math.abs(aboveEdge - height / 2 - origin.y)
-  } else if (fitsAbove) {
-    below = false
-  } else if (fitsBelow) {
-    below = true
-  } else {
-    below = viewHeight - belowEdge > aboveEdge // more room below than above
-  }
+// Where the buttons go: centered on anchorX, above a box of the screen (a template's source button, the place that was tapped, the
+// selected drawings) or below it if there is no room above, and always on the screen. Returns the horizontal center, the vertical edge
+// that is next to the box, and whether the buttons are below it.
+export function placeButtons({box, anchorX, width, height}) {
+  const viewHeight = window.innerHeight
+  const center = clamp(anchorX, width / 2 + MARGIN, window.innerWidth - width / 2 - MARGIN)
+  const aboveEdge = box.top - MARGIN
+  const belowEdge = box.bottom + MARGIN
+  const below = aboveEdge - height < SAFE && (belowEdge + height <= viewHeight - SAFE || viewHeight - belowEdge > aboveEdge)
   const edge = below ? clamp(belowEdge, SAFE, viewHeight - SAFE - height) : clamp(aboveEdge, SAFE + height, viewHeight - SAFE)
   return {center, edge, below}
 }
@@ -471,31 +392,16 @@ export default class PlacedTemplateHud {
     })
   }
 
-  // The buttons sit next to where the template was tapped or its source, or at the edge of its area (see placeButtons). The palette
-  // pops up from them on whichever side has room.
+  // The buttons sit next to where the template was tapped, or its source (see placeButtons). The palette pops up from them on whichever
+  // side has room.
   updatePosition() {
     syncScale()
     const template = this._template
     const element = this._element
     if (!template || !element) return
-    const document = template.document
-    const bounds = template.bounds
     const toScreen = point => FoundryCanvas.worldToScreen(point)
-    const topLeft = toScreen({x: bounds.x, y: bounds.y})
-    const bottomRight = toScreen({
-      x: bounds.x + bounds.width,
-      y: bounds.y + bounds.height,
-    })
-    let origin, outline
-    if (isRegion(template)) {
-      // a region: the outline is its area, and it starts at the origin of its first shape
-      origin = toScreen(regionOrigin(template))
-      outline = regionOutline(template)?.map(toScreen) ?? null
-    } else {
-      origin = toScreen({x: document.x, y: document.y})
-      outline = shapePoints(template.shape)?.map(point => toScreen({x: document.x + point.x, y: document.y + point.y})) ?? null
-    }
-    outline ??= [topLeft, {x: bottomRight.x, y: topLeft.y}, bottomRight, {x: topLeft.x, y: bottomRight.y}]
+    const origin = toScreen(isRegion(template) ? regionOrigin(template) : {x: template.document.x, y: template.document.y})
+    const tapped = this._pressed?.template === template ? toScreen(this._pressed) : null
     const iconBounds = template.controlIcon?.getBounds()
     const around = point => ({
       left: point.x - ICON_HALF,
@@ -503,26 +409,13 @@ export default class PlacedTemplateHud {
       top: point.y - ICON_HALF,
       bottom: point.y + ICON_HALF,
     })
-    const icon =
-      iconBounds?.width > 0 && iconBounds.height > 0
+    const box = tapped
+      ? around(tapped)
+      : iconBounds?.width > 0 && iconBounds.height > 0
         ? {left: iconBounds.x, right: iconBounds.x + iconBounds.width, top: iconBounds.y, bottom: iconBounds.y + iconBounds.height}
         : around(origin)
-    const pointed = isPointedTemplate(template) // (they start at their source, and can point anywhere)
-    const width = element.offsetWidth
     const height = element.offsetHeight
-    const atEdge = !!getSetting(TEMPLATE_BUTTONS_AT_EDGE)
-    const tapped = !atEdge && this._pressed?.template === template ? toScreen(this._pressed) : null
-    let {center, edge, below} = placeButtons({
-      outline: atEdge ? outline : null,
-      origin: tapped ?? origin,
-      icon: tapped ? around(tapped) : icon,
-      width,
-      height,
-      anchorX: atEdge ? (pointed ? origin.x : (topLeft.x + bottomRight.x) / 2) : (tapped ?? origin).x,
-      viewWidth: window.innerWidth,
-      viewHeight: window.innerHeight,
-      preferNearest: atEdge ? pointed : true,
-    })
+    let {center, edge, below} = placeButtons({box, anchorX: (tapped ?? origin).x, width: element.offsetWidth, height})
     if (this._lock?.template === template) {
       // While a cone or a ray is being turned the buttons stay where they are on the map
       const locked = toScreen(this._lock)
