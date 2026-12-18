@@ -337,7 +337,8 @@ export default class PlacedTemplateHud {
   }
 
   // v14 outside of Measured Template Mode: Foundry selects the regions itself, but only with the select tool (a region is interactable
-  // only with a tool that has `interaction`). With "Select canvas objects in drawing modes" on, a tap with another tool selects one too.
+  // only with a tool that has `interaction`). With "Select canvas objects in drawing modes" on, a tap with another tool selects one too,
+  // and that tool stays on.
   _selectsRegionWithTool() {
     return (
       canvas.ready &&

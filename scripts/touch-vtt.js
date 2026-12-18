@@ -30,6 +30,7 @@ import {installHoverRemoval} from "/scripts/interface/RemoveHover.js"
 import {installUiProximityFocus} from "/scripts/interface/UiProximityFocus.js"
 import {installDrawingToolsControls} from "/scripts/drawings/DrawingTools.js"
 import DrawingHud from "/scripts/drawings/DrawingHud.js"
+import {installControlPlaceable} from "/scripts/placeables/Placeables.js"
 import "/scripts/interface/UtilityControls.js"
 
 // Firefox has no TouchEvent on a device without a touch screen, and the module checks `instanceof TouchEvent`
@@ -102,6 +103,7 @@ Hooks.once("init", () => {
     installSmallScreenWarningFilter()
     installUiProximityFocus() // (before the touch manager of the canvas, which swallows the touches that land on it)
 
+    installControlPlaceable()
     drawingHud = new DrawingHud()
     drawingHud.installWrappers()
 
