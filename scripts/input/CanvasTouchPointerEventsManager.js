@@ -14,7 +14,7 @@ import {
   SELECT_WITH_ANY_TOOL,
 } from "/scripts/settings/TouchSettings.js"
 import TouchPointerEventsManager from "/scripts/input/TouchPointerEventsManager.js"
-import {debugLog, setDebugStatusProvider} from "/scripts/interface/DebugOverlay.js"
+import {debugLog} from "/scripts/interface/Debug.js"
 import {usesRegions, regionContainsPoint} from "/scripts/templates/Templates.js"
 import {startSensitivity, movementGain, amplifyPoint, amplifyScale} from "/scripts/input/Sensitivity.js"
 import {toolAllowsSelecting} from "/scripts/placeables/SelectionRules.js"
@@ -59,11 +59,6 @@ class CanvasTouchPointerEventsManager extends TouchPointerEventsManager {
     this._touchDragOwner = null
     this._canvasElement = element
 
-    setDebugStatusProvider(
-      () =>
-        `touches[${this.touchIds}] gestureOnly[${[...this._gestureOnlyPointers]}] ignored[${[...this._ignoredPointers]}] ` +
-        `uiLocked[${[...this._foreignPointers]}] uiFree[${[...this._uiPointers]}] drag=${this._touchDragActive} gestures=${this.gesturesEnabled()}`,
-    )
     this.resetGestures()
 
     // Fix for some trackpads sending pointerdown of type mouse without any previous move event

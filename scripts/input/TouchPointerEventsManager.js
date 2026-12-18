@@ -1,5 +1,5 @@
 import Touch from "/scripts/input/Touch.js"
-import {debugLog} from "/scripts/interface/DebugOverlay.js"
+import {debugLog} from "/scripts/interface/Debug.js"
 
 const LISTENER_OPTIONS = {capture: true, passive: false}
 

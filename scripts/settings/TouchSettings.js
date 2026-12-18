@@ -61,7 +61,6 @@ export const TEMPLATE_BUTTONS_AT_EDGE = "templateButtonsAtEdge"
 export const SELECT_WITH_ANY_TOOL = "selectWithAnyTool"
 export const TEMPLATE_ROTATE_STEP = "templateRotateStep"
 export const DEBUG_MODE_SETTING = "debugMode"
-export const DEBUG_OVERLAY_SETTING = "debugOverlay"
 
 // Numbers are held to the end of their slider (unless that is allowed), and to their `lowest` or the start of their slider
 const sliderEnds = {}
@@ -354,15 +353,6 @@ function settingDefinitions() {
       requiresReload: true,
       name: "Debug mode",
       hint: "Sends extra log messages to the developer console",
-    },
-    {
-      key: DEBUG_OVERLAY_SETTING,
-      type: "boolean",
-      default: true,
-      advanced: true,
-      clientOnly: true,
-      name: "Debug overlay",
-      hint: "Also shows the log on the screen (needs debug mode)",
     },
   ]
 }
