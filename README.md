@@ -23,7 +23,7 @@ Compatible with Foundry 13 and 14.
 - Colors come from a palette of 16 frequent colors, which you can edit.
 
 ### Interface
-- Move windows, scroll their content with one finger, and double tap them as you would double click. Drag and drop by touch can be turned on in the advanced settings.
+- Move windows, scroll them and the sidebar with one finger, and double tap them as you would double click. Drag and drop by touch can be turned on in the advanced settings.
 - A play/pause button for the GM, and an undo button (Ctrl+Z), below the layers of the scene controls.
 - Hover effects that stay on after a tap can be turned off, Foundry's small screen warning can be hidden, and the interface can be scaled for a big screen (experimental).
 
