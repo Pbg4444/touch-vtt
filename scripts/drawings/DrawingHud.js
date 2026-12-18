@@ -481,6 +481,11 @@ export async function openPanelWindow({id, title, panel, anchor, onClosed}) {
  */
 let defaultsWindow = null
 
+// Its button is only there with the drawings: on another layer the window goes too
+Hooks.on("activateCanvasLayer", layer => {
+  if (layer !== canvas.drawings) defaultsWindow?.close()
+})
+
 export async function openDrawingDefaults() {
   if (defaultsWindow) {
     defaultsWindow.close()
