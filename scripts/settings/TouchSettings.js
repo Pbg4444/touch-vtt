@@ -411,7 +411,7 @@ export function registerTouchSettings() {
     groups[0].parentElement.append(advanced)
     advanced.append(...groups)
     const paletteGroup = createPaletteGroup({forced: isForced(PALETTE_COLORS)})
-    advanced.append(paletteGroup)
+    inputOf({key: DEBUG_MODE_SETTING}).closest(".form-group").before(paletteGroup)
     groups.push(paletteGroup)
 
     const allowBox = settingsElem.querySelector(`[name="${MODULE_NAME}.${ALLOW_OUT_OF_RANGE}"]`)
