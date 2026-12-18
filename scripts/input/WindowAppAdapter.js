@@ -1,5 +1,3 @@
-import {dispatchModifiedEvent} from "/scripts/input/FakeTouchEvent.js"
-import Vectors from "/scripts/input/Vectors.js"
 import AppTouchPointerEventsManager from "/scripts/input/AppTouchPointerEventsManager.js"
 import {getSetting, DISABLE_DRAGDROP} from "/scripts/settings/TouchSettings.js"
 
@@ -57,80 +55,7 @@ class WindowAppAdapter {
     const dragDrop = !getSetting(DISABLE_DRAGDROP)
     if (dragDrop) import("/scripts/input/DragDropTouch.js") // (touch drag and drop polyfill)
 
-    this.lastClickInfo = {target: null, time: 0, touch: false}
     this.touchManager = new AppTouchPointerEventsManager(".app, .application", {dragDrop})
-
-    this.lastPointerDownCoords = null
-
-    // A finger that moves a little on the combat tracker is a click, not a drag of its sortable list (pf2e)
-    const cancelMoveEvent = evt => {
-      const evtCoords = {
-        x: evt.clientX || evt.touches?.[0]?.clientX,
-        y: evt.clientY || evt.touches?.[0]?.clientY,
-      }
-      if (Vectors.distance(evtCoords, this.lastPointerDownCoords) < 10) {
-        evt.preventDefault()
-        evt.stopPropagation()
-        evt.stopImmediatePropagation()
-        return false
-      }
-    }
-    document.addEventListener(
-      "pointerdown",
-      evt => {
-        if (evt.target.closest(".app, .application")) {
-          this.lastPointerDownCoords = {x: evt.clientX, y: evt.clientY}
-          Array("pointermove", "touchmove", "mousemove").forEach(e => {
-            document.getElementById("combat-tracker")?.addEventListener(e, cancelMoveEvent, true)
-          })
-        }
-      },
-      true,
-    )
-    document.addEventListener(
-      "pointerup",
-      evt => {
-        if (evt.target.closest(".app, .application")) {
-          this.lastPointerDownCoords = null
-          Array("pointermove", "touchmove", "mousemove").forEach(e => {
-            document.getElementById("combat-tracker")?.removeEventListener(e, cancelMoveEvent, true)
-          })
-        }
-      },
-      true,
-    )
-    // The browser's double clicks on windows are unreliable with touch (a tap on a header can be one): after a touch click they are
-    // replaced by our own (see manageTouchDblClick)
-    document.body.addEventListener(
-      "dblclick",
-      evt => {
-        const isInApp = !!evt.target.closest(".app, .application")
-        if (evt.isTrusted && isInApp && this.lastClickInfo.touch) {
-          evt.preventDefault()
-          evt.stopImmediatePropagation()
-          evt.stopPropagation()
-          return false
-        }
-      },
-      true,
-    )
-
-    document.body.addEventListener("click", evt => {
-      if (evt.target.closest(".app, .application")) this.manageTouchDblClick(evt)
-    })
-  }
-
-  manageTouchDblClick(clickEvent) {
-    const isTouch = ["touch", "pen"].includes(clickEvent.pointerType)
-    if (isTouch && Date.now() - this.lastClickInfo.time < 500 && clickEvent.target === this.lastClickInfo.target) {
-      dispatchModifiedEvent(clickEvent, "dblclick")
-      this.lastClickInfo = {target: null, time: 0, touch: isTouch}
-    }
-    this.lastClickInfo = {
-      target: clickEvent.target,
-      time: Date.now(),
-      touch: isTouch,
-    }
   }
 
   // With touch, the items of a directory are dragged by a handle (so that the list can be scrolled)
