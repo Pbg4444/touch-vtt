@@ -1,7 +1,5 @@
-// Foundry 14 removed the MeasuredTemplate document: templates are now Scene Regions that are drawn in "Measured Template Mode"
-// (RegionLayer#templateMode), and pre-made templates are placed with RegionLayer#placeRegion. Everything that differs between
-// v13 (MeasuredTemplate, TemplateLayer) and v14 (Region, RegionLayer) is kept in this file, so the rest of the module can ask for
-// "the template layer", "the template under this point" and so on, without caring about the version.
+// What differs between v13 templates (MeasuredTemplate, TemplateLayer) and v14's, which are regions (drawn in Measured Template Mode,
+// pre-made ones placed with RegionLayer#placeRegion)
 
 export function usesRegions() {
   return game.release.generation >= 14
@@ -19,18 +17,16 @@ export function templatePlaceablePath() {
   return usesRegions() ? "foundry.canvas.placeables.Region" : "foundry.canvas.placeables.MeasuredTemplate"
 }
 
-// The name of the placeable's document, and the key of the group of tools in the scene controls
 function templateDocumentName() {
   return usesRegions() ? "Region" : "MeasuredTemplate"
 }
 
-// The hooks that tell us about the selection, change or removal of a placed template ("controlMeasuredTemplate", "controlRegion"...)
+// "controlMeasuredTemplate", "controlRegion"...
 export function templateHook(action) {
   return `${action}${templateDocumentName()}`
 }
 
-// Regions that are not templates (a teleporter, a trigger...) get the color and delete buttons too. In v13 they are on the Region layer next
-// to the template layer, in v14 they are the same regions as the templates, drawn with Measured Template Mode off.
+// Regions that are not templates (a teleporter...) get the buttons too: in v14, those of Measured Template Mode off
 export function isRegion(placeable) {
   return (placeable.document ?? placeable).documentName === "Region"
 }
@@ -39,7 +35,7 @@ export function isNormalRegion(placeable) {
   return isRegion(placeable) && !(usesRegions() && canvas.regions.templateMode)
 }
 
-// The layers that the buttons of placed templates and regions are for, and the hooks of their placeables
+// The layers that the buttons of placed templates and regions are for
 export function hudLayers() {
   return usesRegions() ? [canvas.regions] : [canvas.templates, canvas.regions]
 }
@@ -52,22 +48,18 @@ export function hudLayerPaths() {
   return usesRegions() ? [templateLayerPath()] : [templateLayerPath(), "foundry.canvas.layers.RegionLayer"]
 }
 
-// In v14 any region can be selected, a teleporter that the GM made just as well as a spell's area. The buttons for placed
-// templates only make sense for the latter, and the only thing that tells them apart is Measured Template Mode (on by default
-// for players, a toggle in the controls of the Region layer for the GM).
 export function templateModeActive() {
   return !usesRegions() || canvas.regions.templateMode
 }
 
-// The preview of a pre-made template that is being placed (a spell, an item...) as opposed to a template that is dragged out by hand: the
-// one of RegionLayer#placeRegion (its _placementContext), or a preview that something else has made: Foundry calls those "api" (a placeable
-// that is made without the id of a document, outside of its own workflows; the clone of a dragged region is one for a moment too)
+// The preview of a pre-made template that is being placed: RegionLayer#placeRegion's, or an "api" preview (made outside of Foundry's
+// workflows; the clone of a dragged region is one for a moment too)
 export function isPlacementPreview(preview) {
   if (!usesRegions()) return false
   return canvas.regions._placementContext?.preview === preview || preview._previewType === "api"
 }
 
-// The area of a region in world coordinates, as the points of its biggest polygon. (A region can be made of any number of shapes, with holes)
+// The points of a region's biggest polygon, in world coordinates
 export function regionOutline(region) {
   let best = null
   let bestSize = -1
@@ -95,8 +87,7 @@ export function regionOutline(region) {
   return result
 }
 
-// The point that a region is placed at / pointed from: the origin of its first shape if it has one (circles, cones, lines...),
-// the middle of its bounds otherwise (emanations are around a token and have no origin of their own)
+// The origin of a region's first shape, or the middle of its bounds (emanations have no origin)
 export function regionOrigin(region) {
   const shape = region.document.shapes[0]
   if (Number.isFinite(shape?.x) && Number.isFinite(shape?.y)) return {x: shape.x, y: shape.y}
@@ -104,19 +95,17 @@ export function regionOrigin(region) {
   return {x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2}
 }
 
-// Does a region's area contain this point of the canvas? (Tested at the bottom of the region, so that its elevation always fits)
+// (Tested at the bottom of the region, so that its elevation always fits)
 export function regionContainsPoint(region, point) {
   return region.document.testPoint({x: point.x, y: point.y, elevation: region.document.elevation.bottom})
 }
 
-// Does the area of a region contain this point of the canvas (in world coordinates)? Only v14 selects templates by their area: in v13
-// a template is selected through its source button
+// Only v14 selects templates by their area (v13 by their source button)
 export function templateContainsPoint(template, point) {
   return usesRegions() && regionContainsPoint(template, point)
 }
 
-// How far a point is from the edge of a rectangle: from the nearest edge if it is inside, from the rectangle if it is outside.
-// (Of several things that a tap is on, the one whose edge is nearest is the one that was meant.)
+// How far a point is from the edge of a rectangle (inside or outside)
 export function distanceToEdge(rect, point) {
   const dx = Math.max(rect.x - point.x, 0, point.x - (rect.x + rect.width))
   const dy = Math.max(rect.y - point.y, 0, point.y - (rect.y + rect.height))
@@ -133,8 +122,7 @@ export function distanceToSegment(point, ax, ay, bx, by) {
   return Math.hypot(point.x - (ax + t * dx), point.y - (ay + t * dy))
 }
 
-// How far a point is from the outline of a region: its real edge, not the edge of the rectangle around it (a circle or a cone is
-// far from the sides of that rectangle, and a tap on its edge is a tap on that region)
+// How far a point is from the real outline of a region
 export function distanceToRegionOutline(region, point) {
   let best = Infinity
   for (const {points} of region.document.polygons) {
@@ -147,7 +135,7 @@ export function distanceToRegionOutline(region, point) {
   return Number.isFinite(best) ? best : distanceToEdge(region.bounds, point)
 }
 
-// Can a template or region be turned around? Not circles and rectangles (nor shapes that look the same after any rotation: rings...)
+// Not circles, rectangles, and other shapes that look the same turned
 export function canRotateTemplate(template) {
   if (isRegion(template)) {
     return template.document.shapes.some(shape => !["rectangle", "circle"].includes(shape.type) && shape.hasRotationalSymmetry !== true)
@@ -155,24 +143,20 @@ export function canRotateTemplate(template) {
   return !["circle", "rect"].includes(template.document.t)
 }
 
-// Cones and lines start at their origin and can point anywhere, so the buttons stay close to that origin instead of the middle of the area
 export function isPointedTemplate(template) {
   if (isRegion(template)) return template.document.shapes.some(shape => ["cone", "line"].includes(shape.type))
   return ["cone", "ray"].includes(template.document.t)
 }
 
-// The color of a template, as the document holds it
 export function rawTemplateColor(document) {
   if (isRegion(document)) return document.color
   return document.fillColor || document.borderColor
 }
 
-// The update that gives a template a color
 export function templateColorUpdate(document, color) {
   return isRegion(document) ? {color} : {fillColor: color, borderColor: color}
 }
 
-// Turns a placed template by a number of degrees
 export function rotatePlacedTemplate(document, step) {
   if (isRegion(document)) {
     const shapes = document.shapes.map(shape => {

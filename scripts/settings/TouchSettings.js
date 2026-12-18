@@ -63,12 +63,11 @@ export const TEMPLATE_ROTATE_STEP = "templateRotateStep"
 export const DEBUG_MODE_SETTING = "debugMode"
 export const DEBUG_OVERLAY_SETTING = "debugOverlay"
 
-// The number settings can only go above the end of their slider if that is allowed (the GM can force that too)
+// Numbers are held to the end of their slider (unless that is allowed), and to their `lowest` or the start of their slider
 const sliderEnds = {}
-// What a number can't go below: the start of its slider, or the lowest value that the setting names (a timer of 0 is right away)
 const lowestValues = {}
 
-// What the GM has chosen for all players (see GmSettings.js). Read once, and again whenever it changes.
+// What the GM has chosen for all players (see GmSettings.js)
 let gmEntries = {}
 
 function outOfRangeAllowed() {
@@ -90,7 +89,7 @@ function isForced(settingName) {
   return gmEntries[settingName]?.force === true
 }
 
-// The client settings that the GM can set for everybody, in the order of the settings window: the main ones, then the advanced ones
+// In the order of the settings window
 function settingDefinitions() {
   return [
     {
@@ -378,7 +377,7 @@ function readOldOverride(key) {
   }
 }
 
-// Reads what the GM has chosen. Returns true if it comes from the old overrides, which still have to be taken over.
+// Returns true if what the GM has chosen comes from the old overrides, which still have to be taken over
 function loadGmEntries(definitions) {
   const stored = game.settings.get(MODULE_NAME, GM_SETTINGS)
   if (needsMigration(stored)) {
@@ -389,8 +388,7 @@ function loadGmEntries(definitions) {
   return false
 }
 
-// The 16 colors of the palettes are a setting that the GM can set and force too. They have no row in the settings window of a player (its
-// editor is a button there, see PaletteEditor) and are kept in a setting of their own, so they are a definition of the GM's panel only.
+// The palette colors are only in the GM's panel (players have an editor button, see PaletteEditor)
 const paletteDefinition = {
   key: PALETTE_COLORS,
   type: "colors",
@@ -402,7 +400,6 @@ const paletteDefinition = {
 
 export function registerTouchSettings() {
   const definitions = settingDefinitions()
-  // (the palette colors come right after the setting for the palette, as in the settings window of a player)
   const gmDefinitions = definitions
     .filter(definition => !definition.clientOnly)
     .flatMap(definition => (definition.key === TOUCH_COLOR_PALETTE ? [definition, paletteDefinition] : [definition]))
@@ -421,13 +418,11 @@ export function registerTouchSettings() {
   })
   const migrated = loadGmEntries(gmDefinitions)
   if (migrated) {
-    // The GM's client takes the old overrides over for everybody (the others use them in the meantime, the same way)
     Hooks.once("ready", () => {
       if (game.user.isGM) game.settings.set(MODULE_NAME, GM_SETTINGS, withVersion(gmEntries))
     })
   }
 
-  // Client settings. What the GM has chosen is their default, and applies to everybody if it is forced.
   for (const definition of definitions) {
     const options = {
       name: definition.name + (isForced(definition.key) ? " *" : ""),
@@ -438,13 +433,12 @@ export function registerTouchSettings() {
       default: gmEntries[definition.key] ? gmEntries[definition.key].value : definition.default,
     }
     if (definition.choices) options.choices = definition.choices
-    // No range here: Foundry would hold the saved value to it, and our slider (see wireRange) takes what the range can't
+    // (No range: Foundry would hold the value to it, see wireRange)
     if (definition.requiresReload) options.requiresReload = true
     if (definition.onChange) options.onChange = definition.onChange
     game.settings.register(MODULE_NAME, definition.key, options)
   }
 
-  // The 16 colors of the palettes, as the player has changed them (in the editor that is opened from the settings window)
   game.settings.register(MODULE_NAME, PALETTE_COLORS, {
     scope: "client",
     config: false,
@@ -454,7 +448,6 @@ export function registerTouchSettings() {
     },
   })
 
-  // The GM's panel
   game.settings.registerMenu(MODULE_NAME, "GmSettingsMenu", {
     name: "Settings for all players",
     label: "Configure",
@@ -470,17 +463,15 @@ export function registerTouchSettings() {
     if (settingsElem.querySelector("details.touch-vtt-advanced")) return // already done (a partial render)
     const inputOf = definition => settingsElem.querySelector(`[name="${MODULE_NAME}.${definition.key}"]`)
 
-    // The advanced settings go in a section of their own, at the end, that starts closed
+    // The advanced settings go in a closed section at the end
     const groups = definitions.filter(definition => definition.advanced).map(definition => inputOf(definition).closest(".form-group"))
     const advanced = createAdvancedSection("Advanced")
     groups[0].parentElement.append(advanced)
     advanced.append(...groups)
-    // The editor of the colors of the palette, right below the setting for the palette
     const paletteGroup = createPaletteGroup({forced: isForced(PALETTE_COLORS)})
     inputOf({key: TOUCH_COLOR_PALETTE}).closest(".form-group").after(paletteGroup)
     groups.push(paletteGroup)
 
-    // The number fields take what their sliders can't (see wireRange)
     const allowBox = settingsElem.querySelector(`[name="${MODULE_NAME}.${ALLOW_OUT_OF_RANGE}"]`)
     const isAllowed = () => allowBox.checked
     for (const definition of definitions) {
@@ -488,7 +479,7 @@ export function registerTouchSettings() {
     }
     recheckOnAllowChange(allowBox, settingsElem)
 
-    // Settings that are forced can't be changed: they are shown as they apply
+    // Forced settings are shown as they apply, and can't be changed
     const forcedGroups = []
     for (const definition of definitions) {
       if (!isForced(definition.key)) continue

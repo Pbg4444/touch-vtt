@@ -1,21 +1,11 @@
-/**
- * What the GM can set for all clients, kept apart from Foundry on purpose (it only works on plain data).
- *
- * The GM's choices live in one world setting: {[key]: {value, force}}. For every client setting:
- *  - without an entry, the module's own default applies;
- *  - an entry becomes the default of that setting (a client that has chosen something else keeps it);
- *  - an entry that is forced applies to everybody, whatever they chose.
- *
- * A definition describes one client setting: {key, type: "boolean" | "number" | "choice" | "colors", default, choices, range}
- * ("colors" is the 16 colors of the palettes: a list of #rrggbb)
- */
+// What the GM sets for all clients: one world setting {[key]: {value, force}}. An entry is the default of that client setting, and if
+// forced it applies to everybody. A definition: {key, type: "boolean" | "number" | "choice" | "colors", default, choices, range}
 
 export const GM_SETTINGS = "gmSettings"
 
-// The setting that lets the number settings go above the end of their slider (never below the start)
 export const ALLOW_OUT_OF_RANGE = "allowOutOfRange"
 
-// Stored along with the entries: it tells that the old per-setting overrides have been taken over (or never existed)
+// Stored with the entries: the old per-setting overrides have been taken over
 const GM_SETTINGS_VERSION = 1
 export const withVersion = entries => ({
   ...entries,
@@ -33,7 +23,7 @@ function isToggle(definition) {
   )
 }
 
-// Turns what a form or an old setting gave us into a valid value of the definition: {valid, value}
+// A form's or an old setting's value as a valid value of the definition: {valid, value}
 function coerceValue(definition, raw, allowOutOfRange = false) {
   switch (definition.type) {
     case "boolean": {
@@ -45,7 +35,6 @@ function coerceValue(definition, raw, allowOutOfRange = false) {
       if (raw === "" || raw === null || raw === undefined || typeof raw === "boolean") return {valid: false}
       const number = Number(raw)
       if (!Number.isFinite(number)) return {valid: false}
-      // The number field may go below the start of the slider, down to definition.lowest (the slider stays at its start)
       const {min = -Infinity, max = Infinity} = definition.range ?? {}
       return {
         valid: true,
@@ -117,8 +106,7 @@ export function buildRows(definitions, entries) {
   })
 }
 
-// The value of every setting in the (expanded) data of a panel: {value: {key: ...}}. What isn't valid is the default.
-// Tick boxes that are not ticked are missing from the data, or false.
+// Every setting's value from the panel's data {value: {key: ...}} (not valid: the default; an unticked box is missing or false)
 function readFormValues(definitions, data) {
   const asBoolean = raw => raw === true || raw === "true" || raw === "on"
   const allowKey = definitions.some(definition => definition.key === ALLOW_OUT_OF_RANGE)
@@ -139,7 +127,6 @@ export function parseForm(definitions, data) {
   const entries = {}
   for (const definition of definitions) {
     const force = [true, "true", "on"].includes(data?.force?.[definition.key])
-    // Nothing to remember if the GM has left the module's default alone
     if (force || JSON.stringify(values[definition.key]) !== JSON.stringify(definition.default))
       entries[definition.key] = {value: values[definition.key], force}
   }

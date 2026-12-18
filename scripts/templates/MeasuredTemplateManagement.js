@@ -39,8 +39,6 @@ class TouchMeasuredTemplateHud extends foundry.appv1.api.Application {
     data.left = this._screenPosition.left
     data.offsetX = this.calcOffsetX()
     data.showRotate = canRotateTemplate(this._currentTemplate)
-    data.showConfirm = true
-    data.showCancel = true
     return data
   }
 
@@ -56,30 +54,22 @@ class TouchMeasuredTemplateHud extends foundry.appv1.api.Application {
       }
     })
 
+    // Confirmed with a click of the mouse where the template is
     html.find(".confirm").on("pointerdown", () => {
       this._templateManager.toggleMeasuredTemplateTouchManagementListeners(false)
       this._templateManager._touchMode = false
-      // We send mousedown/mouseup events to be as close as possible to the expected behavior
-      canvas.app.view.dispatchEvent(
-        new PointerEvent("pointerdown", {
-          pointerType: "mouse",
-          isPrimary: true,
-          clientX: this._screenPosition.left,
-          clientY: this._screenPosition.top,
-          button: 0,
-          buttons: 1,
-        }),
-      )
-      canvas.app.view.dispatchEvent(
-        new PointerEvent("pointerup", {
-          pointerType: "mouse",
-          isPrimary: true,
-          clientX: this._screenPosition.left,
-          clientY: this._screenPosition.top,
-          button: 0,
-          buttons: 1,
-        }),
-      )
+      for (const type of ["pointerdown", "pointerup"]) {
+        canvas.app.view.dispatchEvent(
+          new PointerEvent(type, {
+            pointerType: "mouse",
+            isPrimary: true,
+            clientX: this._screenPosition.left,
+            clientY: this._screenPosition.top,
+            button: 0,
+            buttons: 1,
+          }),
+        )
+      }
       canvas.hud.touchMeasuredTemplate.clear()
     })
 
@@ -122,8 +112,6 @@ class TouchMeasuredTemplateHud extends foundry.appv1.api.Application {
   clear() {
     const states = this.constructor.RENDER_STATES
     if (this._state <= states.NONE) return
-    this._state = states.CLOSING
-
     this.element.hide()
     this._state = states.NONE
 
@@ -168,49 +156,33 @@ export class MeasuredTemplateManager {
     }
   }
 
+  // While a pre-made template is placed with a finger, the touches on the canvas only move it (until it is confirmed with a button).
+  // The mouse places it as usual.
   touchEventReplacer(evt) {
-    // An event gets here if the listeners have been activated; we replace them all with pointermove until the template is confirmed
-    if (evt.isTrusted || evt.touchvttTrusted) {
-      if (
-        evt instanceof TouchEvent ||
-        (evt instanceof PointerEvent && (["touch", "pen"].includes(evt.pointerType) || evt.touchvttTrusted))
-      ) {
-        this._touchMode = true
-      } else {
-        this._touchMode = false
-        return this.toggleMeasuredTemplateTouchManagementListeners(false)
-      }
+    const real = evt.isTrusted || evt.touchvttTrusted
+    if (real) {
+      this._touchMode =
+        evt instanceof TouchEvent || (evt instanceof PointerEvent && (["touch", "pen"].includes(evt.pointerType) || !!evt.touchvttTrusted))
+      if (!this._touchMode) return this.toggleMeasuredTemplateTouchManagementListeners(false)
     }
-    if (this._touchMode && (evt.isTrusted || evt.touchvttTrusted) && evt.target.tagName === "CANVAS") {
+    if (this._touchMode && real && evt.target.tagName === "CANVAS") {
       evt.preventDefault()
       evt.stopImmediatePropagation()
-      if (evt instanceof PointerEvent) {
-        dispatchModifiedEvent(evt, "pointermove", {
-          trusted: false,
-          button: -1,
-          buttons: 0,
-        })
-      }
-      return false
-    } else {
-      return true
+      if (evt instanceof PointerEvent) dispatchModifiedEvent(evt, "pointermove", {trusted: false, button: -1, buttons: 0})
     }
   }
 
   toggleMeasuredTemplateTouchManagementListeners(activate = true) {
-    // While active, handleEarlyEvent() looks at the pointer events to see if they need to be replaced
     this._listenersActive = activate
   }
 
-  // Called from window listeners that touch-vtt.js registers at module load. That's before PIXI registers its own: PIXI listens for
-  // pointerup on the window, so a listener on the document (as we had) can't stop the release of a touch from confirming the template.
+  // Called from window listeners that touch-vtt.js registers before PIXI's own (PIXI's pointerup on the window would confirm the template)
   handleEarlyEvent(evt) {
     if (!this._listenersActive) return
-    // The original touches are turned into touchVTT's own events first (CanvasTouchPointerEventsManager), and those are what we replace
+    // (The real touches become our own copies first, see CanvasTouchPointerEventsManager: those are what is replaced)
     const touchOriginal =
       evt.isTrusted && (evt instanceof TouchEvent || (evt instanceof PointerEvent && ["touch", "pen"].includes(evt.pointerType)))
-    if (touchOriginal) return
-    this.touchEventReplacer(evt)
+    if (!touchOriginal) this.touchEventReplacer(evt)
   }
 
   onTemplatePreviewCreated(template) {
@@ -222,8 +194,7 @@ export class MeasuredTemplateManager {
     }
   }
 
-  // The previews are gone (placed, cancelled, dismissed...): touch placement is over, whatever the buttons did or didn't see of it.
-  // Otherwise the touches stay replaced by pointermoves and nothing can be selected or tapped any more.
+  // The previews are gone (placed, cancelled, dismissed...): touch placement is over
   onTemplatePreviewRemoved() {
     if (templateLayer().preview.children.length > 0) return
     if (this._listenersActive || this._touchMode) {
@@ -234,11 +205,7 @@ export class MeasuredTemplateManager {
   }
 
   _checkPreview(template) {
-    const premade = this.isPremade(template)
-    if (premade) {
-      // This is a pre-made template that we want to place, so we activate our listeners
-      this.toggleMeasuredTemplateTouchManagementListeners(true)
-    }
+    if (this.isPremade(template)) this.toggleMeasuredTemplateTouchManagementListeners(true)
   }
 
   initMeasuredTemplateManagement() {
@@ -258,12 +225,9 @@ export class MeasuredTemplateManager {
       // (Not enough to be of that kind: a finger that is on the canvas right now is drawing this one by hand)
       return this._touchPointerEventsManager.touchIds.length === 0
     }
-    // Explaining the condition here for future reference:
-    // A pre-made template doesn't have an id, and has a distance already set, usually larger than half a square.
-    // A template created by dragging triggers two draws: on dragStart, it doesn't have an id and has distance half a square; on confirmation, it has an id, and has a set distance
-    // When you move an existing template, it doesn't have an id, and it has a set distance
+    // Without an id: pre-made, dragged out by hand (half a square at first), or a moved one. Pre-made is bigger than a square, or comes
+    // while no finger is on the canvas.
     const gridSize = canvas.grid.distance
-    // (If no finger is on the canvas, nobody is dragging this one out: it comes from an item or a spell, whatever its size)
     const fingerOnCanvas = this._touchPointerEventsManager.touchIds.length > 0
     return !template.id && (template.document.distance > gridSize || !fingerOnCanvas)
   }

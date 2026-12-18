@@ -1,7 +1,5 @@
-// The "Remove hover effects" setting: deletes the :hover rules of every stylesheet (after a tap the browser keeps an element hovered).
-// Foundry's rules are not all at the top of a sheet: they are in @layer/@media/@supports blocks, nested in other rules (`button { &:hover {} }`)
-// and in imported sheets (@import), so all of those are searched. A rule for several selectors keeps those that aren't about hovering.
-// Sheets that arrive later (a window opened for the first time, a module) are cleaned when they do.
+// "Remove hover effects": deletes the :hover selectors of every stylesheet, also in @layer/@media blocks, nested rules and @import, and of
+// the sheets that come later
 
 const cleaned = new WeakSet()
 let observer = null

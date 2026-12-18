@@ -1,22 +1,19 @@
 import {getSetting, CORE_FUNCTIONALITY, UI_SCALE_SETTING, ZOOM_BUTTONS, UI_ALWAYS_FOCUSED} from "/scripts/settings/TouchSettings.js"
 
-// The stylesheet sizes the buttons next to templates and drawings for 56px, and the buttons are made 36px (the size of Foundry's own
-// HUD buttons) at the start
+// The stylesheet sizes the buttons next to templates and drawings for 56px; at scale 1 they are 36px, like Foundry's HUD buttons
 const BUTTON_STYLESHEET_SIZE = 56
 const BUTTON_SIZE = 36
 
-// How many times as big the on-screen UI is: the stylesheet multiplies the sizes of TouchVTT's UI by it and zooms Foundry's interface
 export function uiScale() {
   return getSetting(UI_SCALE_SETTING)
 }
 
-// How many times as big the settings window of drawings is, compared to the stylesheet (it doesn't follow the zoom)
+// Of the drawing settings window, compared to the stylesheet
 function panelScale() {
   return (uiScale() * BUTTON_SIZE) / BUTTON_STYLESHEET_SIZE
 }
 
-// How many times as big the buttons next to templates and drawings are, compared to the stylesheet. Like the token HUD, they can follow the
-// zoom of the canvas
+// Of the buttons next to templates and drawings, compared to the stylesheet (they can follow the zoom)
 export function templateButtonScale() {
   return panelScale() * (getSetting(ZOOM_BUTTONS) && canvas.ready ? canvas.stage.scale.x : 1)
 }
@@ -30,12 +27,10 @@ function setVariable(name, value) {
   }
 }
 
-// Called as the buttons are placed (the zoom may have changed)
 export function applyButtonScale() {
   setVariable("--touchvtt-template-scale", getSetting(CORE_FUNCTIONALITY) ? templateButtonScale() : 1)
 }
 
-// With the module off in this client nothing is scaled
 export function applyUiScale() {
   const on = getSetting(CORE_FUNCTIONALITY)
   const scale = on ? uiScale() : 1

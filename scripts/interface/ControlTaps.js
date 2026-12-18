@@ -1,9 +1,6 @@
-// A tap on a button of the scene controls leaves it hovered in the browser until something else is tapped: the browser makes up mouse
-// events for the tap, and the hover that they give the button stays where the finger was (no script or stylesheet can take it back).
-// So a finger on these buttons is held back from the browser: touchstart's default is prevented, and with it those mouse events and the
-// click. The button shows that it is pressed while the finger is on it (touchvtt-pressed), and is clicked when the finger lifts over it.
-// The pointer events still come, so whatever listens to them (the lighting of the controls, the lock of the interface while a finger is
-// on the canvas) works as before. A mouse or a pen has its click as usual.
+// The mouse events that the browser makes up for a tap leave the button hovered. So on the scene controls touchstart's default is
+// prevented (no mouse events, no click): the button looks pressed while the finger is on it, and is clicked when it lifts over it.
+// The pointer events still come.
 
 const BUTTONS = "#scene-controls button.ui-control"
 const PRESSED = "touchvtt-pressed"
@@ -19,7 +16,7 @@ export function installControlTaps() {
   document.addEventListener(
     "touchstart",
     event => {
-      // (Only a lone finger: with another one on the screen the interface may be locked, and the browser's own click is blocked then)
+      // (A lone finger only: with another one the interface may be locked)
       const button = event.target.closest?.(BUTTONS)
       if (!button || event.touches.length > 1 || !event.cancelable) return
       event.preventDefault()

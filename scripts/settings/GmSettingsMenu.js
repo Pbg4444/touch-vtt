@@ -3,14 +3,12 @@ import {GM_SETTINGS, ALLOW_OUT_OF_RANGE, buildRows, parseForm, withVersion} from
 
 const template = name => `modules/${MODULE_NAME}/templates/${name}`
 
-// The rows of a panel are partials of its templates
 async function loadRows(names) {
   await foundry.applications.handlebars.loadTemplates(names.map(template))
 }
 
-// A slider with a number field that takes what the slider can't: values beyond its end if isAllowed() says so (otherwise they are
-// held to the end as soon as they are typed), and values below its start, down to data-lowest. The slider stays at its end or
-// start. (Foundry's own range picker would pull such values back into the range.)
+// A slider with a number field that takes what the slider can't: beyond its end if isAllowed(), below its start down to data-lowest.
+// (Foundry's range picker would pull them back into the range.)
 export function wireRange(wrapper, isAllowed = () => false) {
   const slider = wrapper.querySelector('input[type="range"]')
   const number = wrapper.querySelector('input[type="number"]')
@@ -31,7 +29,7 @@ export function wireRange(wrapper, isAllowed = () => false) {
   limit()
 }
 
-// The same in place of Foundry's number field (or slider) of a setting in the settings window
+// The same in place of a setting's field in the settings window
 export function replaceRangePicker(picker, definition, isAllowed) {
   const {min, max, step} = definition.range
   const wrapper = document.createElement("div")
@@ -56,14 +54,12 @@ export function replaceRangePicker(picker, definition, isAllowed) {
   return wrapper
 }
 
-// When values beyond the sliders stop being allowed, the ones that are beyond them are held to the end right away
 export function recheckOnAllowChange(checkbox, root) {
   checkbox.addEventListener("change", () => {
     root.querySelectorAll('.touch-vtt-range input[type="number"]').forEach(number => number.dispatchEvent(new Event("input")))
   })
 }
 
-// What is only for those who go looking for it: a section that starts closed
 export function createAdvancedSection(title) {
   const details = document.createElement("details")
   details.className = "touch-vtt-advanced"
@@ -73,7 +69,7 @@ export function createAdvancedSection(title) {
   return details
 }
 
-// The defaults are read at startup, so a change of them needs a reload
+// (The defaults are read at startup)
 async function askToReload(everyone) {
   const title = game.i18n.localize("SETTINGS.ReloadPromptTitle")
   const content = `<p>${game.i18n.localize("SETTINGS.ReloadPromptBody")}</p>`
@@ -86,14 +82,8 @@ async function askToReload(everyone) {
   foundry.utils.debouncedReload()
 }
 
-/**
- * A panel with rows of settings.
- *  - id, title, width
- *  - rowsTemplates: the partials with the rows, partTemplate: the template that includes them
- *  - getRows(): the rows to show
- *  - save(data): what to do with the (expanded) data of the form
- *  - enhance(element): what to do with the panel once it is shown
- */
+// A panel with rows of settings: rowsTemplates are the partials that partTemplate includes, save(data) gets the expanded form data,
+// enhance(element) is called when it is shown
 function makePanel({id, title, width, rowsTemplates, partTemplate, getRows, save, enhance}) {
   const {ApplicationV2, HandlebarsApplicationMixin} = foundry.applications.api
   return class SettingsPanel extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -136,9 +126,6 @@ function makePanel({id, title, width, rowsTemplates, partTemplate, getRows, save
   }
 }
 
-/**
- * The panel where the GM sets the defaults of the client settings, and forces them.
- */
 export function createGmSettingsMenu(definitions, getEntries) {
   return makePanel({
     id: `${MODULE_NAME}-gm-settings`,
@@ -161,7 +148,7 @@ export function createGmSettingsMenu(definitions, getEntries) {
       const allowBox = element.querySelector(`[name="value.${ALLOW_OUT_OF_RANGE}"]`)
       element.querySelectorAll(".touch-vtt-range").forEach(wrapper => wireRange(wrapper, () => allowBox.checked))
       recheckOnAllowChange(allowBox, element)
-      // The 16 colors of the palettes: the editor works on what the panel holds, and the panel keeps it until it is saved
+      // The palette editor works on the panel's field, kept until it is saved
       element.querySelectorAll(".touch-vtt-palette-gm").forEach(button => {
         const field = button.closest(".value").querySelector('input[type="hidden"]')
         button.addEventListener("click", () => {
@@ -178,11 +165,8 @@ export function createGmSettingsMenu(definitions, getEntries) {
   })
 }
 
-/**
- * The advanced section follows the search of the settings window: it is hidden when the search has hidden everything in it, and
- * open while the search has found something in it (it goes back to how it was when the search is cleared). The note about forced
- * settings is hidden during a search, unless a forced setting is among the results.
- */
+// The advanced section follows the search of the settings window: hidden when nothing in it is found, open while something is. The note
+// about forced settings is hidden unless a forced setting is found.
 export function followSearch(root, details, groups, note, forcedGroups = []) {
   const search = root.querySelector('input[type="search"]')
   const hidden = group => getComputedStyle(group).display === "none"
