@@ -19,7 +19,7 @@ import {debugLog} from "/scripts/interface/Debug.js"
 import {usesRegions, regionContainsPoint} from "/scripts/templates/Templates.js"
 import {startSensitivity, movementGain, amplifyPoint, amplifyScale} from "/scripts/input/Sensitivity.js"
 import {toolAllowsSelecting} from "/scripts/placeables/SelectionRules.js"
-import {addDragWaypoint, isTokenDrag} from "/scripts/canvas/Waypoints.js"
+import {tapWaypoint, isTokenDrag} from "/scripts/canvas/Waypoints.js"
 
 // Is a point of the canvas on a placeable, for hovering it? A v13 template only through its source button, a v14 region through its
 // area (not its bounding box). What the tool that is on can't press isn't hovered either.
@@ -348,10 +348,12 @@ class CanvasTouchPointerEventsManager extends TouchPointerEventsManager {
     if (evt.type === "pointermove") return
     if (ignored) {
       evt.preventDefault()
-      // A quick tap of another finger while a token is dragged adds a waypoint where the token is
+      // A quick tap of another finger while a token is dragged adds a waypoint where the token is, a double tap takes one away
       const down = this._ignoredDowns.get(evt.pointerId)
       const tap = down && evt.timeStamp - down.time < 500 && Math.hypot(evt.clientX - down.x, evt.clientY - down.y) < 15
-      if (evt.type === "pointerup" && tap && this._touchDragActive && getSetting(WAYPOINT_TAP)) addDragWaypoint(this._touchDragOwner)
+      if (evt.type === "pointerup" && tap && this._touchDragActive && getSetting(WAYPOINT_TAP)) {
+        tapWaypoint(this._touchDragOwner, evt.clientX, evt.clientY, evt.timeStamp)
+      }
     }
     this._ignoredDowns.delete(evt.pointerId)
     this._ignoredPointers.delete(evt.pointerId)
