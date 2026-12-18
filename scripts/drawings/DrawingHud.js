@@ -481,9 +481,9 @@ export async function openPanelWindow({id, title, panel, anchor, onClosed}) {
  */
 let defaultsWindow = null
 
-// Its button is only there with the drawings: on another layer the window goes too
-Hooks.on("activateCanvasLayer", layer => {
-  if (layer !== canvas.drawings) defaultsWindow?.close()
+// Its button is only there with the drawings: when the controls are shown without it, the window goes too
+Hooks.on("renderSceneControls", () => {
+  if (!document.querySelector('#scene-controls [data-tool="touchDrawingDefaults"]')) defaultsWindow?.close()
 })
 
 export async function openDrawingDefaults() {
