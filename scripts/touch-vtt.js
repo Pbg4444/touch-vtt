@@ -1,5 +1,3 @@
-import {MODULE_DISPLAY_NAME} from "/scripts/ModuleConstants.js"
-
 import {wrapMethod} from "/scripts/foundry/LibWrapper.js"
 
 import CanvasTouchPointerEventsManager from "/scripts/input/CanvasTouchPointerEventsManager.js"

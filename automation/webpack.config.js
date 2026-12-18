@@ -14,6 +14,7 @@ const root = path.resolve(__dirname, "..")
 const {RawSource} = webpack.sources
 
 const version = moduleVersion()
+const manifest = JSON.parse(fs.readFileSync(path.join(root, "module.json"), "utf8"))
 
 // Puts the files of the module that are not built next to the built ones
 class ModuleFilesPlugin {
@@ -47,8 +48,12 @@ module.exports = () => {
     },
     plugins: [
       new MiniCssExtractPlugin({filename: "styles/touch-vtt.css"}),
-      // Shown in the debug overlay, so a build can be told from another
-      new webpack.DefinePlugin({BUILD_VERSION: JSON.stringify(version)}),
+      // What the scripts know of module.json. (The version is shown in the debug overlay, so a build can be told from another)
+      new webpack.DefinePlugin({
+        MODULE_NAME: JSON.stringify(manifest.id),
+        MODULE_DISPLAY_NAME: JSON.stringify(manifest.title),
+        BUILD_VERSION: JSON.stringify(version),
+      }),
       new ModuleFilesPlugin(),
     ],
     module: {

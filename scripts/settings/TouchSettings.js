@@ -1,4 +1,3 @@
-import {MODULE_NAME} from "/scripts/ModuleConstants.js"
 import {applyUiScale} from "/scripts/interface/UiScale.js"
 import {
   GM_SETTINGS,

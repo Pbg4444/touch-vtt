@@ -1,7 +1,9 @@
 // Foundry's and the browser's globals that the module uses (it is a browser script and Foundry hands it these)
 const globals = Object.fromEntries(
   [
-    "game", "canvas", "ui", "CONFIG", "CONST", "foundry", "Hooks", "PIXI", "$", "jQuery", "libWrapper", "BUILD_VERSION",
+    "game", "canvas", "ui", "CONFIG", "CONST", "foundry", "Hooks", "PIXI", "$", "jQuery", "libWrapper",
+    // Put in by the build, from module.json (see automation/webpack.config.js)
+    "MODULE_NAME", "MODULE_DISPLAY_NAME", "BUILD_VERSION",
     "window", "document", "navigator", "console", "localStorage", "performance", "requestAnimationFrame", "cancelAnimationFrame",
     "setTimeout", "clearTimeout", "setInterval", "clearInterval", "queueMicrotask", "globalThis", "CSS", "getComputedStyle", "CSSStyleRule", "CSSMediaRule",
     "Event", "KeyboardEvent", "MouseEvent", "PointerEvent", "WheelEvent", "TouchEvent", "Touch", "CustomEvent", "DragEvent", "DataTransfer",

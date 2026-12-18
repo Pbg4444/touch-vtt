@@ -1,4 +1,3 @@
-import {MODULE_NAME} from "/scripts/ModuleConstants.js"
 import {getSetting} from "/scripts/settings/TouchSettings.js"
 
 // The settings: the colors themselves are kept in a hidden one that the editor in the settings window changes
