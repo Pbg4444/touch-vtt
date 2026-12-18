@@ -1,5 +1,4 @@
 import {openPaletteEditor} from "/scripts/settings/PaletteEditor.js"
-import {MODULE_NAME, MODULE_DISPLAY_NAME} from "/scripts/ModuleConstants.js"
 import {GM_SETTINGS, ALLOW_OUT_OF_RANGE, buildRows, parseForm, withVersion} from "/scripts/settings/GmSettings.js"
 
 const template = name => `modules/${MODULE_NAME}/templates/${name}`

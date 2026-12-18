@@ -1,4 +1,3 @@
-import {MODULE_DISPLAY_NAME, BUILD_TAG} from "/scripts/ModuleConstants.js"
 import {getSetting, CORE_FUNCTIONALITY, DEBUG_MODE_SETTING, DEBUG_OVERLAY_SETTING} from "/scripts/settings/TouchSettings.js"
 
 // With "Enable Debug Mode" on, the debug messages are also shown in a small overlay at the bottom of the screen (unless that
@@ -31,7 +30,7 @@ function render() {
   } catch (e) {
     status = "(status failed: " + e.message + ")"
   }
-  box.textContent = MODULE_DISPLAY_NAME + " " + BUILD_TAG + (status ? "\n" + status : "") + "\n" + lines.join("\n")
+  box.textContent = MODULE_DISPLAY_NAME + " " + BUILD_VERSION + (status ? "\n" + status : "") + "\n" + lines.join("\n")
 }
 
 export function setDebugStatusProvider(fn) {

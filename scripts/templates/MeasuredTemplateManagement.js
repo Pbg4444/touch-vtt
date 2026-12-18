@@ -1,4 +1,3 @@
-import {MODULE_NAME} from "/scripts/ModuleConstants.js"
 import FoundryCanvas from "/scripts/foundry/Canvas.js"
 import {injectMethodCondition, wrapMethod} from "/scripts/foundry/LibWrapper.js"
 import {dispatchModifiedEvent} from "/scripts/input/FakeTouchEvent.js"
