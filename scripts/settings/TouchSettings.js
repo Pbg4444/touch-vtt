@@ -193,8 +193,8 @@ function settingDefinitions() {
       type: "boolean",
       default: false,
       name: "Undo button",
-      hint: "A button at the bottom of the scene controls that does what Ctrl+Z does",
-      onChange: () => ui.controls.render({reset: true}),
+      hint: "A button below the layers of the scene controls that does what Ctrl+Z does",
+      onChange: () => ui.controls.render(), // (UtilityControls puts the buttons in)
     },
     {
       key: HIDE_SMALL_SCREEN_WARNING,

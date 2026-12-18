@@ -24,7 +24,7 @@ Compatible with Foundry 13 and 14. Version 12 and older are not officially suppo
 
 ### Interface
 - Move windows, scroll their content with two fingers,, and drag and drop with touch.
-- A play/pause button for the GM, and an undo button (Ctrl+Z), at the bottom of the scene controls.
+- A play/pause button for the GM, and an undo button (Ctrl+Z), below the layers of the scene controls.
 - Foundry's small screen warning can be hidden, and the interface can be scaled for a big screen (experimental).
 
 ## Settings

@@ -30,7 +30,7 @@ import {installHoverRemoval} from "/scripts/interface/RemoveHover.js"
 import {installUiProximityFocus} from "/scripts/interface/UiProximityFocus.js"
 import {installDrawingToolsControls} from "/scripts/drawings/DrawingTools.js"
 import DrawingHud from "/scripts/drawings/DrawingHud.js"
-import {installUtilityControls} from "/scripts/interface/UtilityControls.js"
+import "/scripts/interface/UtilityControls.js"
 
 // Firefox has no TouchEvent on a device without a touch screen, and the module checks `instanceof TouchEvent`
 if (!window.TouchEvent) {
@@ -90,7 +90,6 @@ Hooks.on("getSceneControlButtons", controls => {
   if (getSetting(CORE_FUNCTIONALITY)) {
     installDrawingToolsControls(controls)
     installSnapToGrid(controls)
-    installUtilityControls(controls)
   }
 })
 
