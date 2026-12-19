@@ -15,6 +15,7 @@ Compatible with Foundry 13 and 14.
 - Drag tokens with your finger. Snap to grid can be toggled in the token controls.
 - Tap a token you don't own to target it (one or several).
 - The token HUD gets arrow buttons to rotate the token and a delete button.
+- Optionally, while you drag a token, tap with another finger to add a waypoint where the token is, and double tap to remove the last one.
 
 ### Templates, regions and drawings
 - Draw and place templates and regions as on a PC, and move and resize placed ones.
