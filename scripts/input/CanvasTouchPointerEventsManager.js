@@ -6,7 +6,6 @@ import {
   ZOOM_THRESHOLD_SETTING,
   PAN_THRESHOLD_SETTING,
   GESTURE_MODE_SETTING,
-  DRAG_PROTECT_DISTANCE,
   GESTURE_MODE_SPLIT,
   GESTURE_MODE_OFF,
   TEMPLATE_BUTTONS,
@@ -39,6 +38,8 @@ function isOverPlaceable(placeable, point) {
 }
 
 const GESTURE_STATUSES = {NONE: 0, WAITING: 1, ACTIVE: 2}
+// px a finger drags on the canvas until it is a deliberate drag that ignores the other fingers (not the start of a pinch or a pan)
+const DRAG_PROTECT_DISTANCE = 100
 
 // Tracks the fingers on the canvas: pan/zoom, the fingers that Foundry must not see, and the events that it needs in addition
 class CanvasTouchPointerEventsManager extends TouchPointerEventsManager {
@@ -226,7 +227,7 @@ class CanvasTouchPointerEventsManager extends TouchPointerEventsManager {
   // True if the only finger on the screen has travelled far enough to be a deliberate one-finger drag
   hasPrimaryTouchMovedFar() {
     const touch = this.touches[this.touchIds[0]]
-    return !!touch && touch.maxDisplacement >= getSetting(DRAG_PROTECT_DISTANCE)
+    return !!touch && touch.maxDisplacement >= DRAG_PROTECT_DISTANCE
   }
 
   // A new finger is ignored while a touch drag is running that has gone far enough to be deliberate (otherwise it is a pinch or a pan).

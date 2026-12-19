@@ -1,14 +1,8 @@
 import {applyUiScale} from "/scripts/interface/UiScale.js"
-import {GM_SETTINGS, ALLOW_OUT_OF_RANGE, sanitizeEntries} from "/scripts/settings/GmSettings.js"
+import {GM_SETTINGS, sanitizeEntries} from "/scripts/settings/GmSettings.js"
 import {PALETTE_COLORS, DEFAULT_PALETTE} from "/scripts/settings/PaletteColors.js"
 import {createPaletteGroup} from "/scripts/settings/PaletteEditor.js"
-import {
-  createGmSettingsMenu,
-  replaceRangePicker,
-  recheckOnAllowChange,
-  createAdvancedSection,
-  followSearch,
-} from "/scripts/settings/GmSettingsMenu.js"
+import {createGmSettingsMenu, replaceRangePicker, createAdvancedSection, followSearch} from "/scripts/settings/GmSettingsMenu.js"
 
 export const CORE_FUNCTIONALITY = "core"
 
@@ -37,7 +31,6 @@ export const UI_ALWAYS_FOCUSED = "uiAlwaysFocused"
 export const ZOOM_BUTTONS = "zoomButtons"
 
 export const UNDO_BUTTON = "undoButton"
-export const HIDE_SMALL_SCREEN_WARNING = "hideSmallScreenWarning"
 export const UI_SCALE_SETTING = "uiScale"
 
 export const REMOVE_HOVER_EFFECTS = "removeHover"
@@ -50,32 +43,23 @@ export const CANVAS_RIGHT_CLICK_TIMEOUT = "canvasRightClickTimeout"
 export const CANVAS_PING = "canvasPing"
 export const CANVAS_LONG_PRESS_TIMEOUT = "canvasLongPressTimeout"
 export const DOUBLE_TAP_DISTANCE = "doubleTapDistance"
-export const DOUBLE_TAP_MS = 500 // (not a setting: the most two taps of a double tap may be apart, as with double clicks in browsers)
-export const DRAG_PROTECT_DISTANCE = "dragProtectDistance"
+export const DOUBLE_TAP_TIME = "doubleTapTime"
 export const SELECT_WITH_ANY_TOOL = "selectWithAnyTool"
 export const TEMPLATE_ROTATE_STEP = "templateRotateStep"
 export const DEBUG_MODE_SETTING = "debugMode"
 
-// Numbers are held to the end of their slider (unless that is allowed), and to their `lowest` or the start of their slider
+// Numbers are held to the end of their slider, and to their `lowest` or the start of their slider
 const sliderEnds = {}
 const lowestValues = {}
 
 // What the GM has chosen for all players (see GmSettings.js)
 let gmEntries = {}
 
-function outOfRangeAllowed() {
-  const entry = gmEntries[ALLOW_OUT_OF_RANGE]
-  return (entry?.force ? entry.value : game.settings.get(MODULE_NAME, ALLOW_OUT_OF_RANGE)) === true
-}
-
 export function getSetting(settingName) {
   const entry = gmEntries[settingName]
   const value = entry?.force ? entry.value : game.settings.get(MODULE_NAME, settingName)
-  const end = sliderEnds[settingName]
-  if (end !== undefined && value > end && !outOfRangeAllowed()) return end
-  const lowest = lowestValues[settingName]
-  if (lowest !== undefined && value < lowest) return lowest
-  return value
+  if (!(settingName in sliderEnds)) return value
+  return Math.min(Math.max(value, lowestValues[settingName]), sliderEnds[settingName])
 }
 
 function isForced(settingName) {
@@ -196,13 +180,6 @@ function settingDefinitions() {
       onChange: () => ui.controls.render(), // (UtilityControls puts the buttons in)
     },
     {
-      key: HIDE_SMALL_SCREEN_WARNING,
-      type: "boolean",
-      default: true,
-      name: "Hide the small screen warning",
-      hint: "Hides Foundry's warning that the window is too small",
-    },
-    {
       key: UI_SCALE_SETTING,
       type: "number",
       default: 1,
@@ -248,14 +225,6 @@ function settingDefinitions() {
       advanced: true,
       name: "Select canvas objects in drawing modes",
       hint: "A tap selects drawings, templates and regions while a drawing tool is active, not only in the select mode (Foundry only does that in the select mode)",
-    },
-    {
-      key: ALLOW_OUT_OF_RANGE,
-      type: "boolean",
-      default: false,
-      advanced: true,
-      name: "Allow values beyond the sliders",
-      hint: "Number fields may go above the end of their slider (never below its start)",
     },
     {
       key: DISABLE_DRAGDROP,
@@ -321,13 +290,13 @@ function settingDefinitions() {
       hint: "How far apart the two taps of a double tap can be",
     },
     {
-      key: DRAG_PROTECT_DISTANCE,
+      key: DOUBLE_TAP_TIME,
       type: "number",
-      default: 100,
-      range: {min: 10, max: 500, step: 10},
+      default: 500,
+      range: {min: 200, max: 1000, step: 50},
       advanced: true,
-      name: "Drag protection distance (px)",
-      hint: "A finger that has dragged this far on the canvas ignores the other fingers",
+      name: "Double tap time (ms)",
+      hint: "How soon after the first tap the second one has to come. In Foundry 14 a tap on a token on another level also waits this long before the view switches to that level",
     },
     {
       key: DEBUG_MODE_SETTING,
@@ -423,12 +392,9 @@ export function registerTouchSettings() {
     inputOf({key: DEBUG_MODE_SETTING}).closest(".form-group").before(paletteGroup)
     groups.push(paletteGroup)
 
-    const allowBox = settingsElem.querySelector(`[name="${MODULE_NAME}.${ALLOW_OUT_OF_RANGE}"]`)
-    const isAllowed = () => allowBox.checked
     for (const definition of definitions) {
-      if (definition.type === "number") replaceRangePicker(inputOf(definition), definition, isAllowed)
+      if (definition.type === "number") replaceRangePicker(inputOf(definition), definition)
     }
-    recheckOnAllowChange(allowBox, settingsElem)
 
     // Forced settings are shown as they apply, and can't be changed
     const forcedGroups = []
