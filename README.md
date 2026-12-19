@@ -24,17 +24,17 @@ Compatible with Foundry 13 and 14.
 - Buttons next to the selected drawings: delete and a touch friendly version of the Foundry 14 drawing settings (line, fill, text). It also replaces the default drawing settings.
 - Tap the same spot again to get to the next overlapping template, region or drawing.
 - Optionally, a tap selects drawings, templates and regions while a drawing tool is on, without switching to the select tool.
-- Colors come from a palette of 16 frequent colors, which you can edit.
+- Colors come from a palette of 16 frequent colors, which you can edit, instead of the browser's color picker.
 
 ### Interface
-- Move windows, scroll them and the sidebar with one finger, and double tap them as you would double click. Drag and drop by touch can be turned on in the advanced settings.
+- Move windows, scroll them and the sidebar with one finger (a flick glides on, and it works in Firefox too, which doesn't scroll them by touch on its own), and double tap them as you would double click. Drag and drop by touch can be turned on in the advanced settings.
 - Foundry's faded interface lights up where you touch it and fades back after a few seconds or when you tap elsewhere. It can also stay lit.
 - A play/pause button for the GM, and an undo button (Ctrl+Z), below the layers of the scene controls.
 - Hover effects that stay on after a tap can be turned off, Foundry's small screen warning is hidden, and the interface can be scaled for a big screen (experimental).
 
 ## Settings
 
-All features can be adjusted in the module settings. The ones that rarely need changing (timings and distances of the touch handling, debugging) are in the Advanced section at the end. As a GM you can set the defaults of the settings for players and force the ones nobody should change.
+All features can be adjusted in the module settings. The ones that rarely need changing (timings and distances of the touch handling, debugging) are in the Advanced section at the end. As a GM you can set the defaults of the settings for players and force the ones nobody should change, in one panel (Application V2).
 
 ## Installation
 
