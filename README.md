@@ -18,7 +18,7 @@ Compatible with Foundry 13 and 14.
 - Optionally, while you drag a token, tap with another finger to add a waypoint where the token is, and double tap to remove the last one.
 
 ### Templates, regions and drawings
-- Draw and place templates and regions as on a PC, and move and resize placed ones.
+- Draw and place templates and regions as on a PC, and move placed ones.
 - Buttons next to the selected template or region: rotate, color, delete. Confirm, rotate and cancel buttons while one is being placed.
 - Buttons next to the selected drawings: delete and a touch friendly version of the Foundry 14 drawing settings (line, fill, text). It also replaces the default drawing settings.
 - Colors come from a palette of 16 frequent colors, which you can edit.
