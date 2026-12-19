@@ -1,5 +1,5 @@
 import {openPaletteEditor} from "/scripts/settings/PaletteEditor.js"
-import {GM_SETTINGS, ALLOW_OUT_OF_RANGE, buildRows, parseForm} from "/scripts/settings/GmSettings.js"
+import {GM_SETTINGS, buildRows, parseForm} from "/scripts/settings/GmSettings.js"
 
 const template = name => `modules/${MODULE_NAME}/templates/${name}`
 
@@ -7,13 +7,13 @@ async function loadRows(names) {
   await foundry.applications.handlebars.loadTemplates(names.map(template))
 }
 
-// A slider with a number field that takes what the slider can't: beyond its end if isAllowed(), below its start down to data-lowest.
-// (Foundry's range picker would pull them back into the range.)
-export function wireRange(wrapper, isAllowed = () => false) {
+// A slider with a number field that also takes what the slider can't: below its start down to data-lowest (0 for "right away").
+// (Foundry's range picker would pull it back into the range.)
+export function wireRange(wrapper) {
   const slider = wrapper.querySelector('input[type="range"]')
   const number = wrapper.querySelector('input[type="number"]')
   const limit = () => {
-    if (number.value !== "" && Number(number.value) > Number(slider.max) && !isAllowed()) number.value = slider.max
+    if (number.value !== "" && Number(number.value) > Number(slider.max)) number.value = slider.max
     slider.value = number.value
   }
   slider.addEventListener("input", () => {
@@ -30,7 +30,7 @@ export function wireRange(wrapper, isAllowed = () => false) {
 }
 
 // The same in place of a setting's field in the settings window
-export function replaceRangePicker(picker, definition, isAllowed) {
+export function replaceRangePicker(picker, definition) {
   const {min, max, step} = definition.range
   const wrapper = document.createElement("div")
   wrapper.className = "touch-vtt-range"
@@ -50,14 +50,8 @@ export function replaceRangePicker(picker, definition, isAllowed) {
   slider.disabled = picker.disabled === true
   wrapper.append(slider, number)
   picker.replaceWith(wrapper)
-  wireRange(wrapper, isAllowed)
+  wireRange(wrapper)
   return wrapper
-}
-
-export function recheckOnAllowChange(checkbox, root) {
-  checkbox.addEventListener("change", () => {
-    root.querySelectorAll('.touch-vtt-range input[type="number"]').forEach(number => number.dispatchEvent(new Event("input")))
-  })
 }
 
 export function createAdvancedSection(title) {
@@ -145,9 +139,7 @@ export function createGmSettingsMenu(definitions, getEntries) {
       await askToReload(true)
     },
     enhance: element => {
-      const allowBox = element.querySelector(`[name="value.${ALLOW_OUT_OF_RANGE}"]`)
-      element.querySelectorAll(".touch-vtt-range").forEach(wrapper => wireRange(wrapper, () => allowBox.checked))
-      recheckOnAllowChange(allowBox, element)
+      element.querySelectorAll(".touch-vtt-range").forEach(wrapper => wireRange(wrapper))
       // The palette editor works on the panel's field, kept until it is saved
       element.querySelectorAll(".touch-vtt-palette-gm").forEach(button => {
         const field = button.closest(".value").querySelector('input[type="hidden"]')

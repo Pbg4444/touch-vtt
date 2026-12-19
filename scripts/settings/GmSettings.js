@@ -3,8 +3,6 @@
 
 export const GM_SETTINGS = "gmSettings"
 
-export const ALLOW_OUT_OF_RANGE = "allowOutOfRange"
-
 // A choice that is only on or off is shown as a tick box
 function isToggle(definition) {
   return (
@@ -16,7 +14,7 @@ function isToggle(definition) {
 }
 
 // A form's or a stored value as a valid value of the definition: {valid, value}
-function coerceValue(definition, raw, allowOutOfRange = false) {
+function coerceValue(definition, raw) {
   switch (definition.type) {
     case "boolean": {
       if (raw === true || raw === "true" || raw === "on") return {valid: true, value: true}
@@ -28,10 +26,7 @@ function coerceValue(definition, raw, allowOutOfRange = false) {
       const number = Number(raw)
       if (!Number.isFinite(number)) return {valid: false}
       const {min = -Infinity, max = Infinity} = definition.range ?? {}
-      return {
-        valid: true,
-        value: Math.min(Math.max(number, definition.lowest ?? min), allowOutOfRange ? Infinity : max),
-      }
+      return {valid: true, value: Math.min(Math.max(number, definition.lowest ?? min), max)}
     }
     case "colors": {
       let colors = raw
@@ -57,11 +52,10 @@ function coerceValue(definition, raw, allowOutOfRange = false) {
 export function sanitizeEntries(definitions, raw) {
   const entries = {}
   if (!raw || typeof raw !== "object") return entries
-  const allow = raw[ALLOW_OUT_OF_RANGE]?.value === true
   for (const definition of definitions) {
     const entry = raw[definition.key]
     if (!entry || typeof entry !== "object") continue
-    const {valid, value} = coerceValue(definition, entry.value, allow)
+    const {valid, value} = coerceValue(definition, entry.value)
     if (valid) entries[definition.key] = {value, force: entry.force === true}
   }
   return entries
@@ -101,13 +95,11 @@ export function buildRows(definitions, entries) {
 // Every setting's value from the panel's data {value: {key: ...}} (not valid: the default; an unticked box is missing or false)
 function readFormValues(definitions, data) {
   const asBoolean = raw => raw === true || raw === "true" || raw === "on"
-  const allowKey = definitions.some(definition => definition.key === ALLOW_OUT_OF_RANGE)
-  const allow = allowKey && asBoolean(data?.value?.[ALLOW_OUT_OF_RANGE])
   const values = {}
   for (const definition of definitions) {
     let raw = data?.value?.[definition.key]
     if (definition.type === "boolean" || isToggle(definition)) raw = asBoolean(raw)
-    const {valid, value} = coerceValue(definition, raw, allow)
+    const {valid, value} = coerceValue(definition, raw)
     values[definition.key] = valid ? value : definition.default
   }
   return values

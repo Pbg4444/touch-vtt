@@ -1,5 +1,5 @@
 import {debugLog} from "/scripts/interface/Debug.js"
-import {getSetting, DOUBLE_TAP_DISTANCE, DOUBLE_TAP_MS, WAYPOINT_TAP} from "/scripts/settings/TouchSettings.js"
+import {getSetting, DOUBLE_TAP_DISTANCE, DOUBLE_TAP_TIME, WAYPOINT_TAP} from "/scripts/settings/TouchSettings.js"
 
 // "Tap to add waypoints": while a finger drags a token, a tap of another finger adds a waypoint where the token is and a double tap
 // removes the last one, as Ctrl+click and right click do with a mouse. (CanvasTouchPointerEventsManager keeps those fingers from
@@ -23,7 +23,7 @@ export function tapWaypoint(owner, tap) {
   if (!drag) return
   const double =
     lastTap?.owner === owner &&
-    tap.time - lastTap.time < DOUBLE_TAP_MS &&
+    tap.time - lastTap.time < getSetting(DOUBLE_TAP_TIME) &&
     Math.hypot(tap.x - lastTap.x, tap.y - lastTap.y) <= getSetting(DOUBLE_TAP_DISTANCE)
   if (double) {
     // (The first tap of the two added a waypoint too)

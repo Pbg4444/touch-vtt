@@ -1,6 +1,6 @@
 import AppTouchPointerEventsManager from "/scripts/input/AppTouchPointerEventsManager.js"
 import {dispatchModifiedEvent} from "/scripts/input/FakeTouchEvent.js"
-import {getSetting, DISABLE_DRAGDROP, DOUBLE_TAP_DISTANCE, DOUBLE_TAP_MS} from "/scripts/settings/TouchSettings.js"
+import {getSetting, DISABLE_DRAGDROP, DOUBLE_TAP_DISTANCE, DOUBLE_TAP_TIME} from "/scripts/settings/TouchSettings.js"
 
 // Windows, and the parts of the interface that scroll like them: the docked sidebar and the chat shown while it is collapsed (they
 // have no window frame, so no .application class)
@@ -89,7 +89,7 @@ class WindowAppAdapter {
       const tap = {x: evt.clientX, y: evt.clientY, time: evt.timeStamp}
       const double =
         lastTap &&
-        tap.time - lastTap.time < DOUBLE_TAP_MS &&
+        tap.time - lastTap.time < getSetting(DOUBLE_TAP_TIME) &&
         Math.hypot(tap.x - lastTap.x, tap.y - lastTap.y) <= getSetting(DOUBLE_TAP_DISTANCE)
       lastTap = double ? null : tap
       if (double) dispatchModifiedEvent(evt, "dblclick")
