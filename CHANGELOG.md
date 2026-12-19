@@ -11,7 +11,7 @@
 - **Waypoints by touch** (optional): while you drag a token, tap with another finger to drop a waypoint where the token is, double tap to remove the last one.
 - **Undo button** (Ctrl+Z) for everyone, and the GM's play/pause button, now below the layers of the scene controls.
 - **One-finger scrolling** in windows and the sidebar, with a glide after a flick. It works in Firefox, which doesn't scroll windows by touch on its own.
-- **Double taps on the canvas** count as double clicks even if your two taps land a little apart.
+- **Double taps on the canvas** count as double clicks even if your two taps land a little apart, and get twice as long as a mouse (half a second).
 - **The interface lights up while you touch it** and fades back after a few seconds. It can also stay lit all the time.
 - **Drag protection**: a finger that touches the canvas while another is dragging can't take over the drag.
 - **UI scale** (experimental) for big screens, and a setting to hide Foundry's small screen warning.
