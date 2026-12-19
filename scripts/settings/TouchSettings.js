@@ -50,6 +50,7 @@ export const CANVAS_RIGHT_CLICK_TIMEOUT = "canvasRightClickTimeout"
 export const CANVAS_PING = "canvasPing"
 export const CANVAS_LONG_PRESS_TIMEOUT = "canvasLongPressTimeout"
 export const DOUBLE_TAP_DISTANCE = "doubleTapDistance"
+export const DOUBLE_TAP_MS = 500 // (not a setting: the most two taps of a double tap may be apart, as with double clicks in browsers)
 export const DRAG_PROTECT_DISTANCE = "dragProtectDistance"
 export const SELECT_WITH_ANY_TOOL = "selectWithAnyTool"
 export const TEMPLATE_ROTATE_STEP = "templateRotateStep"

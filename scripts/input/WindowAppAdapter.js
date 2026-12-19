@@ -1,6 +1,6 @@
 import AppTouchPointerEventsManager from "/scripts/input/AppTouchPointerEventsManager.js"
 import {dispatchModifiedEvent} from "/scripts/input/FakeTouchEvent.js"
-import {getSetting, DISABLE_DRAGDROP, DOUBLE_TAP_DISTANCE} from "/scripts/settings/TouchSettings.js"
+import {getSetting, DISABLE_DRAGDROP, DOUBLE_TAP_DISTANCE, DOUBLE_TAP_MS} from "/scripts/settings/TouchSettings.js"
 
 // Windows, and the parts of the interface that scroll like them: the docked sidebar and the chat shown while it is collapsed (they
 // have no window frame, so no .application class)
@@ -10,9 +10,7 @@ const WINDOWS = ".app, .application, #sidebar, #chat-notifications"
 // stylesheet is there either way): the items of the sidebar directories get a handle to drag them by
 const appStyle = `
 /* Also on what is inside, or Chromium still scrolls the lists of windows itself */
-${WINDOWS.split(", ")
-  .flatMap(selector => [selector, `${selector} *`])
-  .join(", ")} {
+:is(${WINDOWS}), :is(${WINDOWS}) * {
   touch-action: none;
 }
 
@@ -90,7 +88,9 @@ class WindowAppAdapter {
       }
       const tap = {x: evt.clientX, y: evt.clientY, time: evt.timeStamp}
       const double =
-        lastTap && tap.time - lastTap.time < 500 && Math.hypot(tap.x - lastTap.x, tap.y - lastTap.y) <= getSetting(DOUBLE_TAP_DISTANCE)
+        lastTap &&
+        tap.time - lastTap.time < DOUBLE_TAP_MS &&
+        Math.hypot(tap.x - lastTap.x, tap.y - lastTap.y) <= getSetting(DOUBLE_TAP_DISTANCE)
       lastTap = double ? null : tap
       if (double) dispatchModifiedEvent(evt, "dblclick")
     })
