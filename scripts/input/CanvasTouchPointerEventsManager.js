@@ -40,7 +40,7 @@ function isOverPlaceable(placeable, point) {
 const GESTURE_STATUSES = {NONE: 0, WAITING: 1, ACTIVE: 2}
 // How far a finger drags on the canvas until it is a deliberate drag that ignores the other fingers (not the start of a pinch or a
 // pan): a share of the window's longer side, so that it is as far on a small tablet as on a big screen (96px on a 1920px one)
-const dragProtectDistance = () => Math.max(window.innerWidth, window.innerHeight) / 20
+const dragProtectDistance = () => Math.max(window.innerWidth, window.innerHeight) / 30
 
 // Tracks the fingers on the canvas: pan/zoom, the fingers that Foundry must not see, and the events that it needs in addition
 class CanvasTouchPointerEventsManager extends TouchPointerEventsManager {
