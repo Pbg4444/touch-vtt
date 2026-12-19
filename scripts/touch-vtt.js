@@ -15,6 +15,7 @@ import {
   CANVAS_LONG_PRESS_TIMEOUT,
   CANVAS_PING,
   DOUBLE_TAP_DISTANCE,
+  DOUBLE_TAP_MS,
   CANVAS_RIGHT_CLICK,
   CANVAS_RIGHT_CLICK_TIMEOUT,
   DISABLE_DBLCLICK,
@@ -70,12 +71,15 @@ Array("click", "dblclick", "mousedown", "mouseup", "mouseover", "mouseenter", "m
 // Foundry's own values, put back when the mouse is used again
 const mouseInteractionManager = foundry.canvas.interaction.MouseInteractionManager
 const DEFAULT_DOUBLE_CLICK_DISTANCE = mouseInteractionManager.DOUBLE_CLICK_DISTANCE_PX
+const DEFAULT_DOUBLE_CLICK_TIME = mouseInteractionManager.DOUBLE_CLICK_TIME_MS
 const DEFAULT_LONG_PRESS_DURATION = mouseInteractionManager.LONG_PRESS_DURATION_MS
 
 function setUsingTouch(usingTouch) {
   _usingTouch = usingTouch
-  // A finger is much less precise than a mouse: the second tap of a double tap may land further from the first one
+  // A finger is much less precise and slower than a mouse: the second tap of a double tap may land further from the first one, and
+  // later (as in windows)
   mouseInteractionManager.DOUBLE_CLICK_DISTANCE_PX = usingTouch ? getSetting(DOUBLE_TAP_DISTANCE) : DEFAULT_DOUBLE_CLICK_DISTANCE
+  mouseInteractionManager.DOUBLE_CLICK_TIME_MS = usingTouch ? DOUBLE_TAP_MS : DEFAULT_DOUBLE_CLICK_TIME
   // With touch the long press is ours (see the right click and ping timers below)
   mouseInteractionManager.LONG_PRESS_DURATION_MS = usingTouch ? 99999999 : DEFAULT_LONG_PRESS_DURATION
   document.body.classList.toggle("touchvtt-using-touch", usingTouch)
