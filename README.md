@@ -10,6 +10,7 @@ Compatible with Foundry 13 and 14.
 - Pinch with two fingers to zoom and pan, or zoom with two and pan with three. Both sensitivities can be set.
 - A finger that touches the canvas while another one is dragging does not take the drag over, so a held token stays put.
 - A long touch is a right click, a longer one is a ping. The same goes for anything else you would right-click.
+- Double tap as you would double click: the second tap may land a little apart from the first and come a little later than with a mouse.
 
 ### Tokens
 - Drag tokens with your finger. Snap to grid can be toggled in the token controls.
@@ -27,6 +28,7 @@ Compatible with Foundry 13 and 14.
 
 ### Interface
 - Move windows, scroll them and the sidebar with one finger, and double tap them as you would double click. Drag and drop by touch can be turned on in the advanced settings.
+- Foundry's faded interface lights up where you touch it and fades back after a few seconds or when you tap elsewhere. It can also stay lit.
 - A play/pause button for the GM, and an undo button (Ctrl+Z), below the layers of the scene controls.
 - Hover effects that stay on after a tap can be turned off, Foundry's small screen warning is hidden, and the interface can be scaled for a big screen (experimental).
 
