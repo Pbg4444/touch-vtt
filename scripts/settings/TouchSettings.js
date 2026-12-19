@@ -174,7 +174,7 @@ function settingDefinitions() {
     {
       key: UNDO_BUTTON,
       type: "boolean",
-      default: false,
+      default: true,
       name: "Undo button",
       hint: "A button below the layers of the scene controls that does what Ctrl+Z does",
       onChange: () => ui.controls.render(), // (UtilityControls puts the buttons in)
