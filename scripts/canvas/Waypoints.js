@@ -1,11 +1,9 @@
 import {debugLog} from "/scripts/interface/Debug.js"
-import {getSetting, DOUBLE_TAP_DISTANCE, WAYPOINT_TAP} from "/scripts/settings/TouchSettings.js"
+import {getSetting, DOUBLE_TAP_DISTANCE, DOUBLE_TAP_MS, WAYPOINT_TAP} from "/scripts/settings/TouchSettings.js"
 
 // "Tap to add waypoints": while a finger drags a token, a tap of another finger adds a waypoint where the token is and a double tap
 // removes the last one, as Ctrl+click and right click do with a mouse. (CanvasTouchPointerEventsManager keeps those fingers from
 // Foundry and passes their taps here.)
-
-const DOUBLE_TAP_MS = 400
 
 let lastTap = null // {owner, x, y, time, added}
 
@@ -19,7 +17,7 @@ function dragOf(owner) {
   return token.ruler && context?.destination ? {token, context} : null
 }
 
-// A tap {x, y, time} on the screen
+// `tap` is {x, y, time} of a tap of another finger on the screen
 export function tapWaypoint(owner, tap) {
   const drag = dragOf(owner)
   if (!drag) return
